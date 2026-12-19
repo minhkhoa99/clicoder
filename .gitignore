@@ -11,3 +11,6 @@ CLAUDE.local.md
 # secrets
 .env
 .env.*
+
+# sessions
+/.clicoder/sessions/
