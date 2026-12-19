@@ -1,0 +1,80 @@
+package ui
+
+import (
+	"bufio"
+	"bytes"
+	"clicoder/internal/model"
+	"context"
+	"encoding/json"
+	"io"
+	"strings"
+	"testing"
+)
+
+func TestBand(t *testing.T) {
+	got := Band(BandData{
+		Cost: 0.0123, CacheRatio: 0.9, Tools: 3, Harness: "a1b2c3d4e5",
+		Usage: model.Usage{Input: 100, CacheRead: 900, Output: 420},
+	})
+	want := "$0.012 · in 1.0k (cache 90%) · out 420 · 3 tool · harness a1b2c3"
+	if got != want {
+		t.Fatalf("got  %q\nwant %q", got, want)
+	}
+}
+
+func TestBandZeroUsage(t *testing.T) {
+	got := Band(BandData{})
+	if want := "$0.000 · in 0 (cache 0%) · out 0 · 0 tool · harness "; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+func TestBandMillions(t *testing.T) {
+	if got := Band(BandData{Usage: model.Usage{Input: 2_500_000}}); !strings.Contains(got, "in 2.5M") {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func prompter(input string) (*Prompter, *bytes.Buffer) {
+	var out bytes.Buffer
+	return &Prompter{In: bufio.NewReader(strings.NewReader(input)), Out: &out}, &out
+}
+
+func TestPrompterDefaultNo(t *testing.T) {
+	p, out := prompter("\n")
+	ok, err := p.Approve(context.Background(), "shell", json.RawMessage(`{"command":"make"}`))
+	if err != nil || ok || !strings.Contains(out.String(), "make") {
+		t.Fatalf("ok=%v err=%v out=%q", ok, err, out.String())
+	}
+}
+
+func TestPrompterYes(t *testing.T) {
+	p, _ := prompter("Y\r\n")
+	if ok, err := p.Approve(context.Background(), "shell", json.RawMessage(`{"command":"make"}`)); err != nil || !ok {
+		t.Fatalf("ok=%v err=%v", ok, err)
+	}
+}
+
+func TestReadLine(t *testing.T) {
+	p, out := prompter("hello\r\nlast")
+	if s, err := p.ReadLine(); err != nil || s != "hello" || !strings.HasPrefix(out.String(), "> ") {
+		t.Fatalf("s=%q err=%v", s, err)
+	}
+	if s, err := p.ReadLine(); err != nil || s != "last" {
+		t.Fatalf("partial last line: s=%q err=%v", s, err)
+	}
+	if _, err := p.ReadLine(); err != io.EOF {
+		t.Fatalf("err = %v, want io.EOF", err)
+	}
+}
+
+func TestPrinterOnTool(t *testing.T) {
+	var out bytes.Buffer
+	p := Printer{Out: &out}
+	p.OnText("hi")
+	p.OnTool("read", json.RawMessage(`{"path":"`+strings.Repeat("x", 200)+`"}`))
+	s := out.String()
+	if !strings.HasPrefix(s, "hi") || !strings.Contains(s, "· read ") || len(s) > 2+120 {
+		t.Fatalf("out %q (len %d)", s, len(s))
+	}
+}
