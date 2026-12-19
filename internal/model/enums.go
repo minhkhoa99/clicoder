@@ -1,0 +1,34 @@
+package model
+
+//go:generate stringer -type=Role,BlockKind,StopReason
+
+// Values are persisted in session logs: append new ones at the end, never reorder.
+
+// Role is who authored a message.
+type Role uint8
+
+const (
+	RoleUser Role = iota
+	RoleAssistant
+)
+
+// BlockKind is the kind of a content block.
+type BlockKind uint8
+
+const (
+	BlockText BlockKind = iota
+	BlockThinking
+	BlockToolUse
+	BlockToolResult
+)
+
+// StopReason is why the model stopped generating.
+type StopReason uint8
+
+const (
+	StopEndTurn StopReason = iota
+	StopToolUse
+	StopMaxTokens
+	StopRefusal
+	StopOther
+)
