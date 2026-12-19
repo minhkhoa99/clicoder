@@ -74,5 +74,5 @@ func required(name, v string) error {
 
 // NewSet binds every tool to root.
 func NewSet(root string) Set {
-	return Set{Read: Read{Root: root}, Grep: Grep{Root: root}, Edit: Edit{Root: root}}
+	return Set{Read: Read{Root: root}, Grep: Grep{Root: root}, Edit: Edit{Root: root}, Shell: Shell{Root: root}}
 }

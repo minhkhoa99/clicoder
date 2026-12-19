@@ -1,7 +1,10 @@
 // Package tool implements the agent's tools. Each tool is confined to Root.
 package tool
 
-import "regexp"
+import (
+	"regexp"
+	"time"
+)
 
 // Read reads a file by line range.
 type Read struct{ Root string }
@@ -12,11 +15,18 @@ type Grep struct{ Root string }
 // Edit replaces one exact occurrence of text, or creates a file.
 type Edit struct{ Root string }
 
+// Shell runs one command in Root with a timeout (0 = 120s).
+type Shell struct {
+	Root    string
+	Timeout time.Duration
+}
+
 // Set is every tool bound to one project root.
 type Set struct {
-	Read Read
-	Grep Grep
-	Edit Edit
+	Read  Read
+	Grep  Grep
+	Edit  Edit
+	Shell Shell
 }
 
 type readArgs struct {
@@ -37,6 +47,10 @@ type grepScan struct {
 	re   *regexp.Regexp
 	glob string
 	out  []string
+}
+
+type shellArgs struct {
+	Command string `json:"command"`
 }
 
 type editArgs struct {
