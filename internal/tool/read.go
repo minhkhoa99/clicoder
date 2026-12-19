@@ -56,7 +56,7 @@ func readLines(ctx context.Context, data []byte, offset, limit int) (string, err
 			return false
 		}
 		if n >= offset {
-			b.WriteString(strconv.Itoa(n) + "\t" + clip(string(line), 0) + "\n")
+			b.WriteString(strconv.Itoa(n) + "\t" + clip(string(line), 0, readLineRunes) + "\n")
 		}
 		return n%1000 != 0 || ctx.Err() == nil
 	})

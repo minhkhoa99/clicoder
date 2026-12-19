@@ -96,7 +96,7 @@ func grepFile(root, p string, re *regexp.Regexp, out []string) []string {
 	rel = filepath.ToSlash(rel)
 	eachLine(data, func(n int, line []byte) bool {
 		if loc := re.FindIndex(line); loc != nil {
-			out = append(out, rel+":"+strconv.Itoa(n)+":"+clip(string(line), loc[0]))
+			out = append(out, rel+":"+strconv.Itoa(n)+":"+clip(string(line), loc[0], grepLineRunes))
 		}
 		return len(out) < maxMatches
 	})

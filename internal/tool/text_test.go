@@ -71,3 +71,13 @@ func TestCapBufferKeepsHeadAndTail(t *testing.T) {
 		t.Fatalf("len %d head %q tail %q", len(s), s[:10], s[len(s)-10:])
 	}
 }
+
+// edit needs exact text, so read keeps ordinary long code lines whole.
+func TestReadKeepsLongLines(t *testing.T) {
+	root := t.TempDir()
+	line := strings.Repeat("x", 1500)
+	write(t, root, "a.go", line+"\n")
+	if out, _ := run(t, Read{Root: root}, `{"path":"a.go"}`); out != "1\t"+line+"\n" {
+		t.Fatalf("long line cut: len %d", len(out))
+	}
+}

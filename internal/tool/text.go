@@ -7,7 +7,11 @@ import (
 	"unicode/utf8"
 )
 
-const maxShownLine = 300 // runes shown per grep match / read line
+// Runes shown per line: grep shows context around a match; read needs whole lines for edit.
+const (
+	grepLineRunes = 300
+	readLineRunes = 2000
+)
 
 // decodeText returns data as UTF-8 text: UTF-16 with a BOM is converted, a UTF-8 BOM is
 // dropped. binary is true when the first 8KB of the remaining data contain a NUL byte.
@@ -51,17 +55,17 @@ func eachLine(data []byte, fn func(n int, line []byte) bool) {
 	}
 }
 
-// clip shortens line to maxShownLine runes around byte offset at, marking each cut.
-func clip(line string, at int) string {
-	if utf8.RuneCountInString(line) <= maxShownLine {
+// clip shortens line to limit runes around byte offset at, marking each cut.
+func clip(line string, at, limit int) string {
+	if utf8.RuneCountInString(line) <= limit {
 		return line
 	}
-	start := max(0, at-maxShownLine/2)
+	start := max(0, at-limit/2)
 	for start > 0 && !utf8.RuneStart(line[start]) {
 		start--
 	}
 	end := start
-	for n := 0; n < maxShownLine && end < len(line); n++ {
+	for n := 0; n < limit && end < len(line); n++ {
 		_, size := utf8.DecodeRuneInString(line[end:])
 		end += size
 	}
