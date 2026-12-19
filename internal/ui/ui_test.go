@@ -78,3 +78,11 @@ func TestPrinterOnTool(t *testing.T) {
 		t.Fatalf("out %q (len %d)", s, len(s))
 	}
 }
+
+// PowerShell pipes UTF-8 with a BOM; a BOM-only line must read as blank.
+func TestReadLineStripsBOM(t *testing.T) {
+	p, _ := prompter("\xef\xbb\xbf\r\n")
+	if s, err := p.ReadLine(); err != nil || s != "" {
+		t.Fatalf("s=%q err=%v", s, err)
+	}
+}

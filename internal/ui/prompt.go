@@ -39,5 +39,6 @@ func (p *Prompter) line() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return strings.TrimRight(s, "\r\n"), nil
+	// PowerShell pipes UTF-8 with a BOM; it is never part of what the user typed.
+	return strings.TrimRight(strings.TrimPrefix(s, "\uFEFF"), "\r\n"), nil
 }
