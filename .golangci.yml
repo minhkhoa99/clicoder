@@ -10,6 +10,11 @@ linters:
     - staticcheck
     - errcheck
   settings:
+    errcheck:
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
     lll:
       line-length: 120
     nestif:

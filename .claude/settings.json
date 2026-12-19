@@ -14,5 +14,15 @@
       "Read(./.env)",
       "Read(./.env.*)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          { "type": "command", "command": "go build -o bin/archcheck.exe ./tools/archcheck && ./bin/archcheck.exe --hook", "timeout": 60 }
+        ]
+      }
+    ]
   }
 }

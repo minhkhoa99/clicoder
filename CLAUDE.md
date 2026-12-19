@@ -15,7 +15,7 @@ go test ./...
 go vet ./...
 golangci-lint run
 go generate ./...            # stringer: String() for enums
-go run ./tools/archcheck ./... # architecture rules (once implemented)
+go run ./tools/archcheck ./... # architecture rules (also runs as PostToolUse hook)
 ```
 
 Release build: `CGO_ENABLED=0` + flags above → single static binary.
