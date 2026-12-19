@@ -11,6 +11,7 @@ Status: design approved, no Go code yet. Designs in `docs/superpowers/specs/`:
 
 ```bash
 go build -trimpath -ldflags "-s -w" -o bin/clicoder.exe ./cmd/clicoder
+go install -trimpath -ldflags "-s -w" ./cmd/clicoder   # `clicoder` on PATH (%USERPROFILE%\go\bin)
 go test ./...
 go vet ./...
 golangci-lint run
