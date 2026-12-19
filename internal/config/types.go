@@ -11,4 +11,7 @@ type Config struct {
 	Quiet  bool
 	Allow  []string
 	Deny   []string
+
+	// Explicit holds the names of flags set on the command line or by environment.
+	Explicit map[string]bool
 }

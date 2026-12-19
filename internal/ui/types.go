@@ -22,9 +22,18 @@ type Printer struct {
 }
 
 // Prompter reads REPL lines and approval answers from one shared reader.
+// A read abandoned on cancel stays pending; the next reader gets its line.
 type Prompter struct {
 	In  *bufio.Reader
 	Out io.Writer
+
+	pending chan lineResult
+}
+
+// lineResult is one line (or error) from the background read.
+type lineResult struct {
+	line string
+	err  error
 }
 
 // commandArgs is the shell input field shown in approval prompts.

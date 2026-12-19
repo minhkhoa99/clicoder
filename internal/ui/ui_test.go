@@ -57,13 +57,13 @@ func TestPrompterYes(t *testing.T) {
 
 func TestReadLine(t *testing.T) {
 	p, out := prompter("hello\r\nlast")
-	if s, err := p.ReadLine(); err != nil || s != "hello" || !strings.HasPrefix(out.String(), "> ") {
+	if s, err := p.ReadLine(context.Background()); err != nil || s != "hello" || !strings.HasPrefix(out.String(), "> ") {
 		t.Fatalf("s=%q err=%v", s, err)
 	}
-	if s, err := p.ReadLine(); err != nil || s != "last" {
+	if s, err := p.ReadLine(context.Background()); err != nil || s != "last" {
 		t.Fatalf("partial last line: s=%q err=%v", s, err)
 	}
-	if _, err := p.ReadLine(); err != io.EOF {
+	if _, err := p.ReadLine(context.Background()); err != io.EOF {
 		t.Fatalf("err = %v, want io.EOF", err)
 	}
 }
@@ -82,7 +82,7 @@ func TestPrinterOnTool(t *testing.T) {
 // PowerShell pipes UTF-8 with a BOM; a BOM-only line must read as blank.
 func TestReadLineStripsBOM(t *testing.T) {
 	p, _ := prompter("\xef\xbb\xbf\r\n")
-	if s, err := p.ReadLine(); err != nil || s != "" {
+	if s, err := p.ReadLine(context.Background()); err != nil || s != "" {
 		t.Fatalf("s=%q err=%v", s, err)
 	}
 }

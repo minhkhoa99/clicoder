@@ -13,6 +13,10 @@ import (
 )
 
 func main() {
+	if err := chdirModuleRoot(); err != nil {
+		fmt.Fprintln(os.Stderr, "archcheck:", err)
+		os.Exit(1)
+	}
 	if len(os.Args) > 1 && os.Args[1] == "--hook" {
 		os.Exit(runHook(os.Stdin, os.Stderr, os.ReadFile))
 	}
@@ -70,4 +74,18 @@ func checkSource(path string, src []byte) []Violation {
 		vs = append(vs, v)
 	}
 	return vs
+}
+
+// chdirModuleRoot makes package paths and hook file paths relative to the module root,
+// whatever directory archcheck was started from.
+func chdirModuleRoot() error {
+	wd, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	root, err := moduleRoot(wd)
+	if err != nil {
+		return err
+	}
+	return os.Chdir(root)
 }

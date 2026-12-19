@@ -21,7 +21,7 @@ func CheckFile(path string, src []byte) []Violation {
 		return []Violation{{File: path, Rule: "parse", Msg: err.Error()}}
 	}
 	base := filepath.Base(path)
-	if strings.HasSuffix(base, "_string.go") {
+	if strings.HasSuffix(base, "_string.go") && ast.IsGenerated(f) {
 		return nil
 	}
 	vs := checkSize(fset, path, src, f)
@@ -33,13 +33,10 @@ func CheckFile(path string, src []byte) []Violation {
 
 func kindOf(base string) string {
 	name := strings.TrimSuffix(base, ".go")
-	for _, k := range []string{"types", "enums"} {
+	for _, k := range []string{"types", "enums", "ports", "errors"} {
 		if name == k || strings.HasPrefix(name, k+"_") {
 			return k
 		}
-	}
-	if name == "ports" || name == "errors" {
-		return name
 	}
 	return "logic"
 }
@@ -75,6 +72,8 @@ func checkLayout(fset *token.FileSet, path, kind string, f *ast.File) []Violatio
 			}
 		case *ast.TypeSpec:
 			checkTypeSpec(n, kind, add)
+		case *ast.GenDecl:
+			checkGenDecl(n, kind, add)
 		}
 		return true
 	})
@@ -90,6 +89,30 @@ func checkTypeSpec(n *ast.TypeSpec, kind string, add func(ast.Node, string)) {
 	case "ports":
 		if _, ok := n.Type.(*ast.InterfaceType); !ok {
 			add(n, "ports.go holds only interfaces")
+		}
+	case "types":
+		if _, ok := n.Type.(*ast.InterfaceType); ok {
+			add(n, "interfaces go in ports.go")
+		}
+	case "enums":
+		switch n.Type.(type) {
+		case *ast.StructType, *ast.InterfaceType:
+			add(n, "enums.go holds only enum types and their consts")
+		}
+	}
+}
+
+// checkGenDecl rejects var/const declarations a definition file may not hold.
+func checkGenDecl(n *ast.GenDecl, kind string, add func(ast.Node, string)) {
+	bad := map[string][]token.Token{
+		"types":  {token.VAR, token.CONST},
+		"enums":  {token.VAR},
+		"ports":  {token.VAR, token.CONST},
+		"errors": {token.CONST},
+	}[kind]
+	for _, tok := range bad {
+		if n.Tok == tok {
+			add(n, tok.String()+" declarations are not allowed in "+kind+".go")
 		}
 	}
 }

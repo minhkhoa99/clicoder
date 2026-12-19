@@ -27,7 +27,6 @@ func TestCheckFileLayout(t *testing.T) {
 		{"func in types file", "internal/a/types.go", "package a\nfunc f() {}\n", []string{"file-layout"}},
 		{"method in enums file", "internal/a/enums.go", "package a\ntype R int\nfunc (R) M() {}\n", []string{"file-layout"}},
 		{"split types file ok", "internal/a/types_usage.go", "package a\ntype U struct{}\n", nil},
-		{"stringer file allowed", "internal/a/role_string.go", "package a\ntype R int\nfunc (R) String() string\n", nil},
 		{"struct in ports", "internal/a/ports.go", "package a\ntype S struct{}\n", []string{"file-layout"}},
 		{"interface in ports ok", "internal/a/ports.go", "package a\ntype P interface{ M() }\n", nil},
 		{"func in errors", "internal/a/errors.go", "package a\nfunc f() {}\n", []string{"file-layout"}},

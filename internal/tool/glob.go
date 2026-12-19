@@ -18,12 +18,7 @@ func globMatch(glob, rel string) bool {
 func matchParts(g, r []string) bool {
 	for len(g) > 0 {
 		if g[0] == "**" {
-			for i := 0; i <= len(r); i++ {
-				if matchParts(g[1:], r[i:]) {
-					return true
-				}
-			}
-			return false
+			return matchAnyDepth(g[1:], r)
 		}
 		if len(r) == 0 {
 			return false
@@ -34,4 +29,14 @@ func matchParts(g, r []string) bool {
 		g, r = g[1:], r[1:]
 	}
 	return len(r) == 0
+}
+
+// matchAnyDepth matches g against r with zero or more leading directories of r skipped.
+func matchAnyDepth(g, r []string) bool {
+	for i := 0; i <= len(r); i++ {
+		if matchParts(g, r[i:]) {
+			return true
+		}
+	}
+	return false
 }

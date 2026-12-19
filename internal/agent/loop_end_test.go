@@ -149,3 +149,36 @@ func TestMutatingToolsRunOneAtATime(t *testing.T) {
 		t.Fatalf("results %+v", res)
 	}
 }
+
+// cancelApprover cancels the turn on its first prompt, like Ctrl+C at a y/N prompt.
+type cancelApprover struct {
+	cancel context.CancelFunc
+	calls  *atomic.Int32
+}
+
+func (c cancelApprover) Approve(context.Context, string, json.RawMessage) (bool, error) {
+	c.calls.Add(1)
+	c.cancel()
+	return false, context.Canceled
+}
+
+func TestNoPromptAfterCancel(t *testing.T) {
+	use := model.Response{Stop: model.StopToolUse, Message: model.Message{Role: model.RoleAssistant}}
+	for _, id := range []string{"t1", "t2", "t3"} {
+		use.Message.Blocks = append(use.Message.Blocks, model.Block{
+			Kind: model.BlockToolUse, ToolID: id,
+			ToolName: "shell", Input: shellInput("make " + id),
+		})
+	}
+	p := &fakeProvider{resps: []model.Response{use}}
+	a, _ := newAgent(t, p, fakeTool{name: "shell", out: "x"})
+	ctx, cancel := context.WithCancel(context.Background())
+	var calls atomic.Int32
+	a.Approver = cancelApprover{cancel, &calls}
+	if _, err := a.Turn(ctx, "q"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v", err)
+	}
+	if calls.Load() != 1 {
+		t.Fatalf("approver called %d times after cancel, want 1", calls.Load())
+	}
+}

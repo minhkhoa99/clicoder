@@ -32,6 +32,8 @@ linters:
           arguments: [0, 50]
         - name: argument-limit
           arguments: [4]
+        - name: max-control-nesting
+          arguments: [3]
   exclusions:
     paths:
       - '.*_string.go$'

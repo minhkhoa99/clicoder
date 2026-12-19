@@ -173,3 +173,17 @@ func msgEqual(a, b model.Message) bool {
 func term(in string, out io.Writer) *ui.Prompter {
 	return &ui.Prompter{In: bufio.NewReader(strings.NewReader(in)), Out: out}
 }
+
+func testConfigAt(t *testing.T, root string, args ...string) config.Config {
+	t.Helper()
+	c, err := config.Load(append([]string{"--root", root}, args...), func(string) string { return "" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func sessionID(t *testing.T, root string) string {
+	t.Helper()
+	return strings.TrimSuffix(filepath.Base(onlySession(t, root)), ".jsonl")
+}

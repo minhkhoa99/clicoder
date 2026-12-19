@@ -12,13 +12,14 @@ import (
 )
 
 // ReadLine shows the REPL prompt and returns one line without its line ending.
-func (p *Prompter) ReadLine() (string, error) {
+// It returns ctx.Err() when ctx is cancelled first.
+func (p *Prompter) ReadLine(ctx context.Context) (string, error) {
 	fmt.Fprint(p.Out, "> ")
-	return p.line()
+	return p.next(ctx)
 }
 
 // Approve asks y/N for one tool call; anything but y/yes is no.
-func (p *Prompter) Approve(_ context.Context, name string, input json.RawMessage) (bool, error) {
+func (p *Prompter) Approve(ctx context.Context, name string, input json.RawMessage) (bool, error) {
 	var in commandArgs
 	what := string(input)
 	if json.Unmarshal(input, &in) == nil && in.Command != "" {
@@ -28,12 +29,33 @@ func (p *Prompter) Approve(_ context.Context, name string, input json.RawMessage
 		what = strconv.Quote(what) // a CR or escape code could hide part of the command
 	}
 	fmt.Fprintf(p.Out, "\nallow %s: %s ? [y/N] ", name, what)
-	ans, err := p.line()
+	ans, err := p.next(ctx)
 	if err != nil {
 		return false, err
 	}
 	ans = strings.ToLower(strings.TrimSpace(ans))
 	return ans == "y" || ans == "yes", nil
+}
+
+// next waits for one line or ctx. Reads run in the background because a blocked
+// terminal read cannot be interrupted; an abandoned one is reused, never duplicated.
+// Callers never read concurrently (approvals are serialized and only happen mid-turn).
+func (p *Prompter) next(ctx context.Context) (string, error) {
+	if p.pending == nil {
+		ch := make(chan lineResult, 1)
+		go func() {
+			s, err := p.line()
+			ch <- lineResult{s, err}
+		}()
+		p.pending = ch
+	}
+	select {
+	case r := <-p.pending:
+		p.pending = nil
+		return r.line, r.err
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
 }
 
 func (p *Prompter) line() (string, error) {

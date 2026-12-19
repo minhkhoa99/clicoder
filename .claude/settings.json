@@ -20,7 +20,7 @@
       {
         "matcher": "Edit|Write",
         "hooks": [
-          { "type": "command", "command": "go build -o bin/archcheck.exe ./tools/archcheck && ./bin/archcheck.exe --hook", "timeout": 60 }
+          { "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && go build -o bin/archcheck.exe ./tools/archcheck && ./bin/archcheck.exe --hook", "timeout": 60 }
         ]
       }
     ]

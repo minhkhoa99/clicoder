@@ -38,6 +38,8 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 	if err := fs.Parse(args); err != nil {
 		return Config{}, fmt.Errorf("config: %w", err)
 	}
+	c.Explicit = map[string]bool{"model": getenv("CLICODER_MODEL") != ""}
+	fs.Visit(func(f *flag.Flag) { c.Explicit[f.Name] = true })
 	if !slices.Contains(efforts, c.Effort) {
 		return Config{}, fmt.Errorf("config: %w (got %q)", ErrBadEffort, c.Effort)
 	}

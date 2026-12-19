@@ -2,7 +2,6 @@ package main
 
 import (
 	"clicoder/internal/agent"
-	"clicoder/internal/budget"
 	"clicoder/internal/config"
 	"clicoder/internal/harness"
 	"clicoder/internal/model"
@@ -12,7 +11,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -22,39 +20,83 @@ import (
 
 // run wires one session and drives the REPL until EOF or Ctrl+C at the prompt.
 func run(ctx context.Context, cfg config.Config, pr *ui.Prompter, p agent.Provider) error {
-	h := harness.Load()
-	w, hist, err := openSession(cfg, h.Hash)
+	a, w, err := build(cfg, pr, p)
 	if err != nil {
 		return err
 	}
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, os.Interrupt)
+	defer signal.Stop(sig)
+	r := replState{agent: a, term: pr, cfg: cfg, sig: sig}
+	r.cfg.Model, r.cfg.Effort = a.Cfg.Model, a.Cfg.Effort
+	return errors.Join(r.loop(ctx), w.Close())
+}
+
+// build opens the session log (new or resumed) and wires the agent to it.
+func build(cfg config.Config, pr *ui.Prompter, p agent.Provider) (*agent.Agent, *session.Writer, error) {
+	h := harness.Load()
+	cfg, evs, err := resumeLog(cfg)
+	if err != nil {
+		return nil, nil, err
+	}
+	w, hist, err := openSession(cfg, evs, h.Hash)
+	if err != nil {
+		return nil, nil, err
+	}
 	s := tool.NewSet(cfg.Root)
-	a := &agent.Agent{
+	return &agent.Agent{
 		Cfg: agent.Config{
 			Model: cfg.Model, Effort: cfg.Effort, Allow: cfg.Allow, Deny: cfg.Deny, Yes: cfg.Yes,
 		},
 		Provider: p, Tools: []agent.Tool{s.Read, s.Grep, s.Edit, s.Shell},
 		Approver: pr, Sink: ui.Printer{Out: pr.Out}, Log: w, Harness: h, History: hist,
-	}
-	return errors.Join(repl(ctx, a, pr, cfg), w.Close())
+	}, w, nil
 }
 
-// openSession starts a new log, or reopens --resume's log and rebuilds history from it.
-func openSession(cfg config.Config, harnessHash string) (*session.Writer, []model.Message, error) {
-	dir := filepath.Join(cfg.Root, ".clicoder", "sessions")
-	id, hist, logged := cfg.Resume, []model.Message(nil), 0
+// resumeLog reads --resume's log and adopts the session's model and effort.
+func resumeLog(cfg config.Config) (config.Config, []session.Event, error) {
+	id := cfg.Resume
+	if id == "" {
+		return cfg, nil, nil
+	}
+	if id != filepath.Base(id) || strings.ContainsAny(id, `/\`) {
+		return cfg, nil, fmt.Errorf("resume %q: %w", id, errBadSessionID)
+	}
+	evs, err := session.Read(filepath.Join(sessionDir(cfg), id+".jsonl"))
+	if err != nil {
+		return cfg, nil, fmt.Errorf("resume %s: %w", id, err)
+	}
+	cfg, err = sessionSettings(cfg, evs)
+	return cfg, evs, err
+}
+
+// sessionSettings keeps model and effort from the session's last Start: changing them
+// mid-session invalidates the prompt cache and replayed thinking. Pure.
+func sessionSettings(cfg config.Config, evs []session.Event) (config.Config, error) {
+	var start *session.Start
+	for _, e := range evs {
+		if e.Kind == session.KindStart && e.Start != nil {
+			start = e.Start
+		}
+	}
+	if start == nil {
+		return cfg, nil
+	}
+	if cfg.Explicit["model"] && cfg.Model != start.Model || cfg.Explicit["effort"] && cfg.Effort != start.Effort {
+		return cfg, fmt.Errorf("session uses %s (effort %s): %w", start.Model, start.Effort, errSessionSetting)
+	}
+	cfg.Model, cfg.Effort = start.Model, start.Effort
+	return cfg, nil
+}
+
+// openSession opens the log and rebuilds history from evs (nil for a new session).
+func openSession(cfg config.Config, evs []session.Event, harnessHash string) (*session.Writer, []model.Message, error) {
+	id := cfg.Resume
 	if id == "" {
 		id = session.NewID()
-	} else {
-		if id != filepath.Base(id) || strings.ContainsAny(id, `/\`) {
-			return nil, nil, fmt.Errorf("resume %q: %w", id, errBadSessionID)
-		}
-		evs, err := session.Read(filepath.Join(dir, id+".jsonl"))
-		if err != nil {
-			return nil, nil, fmt.Errorf("resume %s: %w", id, err)
-		}
-		hist, logged = session.Derive(evs), countMessages(evs)
 	}
-	w, err := session.Open(dir, id)
+	hist, logged := session.Derive(evs), countMessages(evs)
+	w, err := session.Open(sessionDir(cfg), id)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -70,6 +112,8 @@ func openSession(cfg config.Config, harnessHash string) (*session.Writer, []mode
 	return w, hist, nil
 }
 
+func sessionDir(cfg config.Config) string { return filepath.Join(cfg.Root, ".clicoder", "sessions") }
+
 func countMessages(evs []session.Event) int {
 	n := 0
 	for _, e := range evs {
@@ -79,80 +123,4 @@ func countMessages(evs []session.Event) int {
 		}
 	}
 	return n
-}
-
-func repl(ctx context.Context, a *agent.Agent, pr *ui.Prompter, cfg config.Config) error {
-	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, os.Interrupt)
-	defer signal.Stop(sig)
-	for {
-		line, err := readLine(ctx, pr, sig)
-		if errors.Is(err, io.EOF) || errors.Is(err, context.Canceled) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		if strings.TrimSpace(line) == "" {
-			continue
-		}
-		res, err := turn(ctx, a, line, sig)
-		report(pr.Out, res, err)
-		if !cfg.Quiet {
-			fmt.Fprintln(pr.Out, band(res, cfg.Model, a.Harness.Hash))
-		}
-	}
-}
-
-// readLine returns io.EOF-like context.Canceled when Ctrl+C arrives at the prompt.
-func readLine(ctx context.Context, pr *ui.Prompter, sig <-chan os.Signal) (string, error) {
-	ch := make(chan lineResult, 1)
-	go func() {
-		s, err := pr.ReadLine()
-		ch <- lineResult{s, err}
-	}()
-	select {
-	case r := <-ch:
-		return r.line, r.err
-	case <-sig:
-		return "", context.Canceled
-	case <-ctx.Done():
-		return "", context.Canceled
-	}
-}
-
-// turn runs one agent turn; Ctrl+C cancels only this turn.
-func turn(ctx context.Context, a *agent.Agent, line string, sig <-chan os.Signal) (agent.TurnResult, error) {
-	tctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	go func() {
-		select {
-		case <-sig:
-			cancel()
-		case <-tctx.Done():
-		}
-	}()
-	return a.Turn(tctx, line)
-}
-
-// report ends the streamed answer's line and adds why the turn stopped, if unusual.
-func report(out io.Writer, res agent.TurnResult, err error) {
-	defer fmt.Fprintln(out)
-	switch {
-	case errors.Is(err, context.Canceled):
-		fmt.Fprint(out, "\n[cancelled]")
-	case err != nil:
-		fmt.Fprintf(out, "\nerror: %v", err)
-	case res.Stop == model.StopRefusal:
-		fmt.Fprintf(out, "\n%s", res.Text)
-	case res.Stop == model.StopMaxTokens:
-		fmt.Fprint(out, "\n[stopped: max_tokens]")
-	}
-}
-
-func band(res agent.TurnResult, modelID, harnessHash string) string {
-	return ui.Band(ui.BandData{
-		Cost: budget.Cost(res.Usage, budget.Prices[modelID]), CacheRatio: budget.CacheRatio(res.Usage),
-		Usage: res.Usage, Tools: res.Tools, Harness: harnessHash,
-	})
 }
