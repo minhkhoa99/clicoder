@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -25,9 +26,10 @@ var grepSchema = json.RawMessage(`{"type":"object","additionalProperties":false,
 // Spec describes grep to the model.
 func (Grep) Spec() model.ToolSpec {
 	return model.ToolSpec{
-		Name:        "grep",
-		Description: "Search files with a Go regular expression. Optional path (file or dir) and glob on file names.",
-		Schema:      grepSchema,
+		Name: "grep",
+		Description: "Search files with a Go regexp. Optional path (file or dir) and glob: " +
+			"*.go = names at any depth, src/**/*.go = paths.",
+		Schema: grepSchema,
 	}
 }
 
@@ -48,7 +50,15 @@ func (g Grep) Run(ctx context.Context, input json.RawMessage) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	scan := &grepScan{root: g.Root, re: re, glob: cmpOrStr(a.Glob, "*")}
+	glob := cmpOrStr(a.Glob, "*")
+	if _, err := path.Match(glob, ""); err != nil {
+		return "", fmt.Errorf("%w: glob %q: %v", ErrBadInput, glob, err)
+	}
+	rootAbs, err := filepath.Abs(g.Root)
+	if err != nil {
+		return "", fmt.Errorf("grep: %w", err)
+	}
+	scan := &grepScan{root: rootAbs, re: re, glob: glob}
 	err = filepath.WalkDir(start, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || ctx.Err() != nil {
 			return cmpOrErr(err, ctx.Err())
@@ -66,7 +76,7 @@ func (s *grepScan) visit(p string, d fs.DirEntry) error {
 		}
 		return nil
 	}
-	if ok, _ := filepath.Match(s.glob, d.Name()); ok {
+	if rel, err := filepath.Rel(s.root, p); err == nil && globMatch(s.glob, filepath.ToSlash(rel)) {
 		s.out = grepFile(s.root, p, s.re, s.out)
 	}
 	if len(s.out) >= maxMatches {

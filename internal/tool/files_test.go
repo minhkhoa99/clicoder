@@ -118,8 +118,8 @@ func TestEditCreate(t *testing.T) {
 func TestEditPreservesCRLF(t *testing.T) {
 	root := t.TempDir()
 	p := write(t, root, "w.txt", "a\r\nb\r\n")
-	if _, err := run(t, Edit{Root: root}, `{"path":"w.txt","old":"a\nb","new":"x"}`); !errors.Is(err, ErrNoMatch) {
-		t.Fatalf("LF old vs CRLF file err = %v, want ErrNoMatch", err)
+	if _, err := run(t, Edit{Root: root}, `{"path":"w.txt","old":"a\nc","new":"x"}`); !errors.Is(err, ErrNoMatch) {
+		t.Fatalf("missing text err = %v, want ErrNoMatch", err)
 	}
 	if _, err := run(t, Edit{Root: root}, `{"path":"w.txt","old":"a\r\nb","new":"x\r\ny"}`); err != nil {
 		t.Fatal(err)

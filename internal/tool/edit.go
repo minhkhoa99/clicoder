@@ -40,6 +40,9 @@ func (e Edit) Run(_ context.Context, input json.RawMessage) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if protected(e.Root, p) {
+		return "", fmt.Errorf("%w: %s", ErrProtected, a.Path)
+	}
 	if *a.Old == "" {
 		return create(p, a.Path, *a.New)
 	}
@@ -71,6 +74,10 @@ func replace(p, name, old, repl string) (string, error) {
 		return "", fmt.Errorf("edit: %w", err)
 	}
 	s := string(data)
+	if strings.Contains(s, "\r\n") {
+		// read shows lines without \r, so the model sends LF text for CRLF files.
+		old, repl = crlfOld(s, old), toCRLF(repl)
+	}
 	switch strings.Count(s, old) {
 	case 0:
 		return "", fmt.Errorf("%w in %s", ErrNoMatch, name)
@@ -82,4 +89,16 @@ func replace(p, name, old, repl string) (string, error) {
 		return "", fmt.Errorf("edit: %w", err)
 	}
 	return "edited " + name, nil
+}
+
+// crlfOld returns old as given when it occurs in s, else its CRLF form.
+func crlfOld(s, old string) string {
+	if strings.Contains(s, old) {
+		return old
+	}
+	return toCRLF(old)
+}
+
+func toCRLF(s string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\n", "\r\n")
 }

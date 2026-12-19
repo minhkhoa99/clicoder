@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"runtime"
 	"strconv"
@@ -14,6 +15,9 @@ import (
 )
 
 const defaultShellTimeout = 120 * time.Second
+
+// utf8Prefix makes Windows PowerShell 5.1 write UTF-8 instead of the OEM codepage.
+const utf8Prefix = "[Console]::OutputEncoding=[Text.Encoding]::UTF8;$OutputEncoding=[Text.Encoding]::UTF8;"
 
 var shellSchema = json.RawMessage(`{"type":"object","additionalProperties":false,"required":["command"],` +
 	`"properties":{"command":{"type":"string"}}}`)
@@ -36,7 +40,7 @@ func ShellArgv(goos string, lookPath func(string) (string, error), cmd string) [
 	if _, err := lookPath("pwsh"); err == nil {
 		exe = "pwsh"
 	}
-	return []string{exe, "-NoProfile", "-NonInteractive", "-Command", cmd}
+	return []string{exe, "-NoProfile", "-NonInteractive", "-Command", utf8Prefix + cmd}
 }
 
 // Run executes the command and returns "exit N\n" plus combined output.
@@ -48,17 +52,22 @@ func (s Shell) Run(ctx context.Context, input json.RawMessage) (string, error) {
 	if err := required("command", a.Command); err != nil {
 		return "", err
 	}
-	ctx, cancel := context.WithTimeout(ctx, cmpOrDur(s.Timeout, defaultShellTimeout))
+	timeout := cmpOrDur(s.Timeout, defaultShellTimeout)
+	tctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	argv := ShellArgv(runtime.GOOS, exec.LookPath, a.Command)
-	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
+	cmd := exec.CommandContext(tctx, argv[0], argv[1:]...)
 	cmd.Dir = s.Root
 	cmd.WaitDelay = time.Second
+	cmd.Cancel = func() error { return killTree(cmd.Process) }
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
 	err := cmd.Run()
 	if ctx.Err() != nil {
 		return "", fmt.Errorf("shell: %w", context.Cause(ctx))
+	}
+	if tctx.Err() != nil {
+		return out.String() + "\n[timed out after " + timeout.String() + "]\n", nil
 	}
 	code := 0
 	var exitErr *exec.ExitError
@@ -76,4 +85,15 @@ func cmpOrDur(v, def time.Duration) time.Duration {
 		return v
 	}
 	return def
+}
+
+// killTree ends the shell and, on Windows, every process it started; TerminateProcess
+// alone leaves children (servers, test binaries) running and holding files.
+func killTree(p *os.Process) error {
+	if runtime.GOOS == "windows" {
+		if exec.Command("taskkill", "/T", "/F", "/PID", strconv.Itoa(p.Pid)).Run() == nil {
+			return nil
+		}
+	}
+	return p.Kill()
 }

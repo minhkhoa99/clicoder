@@ -14,8 +14,8 @@ import (
 const defaultReadLimit = 400
 
 var readSchema = json.RawMessage(`{"type":"object","additionalProperties":false,"required":["path"],` +
-	`"properties":{"path":{"type":"string"},"offset":{"type":"integer","minimum":1},` +
-	`"limit":{"type":"integer","minimum":1}}}`)
+	`"properties":{"path":{"type":"string"},"offset":{"type":"integer","description":"first line, 1-based"},` +
+	`"limit":{"type":"integer","description":"number of lines"}}}`)
 
 // Spec describes read to the model.
 func (Read) Spec() model.ToolSpec {

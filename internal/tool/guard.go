@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 )
 
 // Resolve maps p (relative to root, or absolute) to an absolute path inside root.
-// Symlinks in the existing part of the path are followed before the check.
+// Links below root (symlinks, junctions, mount points) are refused, not followed:
+// since Go 1.23 EvalSymlinks no longer resolves junctions, so following is unreliable.
 func Resolve(root, p string) (string, error) {
 	rootAbs, err := filepath.Abs(root)
 	if err != nil {
@@ -23,10 +25,55 @@ func Resolve(root, p string) (string, error) {
 	if !inside(rootAbs, abs) {
 		return "", fmt.Errorf("%w: %s", ErrOutsideRoot, p)
 	}
-	if !inside(realPath(rootAbs), realPath(abs)) {
-		return "", fmt.Errorf("%w: %s (symlink)", ErrOutsideRoot, p)
+	if linked(rootAbs, abs) {
+		return "", fmt.Errorf("%w: %s (link)", ErrOutsideRoot, p)
 	}
 	return abs, nil
+}
+
+// linked reports whether any existing component of abs below root is a link.
+// Reparse points that are not links (cloud placeholders, dedup) have no Readlink target.
+func linked(root, abs string) bool {
+	rel, err := filepath.Rel(root, abs)
+	if err != nil || rel == "." {
+		return false
+	}
+	cur := root
+	for _, part := range strings.Split(rel, string(filepath.Separator)) {
+		cur = filepath.Join(cur, part)
+		fi, err := os.Lstat(cur)
+		if err != nil {
+			return false // the rest does not exist yet
+		}
+		if fi.Mode()&os.ModeSymlink != 0 {
+			return true
+		}
+		if fi.Mode()&os.ModeIrregular != 0 {
+			if _, err := os.Readlink(cur); err == nil {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// protected reports whether abs is inside a .git directory below root; writing there
+// (config, hooks) would let later git commands run arbitrary programs.
+func protected(root, abs string) bool {
+	rootAbs, err := filepath.Abs(root)
+	if err != nil {
+		return true
+	}
+	rel, err := filepath.Rel(rootAbs, abs)
+	if err != nil {
+		return true
+	}
+	for _, part := range strings.Split(rel, string(filepath.Separator)) {
+		if strings.EqualFold(part, ".git") {
+			return true
+		}
+	}
+	return false
 }
 
 // inside reports whether p is root or below it (case-insensitive on Windows via filepath.Rel).
@@ -36,20 +83,6 @@ func inside(root, p string) bool {
 		return false
 	}
 	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel)
-}
-
-// realPath resolves symlinks in the longest existing prefix of p.
-func realPath(p string) string {
-	rest := ""
-	for cur := p; ; cur = filepath.Dir(cur) {
-		if r, err := filepath.EvalSymlinks(cur); err == nil {
-			return filepath.Join(r, rest)
-		}
-		if filepath.Dir(cur) == cur {
-			return p
-		}
-		rest = filepath.Join(filepath.Base(cur), rest)
-	}
 }
 
 // decode parses strict tool input: unknown fields and trailing data are rejected.

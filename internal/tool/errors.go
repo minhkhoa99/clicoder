@@ -9,3 +9,6 @@ var (
 	ErrAmbiguous   = errors.New("old text occurs more than once; add surrounding lines")
 	ErrExists      = errors.New("file already exists; pass the current text as old")
 )
+
+// ErrProtected means the path is inside a directory the agent may not write (.git).
+var ErrProtected = errors.New("path is protected")
