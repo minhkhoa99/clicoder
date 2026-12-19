@@ -32,7 +32,7 @@ func (a *Agent) Turn(ctx context.Context, text string) (TurnResult, error) {
 		res.Usage, res.Stop = budget.Add(res.Usage, resp.Usage), resp.Stop
 		if resp.Stop != model.StopToolUse {
 			res.Text = finalText(resp)
-			return res, a.endTurn(&res, nil)
+			return res, a.endTurn(&res, a.answerUnrun(resp))
 		}
 		n, err := a.runTools(ctx, resp.Message)
 		res.Tools += n
@@ -55,6 +55,11 @@ func (a *Agent) step(ctx context.Context) (model.Response, error) {
 		return resp, err
 	}
 	ev := session.Event{Kind: session.KindAssistant, At: time.Now().UTC(), Usage: &resp.Usage, Stop: resp.Stop}
+	if !kept(resp) {
+		// An empty assistant turn is rejected by the API, and refused output must be dropped.
+		ev.Kind, ev.Msg = session.KindDiscarded, &resp.Message
+		return resp, errors.Join(a.Log.Append(ev), a.Log.Flush())
+	}
 	return resp, a.appendMsg(ev, resp.Message)
 }
 
@@ -91,6 +96,9 @@ func (a *Agent) endTurn(res *TurnResult, cause error) error {
 		status = "cancelled"
 	case cause != nil:
 		status = "error: " + cause.Error()
+	}
+	if err := a.closeReply(noReplyReason(*res, cause)); err != nil {
+		cause = errors.Join(cause, err)
 	}
 	turn := session.TurnEnd{Status: status, Usage: res.Usage, Steps: res.Steps}
 	if err := a.Log.Append(session.Event{Kind: session.KindTurnEnd, At: time.Now().UTC(), Turn: &turn}); err != nil {

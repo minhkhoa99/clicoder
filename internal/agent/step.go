@@ -13,16 +13,38 @@ import (
 
 const maxParallelTools = 4
 
-// runTools executes every tool_use in msg (up to 4 at once) and logs all results as one message.
+// readOnlyTools may run concurrently; any other tool in a batch makes it run in order,
+// so two edits of one file, or a test run after an edit, never race.
+var readOnlyTools = map[string]bool{"read": true, "grep": true}
+
+// runTools executes every tool_use in msg and logs all results as one message.
 // It returns the number of calls and the context error if the turn was cancelled.
 func (a *Agent) runTools(ctx context.Context, msg model.Message) (int, error) {
 	var calls []model.Block
+	parallel := true
 	for _, b := range msg.Blocks {
 		if b.Kind == model.BlockToolUse {
 			calls = append(calls, b)
+			parallel = parallel && readOnlyTools[b.ToolName]
 		}
 	}
 	results := make([]model.Block, len(calls))
+	if parallel {
+		a.runParallel(ctx, calls, results)
+	} else {
+		for i, c := range calls {
+			results[i] = a.runOne(ctx, c)
+		}
+	}
+	err := a.record(session.KindToolResults, model.Message{Role: model.RoleUser, Blocks: results})
+	if err != nil {
+		return len(calls), err
+	}
+	return len(calls), ctx.Err()
+}
+
+// runParallel runs read-only calls, up to maxParallelTools at once.
+func (a *Agent) runParallel(ctx context.Context, calls, results []model.Block) {
 	sem := make(chan struct{}, maxParallelTools)
 	var wg sync.WaitGroup
 	for i, c := range calls {
@@ -35,11 +57,6 @@ func (a *Agent) runTools(ctx context.Context, msg model.Message) (int, error) {
 		}()
 	}
 	wg.Wait()
-	err := a.record(session.KindToolResults, model.Message{Role: model.RoleUser, Blocks: results})
-	if err != nil {
-		return len(calls), err
-	}
-	return len(calls), ctx.Err()
 }
 
 // runOne applies the policy, runs one tool and returns its tool_result block.

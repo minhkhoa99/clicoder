@@ -14,14 +14,15 @@ func _() {
 	_ = x[KindToolResults-3]
 	_ = x[KindRequestMeta-4]
 	_ = x[KindTurnEnd-5]
+	_ = x[KindDiscarded-6]
 }
 
-const _EventKind_name = "KindStartKindUserKindAssistantKindToolResultsKindRequestMetaKindTurnEnd"
+const _EventKind_name = "KindStartKindUserKindAssistantKindToolResultsKindRequestMetaKindTurnEndKindDiscarded"
 
-var _EventKind_index = [...]uint8{0, 9, 17, 30, 45, 60, 71}
+var _EventKind_index = [...]uint8{0, 9, 17, 30, 45, 60, 71, 84}
 
 func (i EventKind) String() string {
-	if i < 0 || i > 5 {
+	if i < 0 || i > 6 {
 		return "EventKind(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
 	idx := uint64(i) - 0

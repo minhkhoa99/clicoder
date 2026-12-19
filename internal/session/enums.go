@@ -13,4 +13,5 @@ const (
 	KindToolResults
 	KindRequestMeta
 	KindTurnEnd
+	KindDiscarded // model output that is logged but never replayed (refusal, empty)
 )

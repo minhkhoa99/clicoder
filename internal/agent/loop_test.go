@@ -181,14 +181,19 @@ func TestCancelDuringTool(t *testing.T) {
 		t.Fatalf("err = %v, want context.Canceled", err)
 	}
 	got := kinds(t, log)
-	if n := len(got); n < 2 || got[n-2] != session.KindToolResults || got[n-1] != session.KindTurnEnd {
+	n := len(got)
+	want := []session.EventKind{session.KindToolResults, session.KindAssistant, session.KindTurnEnd}
+	if n < 3 || !slices.Equal(got[n-3:], want) {
 		t.Fatalf("log kinds %v", got)
 	}
 	evs, _ := session.Read(log)
 	msgs := session.Derive(evs)
-	last := msgs[len(msgs)-1]
-	if last.Role != model.RoleUser || !last.Blocks[0].IsError || last.Blocks[0].Text != "cancelled" {
-		t.Fatalf("last message %+v", last)
+	res := msgs[len(msgs)-2]
+	if res.Role != model.RoleUser || !res.Blocks[0].IsError || res.Blocks[0].Text != "cancelled" {
+		t.Fatalf("tool results %+v", res)
+	}
+	if note := msgs[len(msgs)-1]; note.Blocks[0].Text != "[no reply: cancelled by user]" {
+		t.Fatalf("closing note %+v", note)
 	}
 }
 
