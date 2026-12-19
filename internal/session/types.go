@@ -1,0 +1,50 @@
+// Package session is the append-only log of everything the model sees.
+package session
+
+import (
+	"bufio"
+	"clicoder/internal/model"
+	"encoding/json"
+	"os"
+	"time"
+)
+
+// Event is one line of a session log. Exactly one payload field is set, per Kind.
+type Event struct {
+	Kind  EventKind        `json:"kind"`
+	At    time.Time        `json:"at"`
+	Start *Start           `json:"start,omitempty"`
+	Msg   *model.Message   `json:"msg,omitempty"`
+	Usage *model.Usage     `json:"usage,omitempty"`
+	Stop  model.StopReason `json:"stop,omitempty"`
+	Meta  *RequestMeta     `json:"meta,omitempty"`
+	Turn  *TurnEnd         `json:"turn,omitempty"`
+}
+
+// Start opens a session.
+type Start struct {
+	Model       string `json:"model"`
+	Effort      string `json:"effort"`
+	HarnessHash string `json:"harnessHash"`
+	Cwd         string `json:"cwd"`
+}
+
+// RequestMeta fingerprints the cached prefix of one request.
+type RequestMeta struct {
+	PrefixHash string `json:"prefixHash"`
+	ToolsHash  string `json:"toolsHash"`
+}
+
+// TurnEnd closes a turn with its own totals.
+type TurnEnd struct {
+	Status string      `json:"status"`
+	Usage  model.Usage `json:"usage"`
+	Steps  int         `json:"steps"`
+}
+
+// Writer appends events to one session file.
+type Writer struct {
+	f   *os.File
+	buf *bufio.Writer
+	enc *json.Encoder
+}

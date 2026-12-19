@@ -1,0 +1,16 @@
+package session
+
+//go:generate stringer -type=EventKind
+
+// EventKind is the kind of a logged event.
+// Values are persisted: append new ones at the end, never reorder.
+type EventKind uint8
+
+const (
+	KindStart EventKind = iota
+	KindUser
+	KindAssistant
+	KindToolResults
+	KindRequestMeta
+	KindTurnEnd
+)
