@@ -20,18 +20,23 @@ func buildParams(req model.Request) (anthropic.BetaMessageNewParams, error) {
 	if err != nil {
 		return anthropic.BetaMessageNewParams{}, err
 	}
-	return anthropic.BetaMessageNewParams{
+	p := anthropic.BetaMessageNewParams{
 		Model:        anthropic.Model(req.Model),
 		MaxTokens:    int64(req.MaxTokens),
 		System:       systemParams(req.System, req.StaticCount),
 		Messages:     msgs,
 		Tools:        tools,
-		Thinking:     anthropic.BetaThinkingConfigParamUnion{OfAdaptive: &anthropic.BetaThinkingConfigAdaptiveParam{}},
-		OutputConfig: anthropic.BetaOutputConfigParam{Effort: anthropic.BetaOutputConfigEffort(req.Effort)},
 		CacheControl: anthropic.NewBetaCacheControlEphemeralParam(),
-		Fallbacks:    anthropic.BetaFallbacksParamOfDefault(),
-		Betas:        []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01},
-	}, nil
+	}
+	if adaptiveThinking(req.Model) {
+		p.Thinking = anthropic.BetaThinkingConfigParamUnion{OfAdaptive: &anthropic.BetaThinkingConfigAdaptiveParam{}}
+		p.OutputConfig = anthropic.BetaOutputConfigParam{Effort: anthropic.BetaOutputConfigEffort(req.Effort)}
+	}
+	if serverFallback(req.Model) {
+		p.Fallbacks = anthropic.BetaFallbacksParamOfDefault()
+		p.Betas = []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01}
+	}
+	return p, nil
 }
 
 // systemParams puts the one explicit cache breakpoint on the last static section.

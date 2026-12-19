@@ -47,7 +47,7 @@ func toResponse(msg anthropic.BetaMessage) (model.Response, error) {
 	if out.Stop == model.StopRefusal {
 		out.RefusalCategory = string(msg.StopDetails.Category)
 	}
-	for _, c := range msg.Content {
+	for _, c := range afterFallback(msg.Content) {
 		b, err := blockOf(c)
 		if err != nil {
 			return model.Response{}, err
@@ -87,4 +87,25 @@ func stopOf(r anthropic.BetaStopReason) model.StopReason {
 		return model.StopRefusal
 	}
 	return model.StopOther
+}
+
+// afterFallback drops what the declined attempt produced before the last fallback block,
+// except text: the API forbids echoing it, and its tool calls must not run.
+func afterFallback(content []anthropic.BetaContentBlockUnion) []anthropic.BetaContentBlockUnion {
+	last := -1
+	for i, c := range content {
+		if c.Type == "fallback" {
+			last = i
+		}
+	}
+	if last < 0 {
+		return content
+	}
+	out := make([]anthropic.BetaContentBlockUnion, 0, len(content))
+	for i, c := range content {
+		if i >= last || c.Type == "text" {
+			out = append(out, c)
+		}
+	}
+	return out
 }

@@ -36,3 +36,23 @@ func TestResolveRejectsDanglingSymlink(t *testing.T) {
 		t.Fatalf("err = %v, want ErrOutsideRoot", err)
 	}
 }
+
+func TestResolveRejectsDanglingJunction(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("junctions are Windows-only")
+	}
+	root, outside := t.TempDir(), filepath.Join(t.TempDir(), "gone")
+	if err := os.Mkdir(outside, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(root, "j")
+	if out, err := exec.Command("cmd", "/c", "mklink", "/J", link, outside).CombinedOutput(); err != nil {
+		t.Skipf("mklink: %v %s", err, out)
+	}
+	if err := os.Remove(outside); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Resolve(root, "j/new.txt"); !errors.Is(err, ErrOutsideRoot) {
+		t.Fatalf("err = %v, want ErrOutsideRoot", err)
+	}
+}

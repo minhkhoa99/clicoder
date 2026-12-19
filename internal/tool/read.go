@@ -1,7 +1,6 @@
 package tool
 
 import (
-	"bufio"
 	"clicoder/internal/model"
 	"context"
 	"encoding/json"
@@ -11,7 +10,8 @@ import (
 	"strings"
 )
 
-const defaultReadLimit = 400
+// defaultReadLimit leaves room under the agent's 200-line output budget for the footer.
+const defaultReadLimit = 180
 
 var readSchema = json.RawMessage(`{"type":"object","additionalProperties":false,"required":["path"],` +
 	`"properties":{"path":{"type":"string"},"offset":{"type":"integer","description":"first line, 1-based"},` +
@@ -39,28 +39,32 @@ func (r Read) Run(ctx context.Context, input json.RawMessage) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	f, err := os.Open(p)
+	data, err := os.ReadFile(p)
 	if err != nil {
 		return "", fmt.Errorf("read: %w", err)
 	}
-	defer func() { _ = f.Close() }() // read-only
-	return readLines(ctx, f, max(a.Offset, 1), cmpOr(a.Limit, defaultReadLimit))
+	text, _ := decodeText(data)
+	return readLines(ctx, text, max(a.Offset, 1), cmpOr(a.Limit, defaultReadLimit))
 }
 
-func readLines(ctx context.Context, f *os.File, offset, limit int) (string, error) {
-	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 64<<10), 16<<20)
+func readLines(ctx context.Context, data []byte, offset, limit int) (string, error) {
 	var b strings.Builder
-	for n := 1; sc.Scan() && n < offset+limit; n++ {
-		if n%1000 == 0 && ctx.Err() != nil {
-			return "", ctx.Err()
+	more := 0
+	eachLine(data, func(n int, line []byte) bool {
+		if n >= offset+limit {
+			more = n
+			return false
 		}
 		if n >= offset {
-			b.WriteString(strconv.Itoa(n) + "\t" + sc.Text() + "\n")
+			b.WriteString(strconv.Itoa(n) + "\t" + clip(string(line), 0) + "\n")
 		}
+		return n%1000 != 0 || ctx.Err() == nil
+	})
+	if err := ctx.Err(); err != nil {
+		return "", err
 	}
-	if err := sc.Err(); err != nil {
-		return "", fmt.Errorf("read: %w", err)
+	if more > 0 {
+		b.WriteString("[more lines: use offset " + strconv.Itoa(more) + "]\n")
 	}
 	return b.String(), nil
 }

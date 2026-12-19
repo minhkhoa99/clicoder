@@ -1,8 +1,6 @@
 package tool
 
 import (
-	"bufio"
-	"bytes"
 	"clicoder/internal/model"
 	"context"
 	"encoding/json"
@@ -87,18 +85,21 @@ func (s *grepScan) visit(p string, d fs.DirEntry) error {
 
 func grepFile(root, p string, re *regexp.Regexp, out []string) []string {
 	data, err := os.ReadFile(p)
-	if err != nil || bytes.IndexByte(data[:min(len(data), 8<<10)], 0) >= 0 {
+	if err != nil {
+		return out
+	}
+	data, binary := decodeText(data)
+	if binary {
 		return out
 	}
 	rel, _ := filepath.Rel(root, p)
 	rel = filepath.ToSlash(rel)
-	sc := bufio.NewScanner(bytes.NewReader(data))
-	sc.Buffer(make([]byte, 64<<10), 16<<20)
-	for n := 1; sc.Scan() && len(out) < maxMatches; n++ {
-		if re.Match(sc.Bytes()) {
-			out = append(out, rel+":"+strconv.Itoa(n)+":"+sc.Text())
+	eachLine(data, func(n int, line []byte) bool {
+		if loc := re.FindIndex(line); loc != nil {
+			out = append(out, rel+":"+strconv.Itoa(n)+":"+clip(string(line), loc[0]))
 		}
-	}
+		return len(out) < maxMatches
+	})
 	return out
 }
 

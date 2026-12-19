@@ -65,7 +65,7 @@ func TestReadRange(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "f.txt", "l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\n")
 	got, err := run(t, Read{Root: root}, `{"path":"f.txt","offset":3,"limit":2}`)
-	if err != nil || got != "3\tl3\n4\tl4\n" {
+	if err != nil || got != "3\tl3\n4\tl4\n[more lines: use offset 5]\n" {
 		t.Fatalf("got %q, %v", got, err)
 	}
 }

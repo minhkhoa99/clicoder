@@ -58,3 +58,12 @@ type editArgs struct {
 	Old  *string `json:"old"`
 	New  *string `json:"new"`
 }
+
+// capBuffer keeps the first and last max bytes of a stream and counts what it drops,
+// so a chatty command cannot exhaust memory before output is truncated.
+type capBuffer struct {
+	max     int
+	head    []byte
+	tail    []byte
+	dropped int
+}

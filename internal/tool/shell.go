@@ -1,7 +1,6 @@
 package tool
 
 import (
-	"bytes"
 	"clicoder/internal/model"
 	"context"
 	"encoding/json"
@@ -15,6 +14,9 @@ import (
 )
 
 const defaultShellTimeout = 120 * time.Second
+
+// maxShellOutput is how much of the start and of the end of a command's output is kept.
+const maxShellOutput = 1 << 20
 
 // utf8Prefix makes Windows PowerShell 5.1 write UTF-8 instead of the OEM codepage.
 const utf8Prefix = "[Console]::OutputEncoding=[Text.Encoding]::UTF8;$OutputEncoding=[Text.Encoding]::UTF8;"
@@ -60,8 +62,8 @@ func (s Shell) Run(ctx context.Context, input json.RawMessage) (string, error) {
 	cmd.Dir = s.Root
 	cmd.WaitDelay = time.Second
 	cmd.Cancel = func() error { return killTree(cmd.Process) }
-	var out bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &out
+	out := &capBuffer{max: maxShellOutput}
+	cmd.Stdout, cmd.Stderr = out, out
 	err := cmd.Run()
 	if ctx.Err() != nil {
 		return "", fmt.Errorf("shell: %w", context.Cause(ctx))
