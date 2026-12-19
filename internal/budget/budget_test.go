@@ -72,7 +72,8 @@ func TestCost(t *testing.T) {
 }
 
 func TestAdd(t *testing.T) {
-	got := Add(model.Usage{Input: 1, Output: 2, CacheRead: 3, CacheWrite: 4}, model.Usage{Input: 10, Output: 20, CacheRead: 30, CacheWrite: 40})
+	a := model.Usage{Input: 1, Output: 2, CacheRead: 3, CacheWrite: 4}
+	got := Add(a, model.Usage{Input: 10, Output: 20, CacheRead: 30, CacheWrite: 40})
 	if got != (model.Usage{Input: 11, Output: 22, CacheRead: 33, CacheWrite: 44}) {
 		t.Fatalf("got %+v", got)
 	}
