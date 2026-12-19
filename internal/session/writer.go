@@ -14,7 +14,14 @@ func Open(dir, id string) (*Writer, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, fmt.Errorf("session open: %w", err)
 	}
-	f, err := os.OpenFile(filepath.Join(dir, id+".jsonl"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	if err := ignoreInGit(dir); err != nil {
+		return nil, err
+	}
+	path := filepath.Join(dir, id+".jsonl")
+	if err := dropTornTail(path); err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		return nil, fmt.Errorf("session open: %w", err)
 	}
