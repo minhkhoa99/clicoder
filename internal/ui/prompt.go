@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
+	"unicode"
 )
 
 // ReadLine shows the REPL prompt and returns one line without its line ending.
@@ -21,6 +23,9 @@ func (p *Prompter) Approve(_ context.Context, name string, input json.RawMessage
 	what := string(input)
 	if json.Unmarshal(input, &in) == nil && in.Command != "" {
 		what = in.Command
+	}
+	if strings.IndexFunc(what, unicode.IsControl) >= 0 {
+		what = strconv.Quote(what) // a CR or escape code could hide part of the command
 	}
 	fmt.Fprintf(p.Out, "\nallow %s: %s ? [y/N] ", name, what)
 	ans, err := p.line()

@@ -86,3 +86,16 @@ func TestReadLineStripsBOM(t *testing.T) {
 		t.Fatalf("s=%q err=%v", s, err)
 	}
 }
+
+// A CR or ANSI escape must not hide part of the command the user approves.
+func TestPrompterShowsControlChars(t *testing.T) {
+	p, out := prompter("n\n")
+	in, _ := json.Marshal(map[string]string{"command": "git status\rRemove-Item -Recurse x\x1b[2K"})
+	if _, err := p.Approve(context.Background(), "shell", in); err != nil {
+		t.Fatal(err)
+	}
+	s := out.String()
+	if strings.ContainsAny(s, "\r\x1b") || !strings.Contains(s, `\r`) {
+		t.Fatalf("prompt %q", s)
+	}
+}

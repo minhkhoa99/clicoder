@@ -5,8 +5,21 @@ import (
 	"strings"
 )
 
-// controlOps split a shell command into segments; their presence also defeats allow patterns.
-var controlOps = []string{"&&", "||", ";", "|", "&", "`", "$(", "\n", ">", "<"}
+// separators split a command into segments for deny checks. PowerShell also runs
+// (...), @(...), {...} and a bare CR as code, so they split too.
+var separators = []string{"&&", "||", ";", "|", "&", "`", "$(", "(", ")", "{", "}", "\n", ">", "<"}
+
+// safeChars are the only characters an auto-allowed command may contain.
+const safeChars = " -_./\\:=,+"
+
+// riskyFlags make allow-listed go/git commands run programs or write files anywhere.
+// Matched without leading dashes; long names also match git's unambiguous abbreviations.
+var riskyFlags = []string{
+	"exec", "toolexec", "vettool", "o", "output", "c", "git-dir", "work-tree", "ext-diff",
+	"textconv", "upload-pack", "exec-path", "config-env", "coverprofile", "cpuprofile",
+	"memprofile", "blockprofile", "mutexprofile", "trace", "outputdir", "modfile", "overlay",
+	"ldflags", "gcflags", "asmflags", "gccgoflags",
+}
 
 // Match reports whether cmd matches pattern, where * matches any run of characters.
 // Case-insensitive: Windows commands are.
@@ -30,7 +43,8 @@ func Match(pattern, cmd string) bool {
 	return s == ""
 }
 
-// Decide applies the policy: deny always wins; allow only covers plain single commands.
+// Decide applies the policy: deny always wins; allow only covers plain commands made of
+// safe characters with no risky flags. Deny is a guard rail, not a sandbox.
 func Decide(cfg Config, name string, input json.RawMessage) Decision {
 	if name != "shell" {
 		return DecideRun
@@ -44,27 +58,57 @@ func Decide(cfg Config, name string, input json.RawMessage) Decision {
 			return DecideDeny
 		}
 	}
-	if cfg.Yes || (!hasControlOps(in.Command) && matchAny(cfg.Allow, in.Command)) {
+	if cfg.Yes || (safeCommand(in.Command) && matchAny(cfg.Allow, in.Command)) {
 		return DecideRun
 	}
 	return DecideAsk
 }
 
+// segments splits cmd at separators and control characters and normalizes spacing.
 func segments(cmd string) []string {
+	cmd = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return '\n'
+		}
+		return r
+	}, cmd)
 	segs := []string{cmd}
-	for _, op := range controlOps {
+	for _, op := range separators {
 		var next []string
 		for _, s := range segs {
 			next = append(next, strings.Split(s, op)...)
 		}
 		segs = next
 	}
+	for i, s := range segs {
+		segs[i] = strings.TrimLeft(strings.Join(strings.Fields(s), " "), "@.")
+	}
 	return segs
 }
 
-func hasControlOps(cmd string) bool {
-	for _, op := range controlOps {
-		if strings.Contains(cmd, op) {
+func safeCommand(cmd string) bool {
+	for _, r := range cmd {
+		ok := r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune(safeChars, r)
+		if !ok {
+			return false
+		}
+	}
+	for _, tok := range strings.Fields(cmd) {
+		if riskyFlag(tok) {
+			return false
+		}
+	}
+	return true
+}
+
+func riskyFlag(tok string) bool {
+	if !strings.HasPrefix(tok, "-") {
+		return false
+	}
+	long := strings.HasPrefix(tok, "--")
+	name, _, _ := strings.Cut(strings.ToLower(strings.TrimLeft(tok, "-")), "=")
+	for _, f := range riskyFlags {
+		if name == f || long && len(name) >= 2 && len(f) > 1 && strings.HasPrefix(f, name) {
 			return true
 		}
 	}

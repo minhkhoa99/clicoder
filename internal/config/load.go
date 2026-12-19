@@ -10,11 +10,15 @@ import (
 var (
 	efforts = []string{"low", "medium", "high", "xhigh", "max"}
 
-	// DefaultAllow are shell commands that run without asking (single commands only).
-	DefaultAllow = []string{"go test *", "go vet *", "go build *", "git status*", "git diff*", "git log*"}
+	// DefaultAllow are read-only commands that run without asking. go test/build/vet are left
+	// out: they run repo code, which the agent edits without asking.
+	DefaultAllow = []string{"git status*", "git diff*", "git log*"}
 
-	// DefaultDeny are shell commands that never run, even with --yes.
-	DefaultDeny = []string{"rm -rf *", "Remove-Item * -Recurse*", "git push*", "git reset --hard*", "format *"}
+	// DefaultDeny are shell commands that never run, even with --yes. A guard rail, not a sandbox.
+	DefaultDeny = []string{
+		"rm -r*", "rm -fr*", "rm * -r*", "remove-item *-r*", "ri *-r*", "rd *", "rmdir *", "del *", "erase *",
+		"git *push*", "git *reset *--hard*", "git *clean *-f*", "format*",
+	}
 )
 
 // Load parses args (without the program name). Flags beat environment.
