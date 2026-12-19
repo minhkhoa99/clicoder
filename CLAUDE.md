@@ -1,0 +1,60 @@
+# clicoder
+
+Lightweight CLI coding agent in Go (like opencode, lighter).
+Targets: startup < 20ms, idle RAM < 30MB, minimal AI tokens, native Windows + cross-build.
+
+Status: design approved, no Go code yet. Designs in `docs/superpowers/specs/`:
+`2026-12-19-architecture-style-design.md` (layout, style) and `2026-12-19-harness-design.md`
+(harness, session log, hooks, cache, evolve, Anthropic details).
+
+## Commands
+
+```bash
+go build -trimpath -ldflags "-s -w" -o bin/clicoder.exe ./cmd/clicoder
+go test ./...
+go vet ./...
+golangci-lint run
+go generate ./...            # stringer: String() for enums
+go run ./tools/archcheck ./... # architecture rules (once implemented)
+```
+
+Release build: `CGO_ENABLED=0` + flags above → single static binary.
+
+## Layout
+
+```
+cmd/clicoder/     entry: flags + wiring only, no logic
+internal/model/   shared DTOs + enums; imports no internal package
+internal/agent/   agent loop: send -> run tools -> send results
+internal/llm/     HTTP + SSE streaming; one file per provider
+internal/tool/    agent tools (read, grep, edit, bash); one file per tool
+internal/budget/  token limits, tool-output truncation, usage counting
+internal/ui/      terminal output (plain ANSI)
+internal/config/  config + env
+internal/session/ append-only JSONL log; Derive(events) -> messages
+internal/hook/    event bus + external hooks over stdio
+internal/harness/ layered harness files; fixed-order prompt assembly
+internal/evolve/  `clicoder evolve`: reflect -> probe -> compare -> adopt
+tools/archcheck/  linter for the rules below
+```
+
+Imports are one-way: `cmd -> evolve -> agent -> {llm, tool, budget, ui, config, session, hook, harness} -> model`.
+
+## Hard rules
+
+Details load from `.claude/rules/` when you touch `.go` files.
+
+- `type` declarations only in `types.go`, `enums.go`, `ports.go`, `errors.go` (and `_test.go`).
+  All other files: funcs and methods only.
+- File <= 250 lines, func <= 50 lines, nesting <= 3, params <= 4, line <= 120 chars.
+- Standard library only, except `github.com/anthropics/anthropic-sdk-go/v2` inside `internal/llm`.
+  Any other dependency needs a written reason in the commit.
+- Model-visible means logged: never edit or drop earlier messages; append only (cache + preserved thinking).
+- Pure core: request building, truncation, token math are pure funcs. IO only at the edges.
+
+## Workflow
+
+- Before saying done: `go vet ./...`, `go test ./...`, `golangci-lint run` pass.
+- New package: use skill `new-package`. New agent tool: use skill `new-tool`.
+- After a non-trivial change: run agent `arch-reviewer`.
+- Design docs go in `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`.

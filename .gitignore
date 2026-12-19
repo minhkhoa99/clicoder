@@ -1,0 +1,13 @@
+# build
+/bin/
+*.exe
+*.test
+*.out
+
+# claude local
+CLAUDE.local.md
+.claude/settings.local.json
+
+# secrets
+.env
+.env.*
