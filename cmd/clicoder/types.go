@@ -9,6 +9,7 @@ import (
 	"clicoder/internal/tui"
 	"clicoder/internal/ui"
 	"io"
+	"net/http"
 	"os"
 	"sync"
 )
@@ -37,6 +38,7 @@ type tuiBackend struct {
 	closeErr error // from closing an earlier session's log
 	// extra is the router's map of config.json providers: a provider /connect saves is routed at once.
 	extra map[string]llm.Endpoint
+	http  *http.Client // the router's, for listing a provider's models
 }
 
 // replState is what the read-eval loop works with.

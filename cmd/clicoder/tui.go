@@ -56,8 +56,8 @@ func runTUI(ctx context.Context, cfg config.Config, r *llm.Router) error {
 	if err != nil {
 		return err
 	}
-	b := &tuiBackend{cfg: cfg, p: r, extra: r.Extra}
-	o.Backend = b
+	b := &tuiBackend{cfg: cfg, p: r, extra: r.Extra, http: r.HTTP}
+	o.Backend, o.Providers = b, b
 	return errors.Join(tui.Run(ctx, o), b.close())
 }
 

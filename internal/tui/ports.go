@@ -22,3 +22,11 @@ type Backend interface {
 	Compact(ctx context.Context, emit func(AgentEvent)) TurnEnd
 	Reset() // /new: the next turn starts a new session
 }
+
+// Providers adds providers and switches models for the UI; cmd implements it next to the Backend. Fetch runs
+// in a goroutine of the run loop, Save and Use on the loop itself, never during a turn.
+type Providers interface {
+	Fetch(ctx context.Context, baseURL, keyEnv string) ([]string, error) // the provider's models
+	Save(c Connect) ([]model.ModelChoice, error)                         // add it to config.json; what /models offers now
+	Use(id string) error                                                 // switch model: a new session if one is open
+}

@@ -12,6 +12,9 @@ var (
 	// errBadPick means the answer to the session picker is not one of the listed numbers.
 	errBadPick = errors.New("not a listed session number")
 
+	// errBusy means a provider or model change came while a turn runs, which reads them.
+	errBusy = errors.New("a turn is running; try again when it ends")
+
 	// errTurnRunning means a turn did not stop in time on quit, so its session log was left to it.
 	errTurnRunning = errors.New("a turn was still running; its session log was not closed")
 )

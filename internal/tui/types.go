@@ -170,7 +170,8 @@ type Options struct {
 	Model, Provider, Cwd, Version string
 	Yes                           bool    // start in bypass mode, and let shift+tab reach it
 	Backend                       Backend // runs turns; nil echoes messages (no AI)
-	Home                          string  // user home: history file and "~"; "" = no history
+	Providers                     Providers
+	Home                          string // user home: history file and "~"; "" = no history
 	Getenv                        func(string) string
 	// Models is what /models offers; Recent the models picked before, newest first.
 	Models     []model.ModelChoice
@@ -182,20 +183,21 @@ type Options struct {
 
 // loop is the run loop's own state: the console, the color mode, the last frame painted.
 type loop struct {
-	c        console
-	mode     ColorMode
-	clock    func() time.Time
-	prev     *Frame
-	histPath string
-	cwd      string
-	edit     func(ctx context.Context, text string) (string, error)
-	sig      <-chan os.Signal // interrupts; nil never fires
-	settle   time.Duration    // repaint this long after the last resize
-	painted  time.Time        // when the last paint was written (wall clock, for text coalescing)
-	backend  Backend
-	agent    chan AgentEvent    // the running turn's events
-	cancel   context.CancelFunc // stops the running turn; nil when none runs
-	reply    chan<- bool        // the pending ask's answer
+	c         console
+	mode      ColorMode
+	clock     func() time.Time
+	prev      *Frame
+	histPath  string
+	cwd       string
+	edit      func(ctx context.Context, text string) (string, error)
+	sig       <-chan os.Signal // interrupts; nil never fires
+	settle    time.Duration    // repaint this long after the last resize
+	painted   time.Time        // when the last paint was written (wall clock, for text coalescing)
+	backend   Backend
+	agent     chan AgentEvent    // the running turn's events
+	cancel    context.CancelFunc // stops the running turn; nil when none runs
+	reply     chan<- bool        // the pending ask's answer
+	providers Providers
 }
 
 // readResult is one console read, or a panic from the reader goroutine.

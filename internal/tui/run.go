@@ -53,6 +53,7 @@ func run(ctx context.Context, c console, o Options, clock func() time.Time) (err
 	l := &loop{
 		c: c, mode: colorMode(runtime.GOOS, o.Getenv), clock: clock, cwd: o.Cwd, edit: o.edit, sig: o.interrupts,
 		settle: cmp.Or(o.settle, resizeSettle), backend: o.Backend, agent: make(chan AgentEvent, 64),
+		providers: o.Providers,
 	}
 	if l.edit == nil {
 		argv := editorCmd(o.Getenv, runtime.GOOS, isFile)
@@ -160,6 +161,7 @@ func (l *loop) apply(ctx context.Context, s State, evs []Event) (State, bool) {
 			s = l.editInput(ctx, s)
 		}
 		l.runEffects(ctx, ef, s.Mode)
+		s = l.providerEffects(ctx, s, ef)
 		if ef.NeedFiles {
 			s = withFiles(s, listFiles(ctx, l.cwd)) // once per run, bounded by git's 2 s timeout
 		}

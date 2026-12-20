@@ -57,6 +57,11 @@ func (b *tuiBackend) Compact(ctx context.Context, emit func(tui.AgentEvent)) tui
 func (b *tuiBackend) Reset() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	b.endSession()
+}
+
+// endSession closes the session's log: the next turn opens a new one. The caller holds b.mu.
+func (b *tuiBackend) endSession() {
 	b.closeErr = errors.Join(b.closeErr, b.closeLog())
 	b.a, b.turns, b.total, b.cost = nil, 0, model.Usage{}, 0
 }
