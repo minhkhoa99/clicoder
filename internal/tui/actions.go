@@ -20,6 +20,8 @@ func runCommand(s State, it Item, args string) (State, Effect) {
 		s.Help = true
 	case "agents":
 		s.Pop = agentsPopup(s.Agent)
+	case "models":
+		return modelsPopup(s), Effect{}
 	case "new":
 		s.Status, s.Log = Status{}, nil
 		return s, Effect{Reset: s.HasAI}

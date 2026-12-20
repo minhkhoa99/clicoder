@@ -23,6 +23,8 @@ func popupKey(s State, ev Event) (State, Effect, bool) {
 		s = fill(s, s.Pop)
 	case s.Pop.Kind == PopPalette:
 		s.Pop = paletteKey(s.Pop, s.Commands, ev)
+	case s.Pop.Kind == PopModels:
+		s.Pop = paletteKey(s.Pop, modelItems(s), ev)
 	case s.Pop.Kind != PopAgents:
 		return s, Effect{}, false
 	}
@@ -59,7 +61,7 @@ func paletteKey(p Popup, cmds []Item, ev Event) Popup {
 	default:
 		return p
 	}
-	return Popup{Kind: PopPalette, Items: filterItems(cmds, string(q)), Query: string(q)}
+	return Popup{Kind: p.Kind, Items: filterItems(cmds, string(q)), Query: string(q)}
 }
 
 // choose acts on the selected item: a file is inserted, an agent is set, a command runs.
@@ -81,6 +83,8 @@ func choose(s State) (State, Effect) {
 	case PopAgents:
 		s.Agent = it.Name
 		return s, Effect{}
+	case PopModels:
+		return pickModel(s, it)
 	case PopSlash:
 		s.Input = setInput(s.Input, "")
 	}
@@ -128,7 +132,7 @@ func syncPopup(s State, before string) (State, Effect) {
 	if s.Input.Text() != before {
 		s.PopOff = false
 	}
-	if s.Pop.Kind == PopPalette || s.Pop.Kind == PopAgents {
+	if s.Pop.dialog() || s.Pop.Kind == PopAgents {
 		return s, Effect{}
 	}
 	kind, query := mention(s.Input)

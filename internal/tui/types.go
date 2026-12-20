@@ -125,8 +125,9 @@ type Effect struct {
 	Cancel    bool   // stop the running turn
 	Reply     bool   // answer the pending ask with Allow
 	Allow     bool
-	Compact   bool // summarize the conversation now
-	Reset     bool // the next turn starts a new session
+	Compact   bool   // summarize the conversation now
+	Reset     bool   // the next turn starts a new session
+	Use       string // switch to this model (a new session when the current one has a conversation)
 }
 
 // AgentEvent is one thing a turn reports to the UI.

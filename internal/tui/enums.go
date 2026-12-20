@@ -58,6 +58,8 @@ const (
 	ItemCustom
 	ItemFile
 	ItemAgent
+	ItemModel
+	ItemNoKey // a model whose provider's key env var is empty
 )
 
 // PopKind is which popup is open.
@@ -69,6 +71,7 @@ const (
 	PopPalette
 	PopFiles
 	PopAgents
+	PopModels // /models: a dialog like the palette
 )
 
 // AgentKind is the kind of an AgentEvent.

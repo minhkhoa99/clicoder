@@ -24,7 +24,7 @@ func View(s State, now time.Time) *Frame {
 	case s.Help:
 		backdrop(f)
 		drawHelp(f, s)
-	case s.Pop.Kind == PopPalette:
+	case s.Pop.dialog():
 		backdrop(f)
 		drawPalette(f, s)
 	}

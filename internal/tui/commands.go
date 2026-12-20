@@ -5,7 +5,7 @@ func builtinCommands() []Item {
 	return []Item{
 		{Name: "help", Desc: "Show shortcuts and commands"},
 		{Name: "agents", Desc: "Switch agent"},
-		{Name: "models", Desc: "Choose a model", Phase: 3},
+		{Name: "models", Desc: "Choose a model"},
 		{Name: "connect", Desc: "Add a provider API key", Phase: 3},
 		{Name: "new", Desc: "Start a new session"},
 		{Name: "sessions", Desc: "Open a previous session", Phase: 5},

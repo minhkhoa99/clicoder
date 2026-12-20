@@ -7,10 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"slices"
 )
-
-const maxRecent = 10
 
 // FilePath is where the user's config.json lives.
 func FilePath(home string) string { return filepath.Join(home, ".clicoder", "config.json") }
@@ -44,12 +41,6 @@ func Save(home string, change func(*File)) error {
 		return fmt.Errorf("config: %w", err)
 	}
 	return writeAtomic(FilePath(home), append(b, '\n'))
-}
-
-// PushRecent puts id first, without duplicates, keeping the newest maxRecent.
-func PushRecent(recent []string, id string) []string {
-	out := append([]string{id}, slices.DeleteFunc(slices.Clone(recent), func(s string) bool { return s == id })...)
-	return out[:min(len(out), maxRecent)]
 }
 
 // readRaw reads config.json both as raw keys (for Save) and as a File.

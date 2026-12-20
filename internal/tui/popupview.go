@@ -4,9 +4,7 @@ import "slices"
 
 // drawPopups draws the open popup for the input box at r; space is how many rows fit above the box.
 func drawPopups(f *Frame, s State, r rect, space int) {
-	switch s.Pop.Kind {
-	case PopNone, PopPalette: // the palette is a dialog, drawn by View over a backdrop
-	default:
+	if s.Pop.Kind != PopNone && !s.Pop.dialog() { // a dialog is drawn by View over a backdrop
 		drawPopup(f, s.Pop, r, space)
 	}
 }
@@ -31,6 +29,9 @@ func drawPopup(f *Frame, p Popup, r rect, maxRows int) {
 	y0 := r.Y - n
 	for i, it := range vis {
 		st, desc := box(colWhite), box(colGray)
+		if it.Kind == ItemNoKey {
+			st = desc
+		}
 		if top+i == p.Sel {
 			st = Style{FG: colBlack, BG: colSelBG}
 			desc = st

@@ -60,8 +60,8 @@ func TestCommandEditorEffect(t *testing.T) {
 }
 
 func TestCommandNotYet(t *testing.T) {
-	s, ef := enter(st(), "/models")
-	if s.Notice != "/models is not available yet (phase 3)" || ef != (Effect{}) {
+	s, ef := enter(st(), "/sessions")
+	if s.Notice != "/sessions is not available yet (phase 5)" || ef != (Effect{}) {
 		t.Fatal(s.Notice, ef)
 	}
 	if s, _ = enter(s, "/undo"); s.Notice != "/undo is not available yet (phase 4)" {

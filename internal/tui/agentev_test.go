@@ -187,9 +187,6 @@ func TestCommandsNowRun(t *testing.T) {
 	if s, ef = enter(stAI(), "/compact"); !ef.Compact || !s.Busy {
 		t.Fatalf("%+v", ef)
 	}
-	if s, _ = enter(stAI(), "/models"); s.Notice != "/models is not available yet (phase 3)" {
-		t.Fatal(s.Notice)
-	}
 	if s, ef = enter(st(), "/compact"); ef.Compact || s.Notice != "/compact is not available yet (phase 3)" {
 		t.Fatal("without the AI", s.Notice)
 	}

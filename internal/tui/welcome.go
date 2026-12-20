@@ -11,7 +11,7 @@ const (
 // cwd and version in the bottom corners.
 func welcome(f *Frame, s State, now time.Time) {
 	l := homeLayout(s.W, s.H, s.Input.Buf)
-	if l.Logo > 0 && (s.Pop.Kind == PopNone || s.Pop.Kind == PopPalette) {
+	if l.Logo > 0 && (s.Pop.Kind == PopNone || s.Pop.dialog()) {
 		drawLogo(f, l.LogoY, l.Logo) // a popup above the box takes the logo's rows; the box does not move
 	}
 	b := boxSpec{rect: rect{l.Left, l.BoxY, l.W}, Pad: l.Pad, Rows: l.Rows}
