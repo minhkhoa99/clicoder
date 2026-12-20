@@ -189,11 +189,12 @@ type Options struct {
 	Backend                       Backend // runs turns; nil echoes messages (no AI)
 	Home                          string  // user home: history file and "~"; "" = no history
 	Getenv                        func(string) string
-	Models                        []model.ModelChoice                                    // what /models offers
-	Recent                        []string                                               // models picked before, newest first
-	edit                          func(ctx context.Context, text string) (string, error) // test seam for /editor
-	interrupts                    <-chan os.Signal                                       // Ctrl+Break, kill -INT
-	settle                        time.Duration                                          // 0: resizeSettle
+	// Models is what /models offers; Recent the models picked before, newest first.
+	Models     []model.ModelChoice
+	Recent     []string
+	edit       func(ctx context.Context, text string) (string, error) // test seam for /editor
+	interrupts <-chan os.Signal                                       // Ctrl+Break, kill -INT
+	settle     time.Duration                                          // 0: resizeSettle
 }
 
 // loop is the run loop's own state: the console, the color mode, the last frame painted.
