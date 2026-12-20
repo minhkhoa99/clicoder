@@ -51,6 +51,9 @@ func paletteKey(p Popup, cmds []Item, ev Event) Popup {
 	switch {
 	case ev.Key == KeyRune && ev.Mod&^ModShift == 0:
 		q = append(q, ev.Rune)
+	case ev.Key == KeyPaste:
+		first, _, _ := strings.Cut(newlines(ev.Text), "\n")
+		q = append(q, []rune(first)...)
 	case ev.Key == KeyBackspace && len(q) > 0:
 		q = q[:len(q)-1]
 	default:
@@ -98,7 +101,15 @@ func fill(s State, p Popup) State {
 		s.Input = setInput(s.Input, "/"+name+" ")
 	case PopFiles:
 		e := s.Input
-		s.Input = e.splice(tokenStart(e.Buf, e.Cur), e.Cur, []rune("@"+name+" "))
+		end := e.Cur
+		for end < len(e.Buf) && !isBlank(e.Buf[end]) {
+			end++
+		}
+		ins := "@" + name
+		if end == len(e.Buf) {
+			ins += " "
+		}
+		s.Input = e.splice(tokenStart(e.Buf, e.Cur), end, []rune(ins))
 	default:
 		return s
 	}

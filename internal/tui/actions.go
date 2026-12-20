@@ -64,7 +64,10 @@ func agentsPopup(agent string) Popup {
 // no "/" that names none is an unknown command; anything else is an ordinary message.
 func slashCommand(text string, cmds []Item) (it Item, args string, unknown bool) {
 	rest, ok := strings.CutPrefix(text, "/")
-	word, args, _ := strings.Cut(strings.Replace(rest, "\n", " ", 1), " ")
+	word, args := rest, ""
+	if i := strings.IndexFunc(rest, isBlank); i >= 0 {
+		word, args = rest[:i], rest[i+1:]
+	}
 	if !ok || word == "" {
 		return Item{}, "", false
 	}

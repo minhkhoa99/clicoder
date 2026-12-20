@@ -17,6 +17,11 @@ func Update(s State, ev Event, now time.Time) (State, Effect) {
 		s.W, s.H = ev.W, ev.H
 		return s, Effect{}
 	case ev.Key == KeyRune && ev.Rune == 'c' && ev.Mod == ModCtrl:
+		s.Notice = ""
+		if s.Help || s.Pop.Kind == PopPalette || s.Pop.Kind == PopAgents {
+			s.Help, s.Pop = false, Popup{} // a dialog over the input closes; the input stays
+			return s, Effect{}
+		}
 		before := s.Input.Text()
 		s, ef := ctrlC(s, now)
 		s, _ = syncPopup(s, before)
@@ -63,7 +68,9 @@ func submit(s State) (State, Effect) {
 		s.Notice = "unknown command " + strings.Fields(text)[0]
 		return s, Effect{}
 	case it.Name != "":
-		s.Input = setInput(s.Input, "")
+		if it.Kind == ItemCustom || it.Phase == 0 && args == "" {
+			s.Input = setInput(s.Input, "") // otherwise keep text the command would drop
+		}
 		return runCommand(s, it, args)
 	}
 	s.Msgs = append(slices.Clip(s.Msgs), text)
