@@ -16,7 +16,7 @@ import (
 // that beats the session's own first turn, after the user confirms (unless o.Yes).
 func Run(ctx context.Context, o Options, d Deps) error {
 	if _, err := tool.GitState(ctx, o.Root); err != nil {
-		return fmt.Errorf("evolve needs a git repository at %s: %w", o.Root, err)
+		return fmt.Errorf("evolve needs a git repository: %w", err)
 	}
 	logs, err := selectSessions(o)
 	if err != nil {

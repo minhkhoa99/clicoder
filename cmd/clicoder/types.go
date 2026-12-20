@@ -5,6 +5,7 @@ import (
 	"clicoder/internal/config"
 	"clicoder/internal/model"
 	"clicoder/internal/ui"
+	"io"
 	"os"
 )
 
@@ -25,3 +26,9 @@ type setup struct {
 	Hash       string
 	Task       *agent.Task // the task tool when the session has it; wired once the agent exists
 }
+
+// noAsk denies every prompt: a probe runs unattended, so only commands the policy allows run.
+type noAsk struct{}
+
+// probeSink shows a probe's tool calls, one line each.
+type probeSink struct{ Out io.Writer }
