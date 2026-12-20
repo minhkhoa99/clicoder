@@ -33,3 +33,9 @@ type noAsk struct{}
 
 // probeSink shows a probe's tool calls, one line each.
 type probeSink struct{ Out io.Writer }
+
+// subCmd is `clicoder resume|fork [id]`; ID "" means pick from a list.
+type subCmd struct {
+	Name string
+	ID   string
+}

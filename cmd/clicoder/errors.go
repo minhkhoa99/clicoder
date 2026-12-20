@@ -8,4 +8,7 @@ var (
 
 	// errSessionSetting means a flag tried to change a resumed session's model or effort.
 	errSessionSetting = errors.New("model and effort are fixed per session; start a new session to change them")
+
+	// errBadPick means the answer to the session picker is not one of the listed numbers.
+	errBadPick = errors.New("not a listed session number")
 )

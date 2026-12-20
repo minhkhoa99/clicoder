@@ -75,3 +75,11 @@ type Writer struct {
 	buf *bufio.Writer
 	enc *json.Encoder
 }
+
+// Summary describes one top-level session for a picker.
+type Summary struct {
+	ID    string
+	At    time.Time
+	Model string
+	Task  string // the first user message; "" when the session has none yet
+}
