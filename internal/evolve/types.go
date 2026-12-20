@@ -2,7 +2,14 @@
 // It runs only when the user invokes `clicoder evolve`.
 package evolve
 
-import "clicoder/internal/model"
+import (
+	"clicoder/internal/agent"
+	"clicoder/internal/model"
+	"clicoder/internal/session"
+	"context"
+	"io"
+	"sync"
+)
 
 // TurnStats is how one turn ended, as its session/turn-end event logs it.
 type TurnStats struct {
@@ -51,4 +58,60 @@ type ReflectInput struct {
 // proposals is the JSON reflect asks the model for.
 type proposals struct {
 	Candidates []Candidate `json:"candidates"`
+}
+
+// Options are the `clicoder evolve` settings Run needs.
+type Options struct {
+	Root, Home, Session string
+	Last, K, Budget     int
+	Yes, Global         bool
+}
+
+// ProbeSpec is one probe: run Task once, non-interactively, in the worktree at Root.
+type ProbeSpec struct {
+	Root     string // the isolated worktree
+	MainRoot string // the user's project, for hook trust
+	Task     string
+	Model    string
+	Effort   string
+	Provider agent.Provider // capped at the probe's share of the budget
+}
+
+// Deps are what Run needs from the outside.
+type Deps struct {
+	Provider agent.Provider
+	// Probe runs ps and returns the path of the session log it wrote.
+	Probe   func(ctx context.Context, ps ProbeSpec) (string, error)
+	Confirm func(question string) (bool, error)
+	Out     io.Writer
+}
+
+// sessionLog is one session's events.
+type sessionLog struct {
+	ID     string
+	Events []session.Event
+}
+
+// baseline is the replayable session probes compare against.
+type baseline struct {
+	Git           model.GitState
+	Task          string
+	Stats         TurnStats
+	Model, Effort string
+}
+
+// capProvider refuses requests once its share of the budget is spent.
+type capProvider struct {
+	mu    sync.Mutex
+	inner agent.Provider
+	left  int
+}
+
+// probeRun is the state shared by one run's probes.
+type probeRun struct {
+	o     Options
+	d     Deps
+	base  baseline
+	pool  int // weighted tokens left for probes
+	runID string
 }

@@ -109,3 +109,14 @@ func TestWorktreeRoundTrip(t *testing.T) {
 		t.Fatalf("worktrees left: %d", n+1)
 	}
 }
+
+func TestHasCommit(t *testing.T) {
+	ctx, repo := context.Background(), gitRepo(t)
+	st, err := GitState(ctx, repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !HasCommit(ctx, repo, st.Head) || HasCommit(ctx, repo, strings.Repeat("0", 40)) || HasCommit(ctx, repo, "--help") {
+		t.Fatal("HasCommit wrong")
+	}
+}

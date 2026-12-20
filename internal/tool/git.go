@@ -39,6 +39,15 @@ func GitState(ctx context.Context, root string) (model.GitState, error) {
 	return st, nil
 }
 
+// HasCommit reports whether head names a commit in repo.
+func HasCommit(ctx context.Context, repo, head string) bool {
+	if strings.HasPrefix(head, "-") {
+		return false
+	}
+	_, err := git(ctx, repo, nil, "cat-file", "-e", head+"^{commit}")
+	return err == nil
+}
+
 // WorktreeAdd checks out head into a new detached worktree at dir.
 func WorktreeAdd(ctx context.Context, repo, dir, head string) error {
 	_, err := git(ctx, repo, nil, "worktree", "add", "--detach", dir, head)

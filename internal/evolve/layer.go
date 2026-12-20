@@ -50,7 +50,7 @@ func Snapshot(dir string) (string, error) {
 		return hash, nil
 	}
 	tmp := dest + ".tmp"
-	if err := errors.Join(os.RemoveAll(tmp), CopyLayer(dir, tmp)); err != nil {
+	if err := errors.Join(os.RemoveAll(tmp), os.MkdirAll(tmp, 0o755), CopyLayer(dir, tmp)); err != nil {
 		return "", err
 	}
 	if err := os.Rename(tmp, dest); err != nil {
