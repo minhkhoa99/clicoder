@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -34,7 +35,11 @@ func run(t *testing.T, tl interface {
 func TestResolveRejects(t *testing.T) {
 	root := t.TempDir()
 	other := t.TempDir()
-	for _, p := range []string{"../x", `..\..\x`, filepath.Join(other, "a.go"), "C:/Windows/win.ini", "a/../../x"} {
+	paths := []string{"../x", filepath.Join(other, "a.go"), "a/../../x"}
+	if runtime.GOOS == "windows" { // elsewhere these are plain names inside root
+		paths = append(paths, `..\..\x`, "C:/Windows/win.ini")
+	}
+	for _, p := range paths {
 		if _, err := Resolve(root, p); !errors.Is(err, ErrOutsideRoot) {
 			t.Errorf("Resolve(%q) err = %v, want ErrOutsideRoot", p, err)
 		}
