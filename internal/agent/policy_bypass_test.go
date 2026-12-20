@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"clicoder/internal/config"
+	"clicoder/internal/harness"
 	"testing"
 )
 
@@ -38,7 +38,7 @@ func TestAllowBypassAsks(t *testing.T) {
 
 // --yes promises the deny list still applies; usual spellings must be blocked.
 func TestDenyBypassBlocked(t *testing.T) {
-	cfg := Config{Deny: config.DefaultDeny, Yes: true}
+	cfg := Config{Deny: defaultHarness(t).Settings.Deny, Yes: true}
 	for _, cmd := range []string{
 		"Remove-Item -Recurse -Force C:/x",
 		"rm -r -fo x",
@@ -63,8 +63,19 @@ func TestDenyBypassBlocked(t *testing.T) {
 }
 
 func TestDefaultAllowIsReadOnly(t *testing.T) {
-	cfg := Config{Allow: config.DefaultAllow, Deny: config.DefaultDeny}
+	h := defaultHarness(t)
+	cfg := Config{Allow: h.Settings.Allow, Deny: h.Settings.Deny}
 	if got := Decide(cfg, "shell", shellInput("go test ./...")); got != DecideAsk {
 		t.Errorf("go test runs repo code the agent can edit freely; got %v, want DecideAsk", got)
 	}
+}
+
+// defaultHarness is the embedded harness alone: no global or project layer.
+func defaultHarness(t *testing.T) harness.Harness {
+	t.Helper()
+	h, err := harness.Load("", t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return h
 }

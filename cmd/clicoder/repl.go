@@ -28,7 +28,7 @@ func (r replState) loop(ctx context.Context) error {
 		res, err := r.turn(ctx, line)
 		report(r.term.Out, res, err)
 		if !r.cfg.Quiet {
-			fmt.Fprintln(r.term.Out, band(res, r.cfg.Model, r.agent.Harness.Hash))
+			fmt.Fprintln(r.term.Out, band(res, r.cfg.Model, r.agent.HarnessHash))
 		}
 	}
 }
@@ -80,6 +80,6 @@ func report(out io.Writer, res agent.TurnResult, err error) {
 func band(res agent.TurnResult, modelID, harnessHash string) string {
 	return ui.Band(ui.BandData{
 		Cost: budget.Cost(res.Usage, budget.Prices[modelID]), CacheRatio: budget.CacheRatio(res.Usage),
-		Usage: res.Usage, Tools: res.Tools, Harness: harnessHash,
+		Usage: res.Usage, Tools: res.Tools, Harness: harnessHash, Warn: res.Warn,
 	})
 }

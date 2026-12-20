@@ -47,11 +47,7 @@ func answer(s string) model.Response {
 
 func testConfig(t *testing.T) config.Config {
 	t.Helper()
-	c, err := config.Load([]string{"--root", t.TempDir()}, func(string) string { return "" })
-	if err != nil {
-		t.Fatal(err)
-	}
-	return c
+	return testConfigAt(t, t.TempDir())
 }
 
 func onlySession(t *testing.T, root string) string {
@@ -83,7 +79,9 @@ func TestRunOneTurnAndResume(t *testing.T) {
 	if err := run(context.Background(), cfg, term("again\n", &out), p2); err != nil {
 		t.Fatal(err)
 	}
-	msgs := p2.reqs[0].Messages
+	msgs := slices.DeleteFunc(slices.Clone(p2.reqs[0].Messages), func(m model.Message) bool {
+		return m.Role == model.RoleSystem // env block
+	})
 	if len(msgs) != 3 || msgs[0].Blocks[0].Text != "hi" || msgs[1].Blocks[0].Text != "ok" ||
 		msgs[2].Blocks[0].Text != "again" {
 		t.Fatalf("resumed messages %+v", msgs)
@@ -180,6 +178,7 @@ func testConfigAt(t *testing.T, root string, args ...string) config.Config {
 	if err != nil {
 		t.Fatal(err)
 	}
+	c.Home = filepath.Join(root, "home") // never the real ~/.clicoder
 	return c
 }
 

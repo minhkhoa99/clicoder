@@ -2,12 +2,13 @@ package main
 
 import (
 	"clicoder/internal/agent"
+	"clicoder/internal/budget"
 	"clicoder/internal/config"
 	"clicoder/internal/harness"
 	"clicoder/internal/model"
 	"clicoder/internal/session"
-	"clicoder/internal/tool"
 	"clicoder/internal/ui"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -32,24 +33,36 @@ func run(ctx context.Context, cfg config.Config, pr *ui.Prompter, p agent.Provid
 	return errors.Join(r.loop(ctx), w.Close())
 }
 
-// build opens the session log (new or resumed) and wires the agent to it.
+// build loads the harness, opens the session log (new or resumed) and wires the agent to it.
 func build(cfg config.Config, pr *ui.Prompter, p agent.Provider) (*agent.Agent, *session.Writer, error) {
-	h := harness.Load()
+	h, err := harness.Load(cfg.Home, cfg.Root)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, w := range h.Warnings {
+		fmt.Fprintln(pr.Out, "warning: "+w)
+	}
+	cfg.Model, cfg.Effort = cmp.Or(cfg.Model, h.Settings.Model), cmp.Or(cfg.Effort, h.Settings.Effort)
 	cfg, evs, err := resumeLog(cfg)
 	if err != nil {
 		return nil, nil, err
 	}
-	w, hist, err := openSession(cfg, evs, h.Hash)
+	s, err := pin(cfg.Root, h, evs, pr.Out)
 	if err != nil {
 		return nil, nil, err
 	}
-	s := tool.NewSet(cfg.Root)
+	w, hist, err := openSession(cfg, evs, s)
+	if err != nil {
+		return nil, nil, err
+	}
 	return &agent.Agent{
 		Cfg: agent.Config{
-			Model: cfg.Model, Effort: cfg.Effort, Allow: cfg.Allow, Deny: cfg.Deny, Yes: cfg.Yes,
+			Model: cfg.Model, Effort: cfg.Effort, Allow: h.Settings.Allow, Deny: h.Settings.Deny, Yes: cfg.Yes,
+			TaskBudget: s.TaskBudget, Window: budget.Window(cfg.Model, h.Settings.ContextWindow),
 		},
-		Provider: p, Tools: []agent.Tool{s.Read, s.Grep, s.Edit, s.Shell},
-		Approver: pr, Sink: ui.Printer{Out: pr.Out}, Log: w, Harness: h, History: hist,
+		Provider: p, Tools: s.Tools, Approver: pr, Sink: ui.Printer{Out: pr.Out}, Log: w, History: hist,
+		Prefix: s.Prefix, HarnessHash: s.Hash, Used: session.LastInput(evs),
+		Env: func() string { return harness.Env(cfg.Root, time.Now()) },
 	}, w, nil
 }
 
@@ -90,17 +103,19 @@ func sessionSettings(cfg config.Config, evs []session.Event) (config.Config, err
 }
 
 // openSession opens the log and rebuilds history from evs (nil for a new session).
-func openSession(cfg config.Config, evs []session.Event, harnessHash string) (*session.Writer, []model.Message, error) {
+func openSession(cfg config.Config, evs []session.Event, s setup) (*session.Writer, []model.Message, error) {
 	id := cfg.Resume
 	if id == "" {
 		id = session.NewID()
 	}
-	hist, logged := session.Derive(evs), countMessages(evs)
+	hist, logged := session.Derive(evs), session.LoggedCount(evs)
 	w, err := session.Open(sessionDir(cfg), id)
 	if err != nil {
 		return nil, nil, err
 	}
-	start := session.Start{Model: cfg.Model, Effort: cfg.Effort, HarnessHash: harnessHash, Cwd: cfg.Root}
+	start := session.Start{
+		Model: cfg.Model, Effort: cfg.Effort, HarnessHash: s.Hash, Cwd: cfg.Root, Prefix: &s.Prefix, TaskBudget: s.TaskBudget,
+	}
 	err = w.Append(session.Event{Kind: session.KindStart, At: time.Now().UTC(), Start: &start})
 	if err == nil && len(hist) > logged {
 		// Derive synthesized results for an unanswered tool_use: log them before sending.
@@ -113,14 +128,3 @@ func openSession(cfg config.Config, evs []session.Event, harnessHash string) (*s
 }
 
 func sessionDir(cfg config.Config) string { return filepath.Join(cfg.Root, ".clicoder", "sessions") }
-
-func countMessages(evs []session.Event) int {
-	n := 0
-	for _, e := range evs {
-		if e.Msg != nil && (e.Kind == session.KindUser || e.Kind == session.KindAssistant ||
-			e.Kind == session.KindToolResults) {
-			n++
-		}
-	}
-	return n
-}

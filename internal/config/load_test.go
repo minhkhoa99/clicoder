@@ -13,11 +13,9 @@ func TestConfigDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 	wd, _ := os.Getwd()
-	if c.Model != "claude-opus-5-5" || c.Effort != "medium" || c.Root != wd || c.Yes || c.Quiet {
+	// Empty model and effort mean "from harness.json".
+	if c.Model != "" || c.Effort != "" || c.Root != wd || c.Yes || c.Quiet {
 		t.Fatalf("defaults %+v", c)
-	}
-	if len(c.Allow) == 0 || len(c.Deny) == 0 {
-		t.Fatal("missing default allow/deny lists")
 	}
 }
 
