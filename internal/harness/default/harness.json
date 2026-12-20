@@ -1,0 +1,33 @@
+{
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "tools": [
+    "edit",
+    "grep",
+    "read",
+    "shell",
+    "skill"
+  ],
+  "allow": [
+    "git status*",
+    "git diff*",
+    "git log*"
+  ],
+  "deny": [
+    "rm -r*",
+    "rm -fr*",
+    "rm * -r*",
+    "remove-item *-r*",
+    "ri *-r*",
+    "rd *",
+    "rmdir *",
+    "del *",
+    "erase *",
+    "git *push*",
+    "git *reset *--hard*",
+    "git *clean *-f*",
+    "format*"
+  ],
+  "taskBudget": 0,
+  "contextWindow": 0
+}
