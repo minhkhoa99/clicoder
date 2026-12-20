@@ -54,3 +54,11 @@ func TestRecordsCtrlBackspace(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestToKeyRecord(t *testing.T) {
+	// bKeyDown=1, repeat=1, VK=0x0D, scan=0x1C, uChar='\r', ctrl=SHIFT
+	data := [16]byte{1, 0, 0, 0, 1, 0, 0x0D, 0, 0x1C, 0, '\r', 0, 0x10, 0, 0, 0}
+	if got := toKeyRecord(data); got != (keyRecord{Down: true, VK: 0x0D, Char: '\r', Ctrl: 0x10}) {
+		t.Fatalf("%+v", got)
+	}
+}

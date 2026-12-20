@@ -1,0 +1,147 @@
+package tui
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"runtime"
+	"time"
+)
+
+const (
+	enterAlt = "\x1b[?1049h"
+	leaveAlt = "\x1b[0m\x1b[?25h\x1b[?1049l"
+)
+
+// Run shows the full-screen UI until the user quits. ErrNotTerminal when stdin or stdout is not one.
+func Run(ctx context.Context, o Options) error {
+	c, err := openConsole()
+	if err != nil {
+		return err
+	}
+	return run(ctx, c, o, time.Now)
+}
+
+// run drives c. The terminal is restored on every way out, a panic included.
+func run(ctx context.Context, c console, o Options, clock func() time.Time) (err error) {
+	defer func() {
+		r := recover()
+		_, werr := c.Write([]byte(leaveExtra + leaveAlt))
+		if e := errors.Join(werr, c.Restore()); e != nil {
+			err = errors.Join(err, e)
+		}
+		if r != nil {
+			panic(r)
+		}
+	}()
+	if _, err := c.Write([]byte(enterAlt + enterExtra)); err != nil {
+		return err
+	}
+	if o.Getenv == nil {
+		o.Getenv = os.Getenv
+	}
+	l := &loop{c: c, mode: colorMode(runtime.GOOS, o.Getenv), clock: clock, cwd: o.Cwd}
+	if o.Home != "" {
+		l.histPath = filepath.Join(o.Home, ".clicoder", "history.jsonl")
+	}
+	s, err := l.start(o)
+	if err != nil {
+		return err
+	}
+	return l.events(ctx, s)
+}
+
+// start paints the first frame, then loads the history so startup never waits on the file.
+func (l *loop) start(o Options) (State, error) {
+	w, h, err := l.c.Size()
+	if err != nil {
+		return State{}, err
+	}
+	s := State{
+		W: w, H: h, Agent: "Build", Model: o.Model, Provider: o.Provider, Cwd: shortCwd(o.Cwd, o.Home),
+		Version: o.Version,
+	}
+	l.paint(s)
+	if l.histPath != "" {
+		// History is a convenience: an unreadable file means an empty history, not a failed start.
+		hist, _ := loadHistory(l.histPath, o.Cwd)
+		s.Input = Editor{Hist: hist, HistPos: len(hist)}
+	}
+	return s, nil
+}
+
+// events applies input until quit, a read error, or ctx is done.
+func (l *loop) events(ctx context.Context, s State) error {
+	in := make(chan readResult, 1)
+	go l.read(in)
+	var expire <-chan time.Time
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case r := <-in:
+			if r.panicked != nil {
+				panic(r.panicked) // re-raised here so run's deferred restore sees it
+			}
+			if r.err != nil {
+				return r.err
+			}
+			var quit bool
+			if s, quit = l.apply(s, r.evs); quit {
+				return nil
+			}
+		case <-expire:
+		}
+		l.paint(s)
+		expire = l.expiry(s)
+	}
+}
+
+// apply runs Update for each event and saves sent text to the history file.
+func (l *loop) apply(s State, evs []Event) (State, bool) {
+	for _, ev := range evs {
+		var ef Effect
+		s, ef = Update(s, ev, l.clock())
+		if ef.Submit != "" && l.histPath != "" {
+			// A history write failure must not interrupt typing; the entry is only lost from ↑.
+			_ = appendHistory(l.histPath, l.cwd, ef.Submit)
+		}
+		if ef.Quit {
+			return s, true
+		}
+	}
+	return s, false
+}
+
+// paint draws s over the last frame.
+func (l *loop) paint(s State) {
+	f := View(s, l.clock())
+	// A failed write means the terminal is gone; the next read reports it.
+	_, _ = l.c.Write(Paint(l.prev, f, l.mode))
+	l.prev = f
+}
+
+// expiry fires when the "ctrl+c again" hint must disappear; nil when nothing is armed.
+func (l *loop) expiry(s State) <-chan time.Time {
+	if now := l.clock(); s.QuitAt.After(now) {
+		return time.After(s.QuitAt.Sub(now))
+	}
+	return nil
+}
+
+// read forwards console reads, and a panic, to the loop.
+func (l *loop) read(out chan<- readResult) {
+	defer func() {
+		if r := recover(); r != nil {
+			out <- readResult{panicked: r}
+		}
+	}()
+	for {
+		evs, err := l.c.Read()
+		out <- readResult{evs: evs, err: err}
+		if err != nil {
+			return
+		}
+	}
+}

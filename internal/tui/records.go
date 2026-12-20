@@ -1,6 +1,9 @@
 package tui
 
-import "unicode/utf16"
+import (
+	"encoding/binary"
+	"unicode/utf16"
+)
 
 // vkKeys are the Windows virtual-key codes of the keys we use.
 var vkKeys = map[uint16]Key{
@@ -82,4 +85,14 @@ func downAfter(recs []keyRecord, i int) bool {
 		}
 	}
 	return false
+}
+
+// toKeyRecord decodes the 16-byte KEY_EVENT_RECORD of a Windows INPUT_RECORD.
+func toKeyRecord(d [16]byte) keyRecord {
+	return keyRecord{
+		Down: binary.LittleEndian.Uint32(d[0:]) != 0,
+		VK:   binary.LittleEndian.Uint16(d[6:]),
+		Char: binary.LittleEndian.Uint16(d[10:]),
+		Ctrl: binary.LittleEndian.Uint32(d[12:]),
+	}
 }

@@ -1,0 +1,25 @@
+package tui
+
+// winConsole is the Windows console: handles, the modes and code page to restore, the last size.
+type winConsole struct {
+	in, out         uintptr
+	inMode, outMode uint32
+	cp              uintptr
+	w, h            int
+}
+
+// inputRecord is a Windows INPUT_RECORD: an event type and a 16-byte union.
+type inputRecord struct {
+	Type uint16
+	_    uint16
+	Data [16]byte
+}
+
+// consoleInfo is a Windows CONSOLE_SCREEN_BUFFER_INFO.
+type consoleInfo struct {
+	Size   [2]int16
+	Cursor [2]int16
+	Attr   uint16
+	Window [4]int16 // left, top, right, bottom
+	Max    [2]int16
+}

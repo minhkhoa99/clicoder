@@ -98,3 +98,27 @@ type Effect struct {
 
 // rect is a row-anchored area: left column X, top row Y, width W.
 type rect struct{ X, Y, W int }
+
+// Options configure Run.
+type Options struct {
+	Model, Provider, Cwd, Version string
+	Home                          string // user home: history file and "~"; "" = no history
+	Getenv                        func(string) string
+}
+
+// loop is the run loop's own state: the console, the color mode, the last frame painted.
+type loop struct {
+	c        console
+	mode     ColorMode
+	clock    func() time.Time
+	prev     *Frame
+	histPath string
+	cwd      string
+}
+
+// readResult is one console read, or a panic from the reader goroutine.
+type readResult struct {
+	evs      []Event
+	err      error
+	panicked any
+}
