@@ -110,6 +110,8 @@ type State struct {
 	NewBelow                             bool      // text arrived below the rows shown
 	NoticeAt                             time.Time // when Notice appeared: it hides noticeFor later
 	Help                                 bool
+	Models                               []model.ModelChoice // what /models offers
+	Recent                               []string            // models picked before, newest first
 }
 
 // Effect is what an Update asks the run loop to do.
@@ -187,6 +189,8 @@ type Options struct {
 	Backend                       Backend // runs turns; nil echoes messages (no AI)
 	Home                          string  // user home: history file and "~"; "" = no history
 	Getenv                        func(string) string
+	Models                        []model.ModelChoice                                    // what /models offers
+	Recent                        []string                                               // models picked before, newest first
 	edit                          func(ctx context.Context, text string) (string, error) // test seam for /editor
 	interrupts                    <-chan os.Signal                                       // Ctrl+Break, kill -INT
 	settle                        time.Duration                                          // 0: resizeSettle

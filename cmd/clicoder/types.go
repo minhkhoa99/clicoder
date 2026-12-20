@@ -3,6 +3,7 @@ package main
 import (
 	"clicoder/internal/agent"
 	"clicoder/internal/config"
+	"clicoder/internal/llm"
 	"clicoder/internal/model"
 	"clicoder/internal/session"
 	"clicoder/internal/tui"
@@ -34,6 +35,8 @@ type tuiBackend struct {
 	total    model.Usage // the session's tokens, subagents included
 	cost     float64
 	closeErr error // from closing an earlier session's log
+	// extra is the router's map of config.json providers: a provider /connect saves is routed at once.
+	extra map[string]llm.Endpoint
 }
 
 // replState is what the read-eval loop works with.

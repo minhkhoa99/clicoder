@@ -77,7 +77,7 @@ func (l *loop) start(o Options) (State, error) {
 	s := State{
 		W: w, H: h, Agent: "Build", Model: o.Model, Provider: o.Provider, Cwd: shortCwd(o.Cwd, o.Home),
 		Version: o.Version, Commands: builtinCommands(), Mode: model.PermAsk, BypassOK: o.Yes,
-		HasAI: o.Backend != nil, Follow: true,
+		HasAI: o.Backend != nil, Follow: true, Models: o.Models, Recent: o.Recent,
 	}
 	if o.Yes {
 		s.Mode = model.PermBypass

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"clicoder/internal/agent"
 	"clicoder/internal/config"
 	"clicoder/internal/harness"
 	"clicoder/internal/llm"
@@ -26,7 +25,7 @@ func mainTUI(sc subCmd, cfg config.Config) {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
-	err := runTUI(ctx, cfg, llm.NewRouter(os.Getenv))
+	err := runTUI(ctx, cfg, newRouter(cfg.File))
 	if errors.Is(err, tui.ErrNotTerminal) {
 		fmt.Fprintln(os.Stderr, "clicoder: --tui needs a terminal")
 		os.Exit(1)
@@ -51,19 +50,20 @@ func tuiConflict(sc subCmd, cfg config.Config) string {
 	return ""
 }
 
-// runTUI shows the full-screen UI, its turns run on p.
-func runTUI(ctx context.Context, cfg config.Config, p agent.Provider) error {
-	o, err := tuiOptions(cfg)
+// runTUI shows the full-screen UI, its turns run on r.
+func runTUI(ctx context.Context, cfg config.Config, r *llm.Router) error {
+	o, err := tuiOptions(cfg, r.Extra)
 	if err != nil {
 		return err
 	}
-	b := &tuiBackend{cfg: cfg, p: p}
+	b := &tuiBackend{cfg: cfg, p: r, extra: r.Extra}
 	o.Backend = b
 	return errors.Join(tui.Run(ctx, o), b.close())
 }
 
-// tuiOptions is what the UI shows: the model (flag, else harness.json), its provider, cwd, version.
-func tuiOptions(cfg config.Config) (tui.Options, error) {
+// tuiOptions is what the UI shows: the model (flag, else config.json, else harness.json), its provider, the
+// models /models offers, cwd, version.
+func tuiOptions(cfg config.Config, extra map[string]llm.Endpoint) (tui.Options, error) {
 	h, err := harness.Load(cfg.Home, cfg.Root)
 	if err != nil {
 		return tui.Options{}, err
@@ -75,6 +75,6 @@ func tuiOptions(cfg config.Config) (tui.Options, error) {
 	m := cmp.Or(cfg.Model, h.Settings.Model)
 	return tui.Options{
 		Model: m, Provider: llm.ProviderName(m), Cwd: cwd, Version: version, Home: cfg.Home, Getenv: os.Getenv,
-		Yes: cfg.Yes,
+		Yes: cfg.Yes, Models: llm.Choices(extra, os.Getenv), Recent: cfg.File.Recent,
 	}, nil
 }

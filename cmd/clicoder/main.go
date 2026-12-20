@@ -4,7 +4,6 @@ package main
 import (
 	"bufio"
 	"clicoder/internal/config"
-	"clicoder/internal/llm"
 	"clicoder/internal/tui"
 	"clicoder/internal/ui"
 	"context"
@@ -47,7 +46,7 @@ func main() {
 			return // nothing picked
 		}
 	}
-	if err := run(context.Background(), cfg, term, llm.NewRouter(os.Getenv)); err != nil {
+	if err := run(context.Background(), cfg, term, newRouter(cfg.File)); err != nil {
 		fmt.Fprintln(os.Stderr, "clicoder:", err)
 		os.Exit(1)
 	}
@@ -63,9 +62,14 @@ func mainEvolve() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
+	f, err := config.ReadFile(ec.Home)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	term := &ui.Prompter{In: bufio.NewReader(os.Stdin), Out: os.Stdout}
-	err = runEvolve(ctx, ec, term, llm.NewRouter(os.Getenv))
+	err = runEvolve(ctx, ec, term, newRouter(f))
 	stop()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "clicoder evolve:", err)
