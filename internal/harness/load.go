@@ -34,7 +34,7 @@ func Load(home, root string) (Harness, error) {
 // withAgentsMD adds the project's AGENTS.md as the last cached section. It is project content, not a
 // harness file, so the harness hash leaves it out. An unreadable file is a warning.
 func withAgentsMD(h Harness, root string) Harness {
-	b, err := os.ReadFile(filepath.Join(root, "AGENTS.md"))
+	b, err := fs.ReadFile(localFS{root: root}, "AGENTS.md") // a link could pull a file from outside the project
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 	case err != nil:

@@ -8,6 +8,7 @@ import (
 )
 
 const (
+	askGrace   = 500 * time.Millisecond // an ask ignores keys this long after it appears
 	busyNotice = "wait for the answer, or esc to stop"
 	initPrompt = "Read this project (build and test commands, layout, conventions) and write AGENTS.md at its " +
 		"root: short, factual, for coding agents. Overwrite it if it exists."
@@ -36,7 +37,9 @@ func OnAgent(s State, ev AgentEvent, now time.Time) State {
 		s.NewBelow = s.NewBelow || !s.Follow
 	case AgentAsk:
 		tool, arg := toolLine(ev.Tool, ev.Input)
-		s.Ask = &Ask{Tool: tool, Arg: arg}
+		// Nothing may cover the prompt: the next key answers it.
+		s.Ask, s.AskAt, s.Help, s.PopOff = &Ask{Tool: tool, Arg: arg}, now, false, s.PopOff || s.Pop.Kind != PopNone
+		s.Pop = Popup{}
 	case AgentWarn:
 		s.Notice, s.NoticeAt = ev.Text, time.Time{}
 	case AgentEnd:
@@ -59,15 +62,18 @@ func endTurn(s State, end TurnEnd) State {
 	return s
 }
 
-// askKey answers a pending ask: y or Enter allows, n or Esc denies, Ctrl+C denies and stops the turn.
-// Other keys do nothing, so the input under the prompt is kept.
-func askKey(s State, ev Event) (State, Effect) {
+// askKey answers a pending ask: y allows, n or Esc denies, Ctrl+C denies and stops the turn. Keys in the
+// first askGrace were typed for the next message, so they, like Enter and other keys, do nothing; the input
+// under the prompt is kept.
+func askKey(s State, ev Event, now time.Time) (State, Effect) {
 	plain := ev.Key == KeyRune && ev.Mod == 0
 	switch {
 	case ev.Key == KeyRune && ev.Rune == 'c' && ev.Mod == ModCtrl:
 		s.Ask = nil
 		return s, Effect{Reply: true, Cancel: true}
-	case ev.Key == KeyEnter || plain && (ev.Rune == 'y' || ev.Rune == 'Y'):
+	case now.Before(s.AskAt.Add(askGrace)):
+		return s, Effect{}
+	case plain && (ev.Rune == 'y' || ev.Rune == 'Y'):
 		s.Ask = nil
 		return s, Effect{Reply: true, Allow: true}
 	case ev.Key == KeyEsc || plain && (ev.Rune == 'n' || ev.Rune == 'N'):

@@ -3,6 +3,7 @@ package harness
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -52,5 +53,28 @@ func TestLoadUserNoAgentsMD(t *testing.T) {
 		if s == "# AGENTS.md\n\nx" {
 			t.Fatal("LoadUser reads no project file")
 		}
+	}
+}
+
+func TestAgentsMDLinkRefused(t *testing.T) {
+	root, outside := t.TempDir(), t.TempDir()
+	secret := filepath.Join(outside, "secret")
+	if err := os.WriteFile(secret, []byte("s3cr3t-7f2a"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(secret, filepath.Join(root, "AGENTS.md")); err != nil {
+		t.Skip("symlinks unavailable:", err)
+	}
+	h, err := Load("", root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range h.Static {
+		if strings.Contains(s, "s3cr3t-7f2a") {
+			t.Fatal("AGENTS.md followed a link out of the project")
+		}
+	}
+	if len(h.Warnings) == 0 {
+		t.Fatal("a refused AGENTS.md is a warning")
 	}
 }

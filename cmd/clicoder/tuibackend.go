@@ -70,6 +70,7 @@ func (b *tuiBackend) open(ctx context.Context) error {
 		return err
 	}
 	b.a, b.w = a, w
+	a.Cfg.Yes = false // in the UI, --yes only unlocks bypass mode; each turn's mode decides
 	if !recordGit(ctx, b.cfg.Root, w, b) {
 		return context.Canceled
 	}

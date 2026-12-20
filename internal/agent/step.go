@@ -63,6 +63,7 @@ func (a *Agent) runParallel(ctx context.Context, calls, results []model.Block) {
 func (a *Agent) runOne(ctx context.Context, call model.Block) model.Block {
 	res := model.Block{Kind: model.BlockToolResult, ToolID: call.ToolID}
 	fail := func(text string) model.Block { res.Text, res.IsError = text, true; return res }
+	a.Sink.OnTool(call.ToolName, call.Input) // also a refused call: the user sees what the model tried
 	call, refusal := a.admit(ctx, call)
 	if refusal != "" {
 		return fail(refusal)
@@ -71,7 +72,6 @@ func (a *Agent) runOne(ctx context.Context, call model.Block) model.Block {
 	if tool == nil {
 		return fail("unknown tool " + call.ToolName)
 	}
-	a.Sink.OnTool(call.ToolName, call.Input)
 	out, err := tool.Run(ctx, call.Input)
 	if ctx.Err() != nil {
 		return fail("cancelled")

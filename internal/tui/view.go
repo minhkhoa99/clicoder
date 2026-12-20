@@ -15,7 +15,7 @@ func View(s State, now time.Time) *Frame {
 	for i := range f.Cells {
 		f.Cells[i].St = Style{BG: colBG}
 	}
-	if len(s.Log) == 0 {
+	if len(s.Log) == 0 && !s.Busy { // /clear during a turn keeps the chat, with its ask row and hint
 		welcome(f, s, now)
 	} else {
 		chat(f, s, now)

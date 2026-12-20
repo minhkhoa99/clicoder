@@ -174,3 +174,23 @@ func TestEndNote(t *testing.T) {
 		}
 	}
 }
+
+// --yes lets the UI reach bypass mode; it must not stop ask mode from asking.
+func TestBackendYesStillAsksInAskMode(t *testing.T) {
+	call := model.Response{
+		Stop: model.StopToolUse,
+		Message: model.Message{Role: model.RoleAssistant, Blocks: []model.Block{{
+			Kind: model.BlockToolUse, ToolID: "t1", ToolName: "shell", Input: json.RawMessage(`{"command":"touch x"}`),
+		}}},
+	}
+	b, _ := newBackend(t, &fakeProvider{resps: []model.Response{call, answer("done")}})
+	b.cfg.Yes = true
+	var e events
+	b.Turn(context.Background(), "go", model.PermAsk, e.emit)
+	for _, ev := range e.got {
+		if ev.Kind == tui.AgentAsk {
+			return
+		}
+	}
+	t.Fatal("ask mode ran a shell command without asking")
+}

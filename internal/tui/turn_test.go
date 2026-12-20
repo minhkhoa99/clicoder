@@ -121,6 +121,7 @@ func TestRunAskReply(t *testing.T) {
 	done := runAsync(c, &fakeBackend{turn: askTurn(got)})
 	say(c, "hi")
 	waitOut(t, c, "Allow Bash ls? y/n")
+	time.Sleep(askGrace) // keys sooner were typed for the next message
 	c.send(Event{Key: KeyRune, Rune: 'y'})
 	if r := <-got; !r[0] || r[1] {
 		t.Fatal("allowed, not cancelled:", r)

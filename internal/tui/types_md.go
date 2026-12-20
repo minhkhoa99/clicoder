@@ -17,3 +17,9 @@ type langSpec struct {
 	Quotes          string    // runes that open a string
 	Fold            bool      // keywords match in any case (SQL, PowerShell)
 }
+
+// rowKey names a finished entry rendered at one width.
+type rowKey struct {
+	E Entry
+	W int
+}

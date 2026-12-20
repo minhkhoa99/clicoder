@@ -104,6 +104,7 @@ type State struct {
 	HasAI                                bool      // a Backend runs turns; without one a message is only echoed
 	Busy                                 bool      // a turn or a compaction is running
 	Ask                                  *Ask      // a tool call waiting for the user's yes or no
+	AskAt                                time.Time // when Ask appeared
 	Follow                               bool      // the transcript shows its end, following new text
 	Top                                  int       // first transcript row shown when not following
 	NewBelow                             bool      // text arrived below the rows shown

@@ -1,6 +1,18 @@
 package tui
 
-import "strings"
+import (
+	"strings"
+	"sync"
+)
+
+// rowCache keeps finished entries' rows: each paint and each scroll key would otherwise re-render the whole
+// transcript's Markdown. ponytail: cleared when full, an LRU if sessions outgrow it.
+var rowCache = struct {
+	sync.Mutex
+	m map[rowKey][]mdLine
+}{m: map[rowKey][]mdLine{}}
+
+const rowCacheMax = 1024
 
 // transcriptRows renders the transcript for a screen w wide, oldest row first; rows start at column 1.
 // The last AI entry is still streaming while a turn runs.
@@ -15,8 +27,27 @@ func transcriptRows(s State, w int) []mdLine {
 	return rows
 }
 
-// entryRows renders one entry: "┃ " and the text for the user, else two columns of indent and the content.
+// entryRows renders one entry, from the cache unless it is still streaming. The rows are shared: read only.
 func entryRows(e Entry, tw int, partial bool) []mdLine {
+	if partial {
+		return renderEntry(e, tw, true)
+	}
+	k := rowKey{E: e, W: tw}
+	rowCache.Lock()
+	defer rowCache.Unlock()
+	if rows, ok := rowCache.m[k]; ok {
+		return rows
+	}
+	if len(rowCache.m) >= rowCacheMax {
+		clear(rowCache.m)
+	}
+	rows := renderEntry(e, tw, false)
+	rowCache.m[k] = rows
+	return rows
+}
+
+// renderEntry renders one entry: "┃ " and the text for the user, else two columns of indent and the content.
+func renderEntry(e Entry, tw int, partial bool) []mdLine {
 	tw = max(tw, 1)
 	indent := span{Text: "  ", St: stText}
 	var body []mdLine

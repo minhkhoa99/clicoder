@@ -99,8 +99,9 @@ func TestProbeDeniesAsk(t *testing.T) {
 			results = append(results, textOfBlocks(*e.Msg))
 		}
 	}
+	// The denied call is shown too: the user sees what the probe tried.
 	if len(results) != 2 || !strings.Contains(results[0], "denied") || !strings.Contains(out.String(), "probe › read") ||
-		strings.Contains(out.String(), "probe › shell") {
+		!strings.Contains(out.String(), "probe › shell") {
 		t.Fatalf("results %q, output %q", results, out.String())
 	}
 }

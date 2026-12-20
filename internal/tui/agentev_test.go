@@ -112,7 +112,7 @@ func TestAskKeys(t *testing.T) {
 		cancel, open bool
 	}{
 		{Event{Key: KeyRune, Rune: 'y'}, true, true, false, false},
-		{Event{Key: KeyEnter}, true, true, false, false},
+		{Event{Key: KeyEnter}, false, false, false, true},
 		{Event{Key: KeyRune, Rune: 'n'}, true, false, false, false},
 		{Event{Key: KeyEsc}, true, false, false, false},
 		{ctrlCEv, true, false, true, false},
@@ -124,7 +124,7 @@ func TestAskKeys(t *testing.T) {
 		if s.Ask == nil || *s.Ask != (Ask{Tool: "Bash", Arg: "go test"}) {
 			t.Fatal(s.Ask)
 		}
-		s, ef := Update(s, c.ev, t0)
+		s, ef := Update(s, c.ev, t0.Add(askGrace))
 		if ef.Reply != c.reply || ef.Allow != c.allow || ef.Cancel != c.cancel || (s.Ask != nil) != c.open {
 			t.Errorf("%+v: %+v ask %v", c.ev, ef, s.Ask)
 		}

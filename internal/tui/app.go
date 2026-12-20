@@ -23,7 +23,7 @@ func update(s State, ev Event, now time.Time) (State, Effect) {
 		s.W, s.H = ev.W, ev.H
 		return s, Effect{}
 	case s.Ask != nil:
-		return askKey(s, ev)
+		return askKey(s, ev, now)
 	case ev.Key == KeyRune && ev.Rune == 'c' && ev.Mod == ModCtrl:
 		return ctrlCKey(s, now)
 	}
