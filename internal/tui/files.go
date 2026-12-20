@@ -1,48 +1,76 @@
 package tui
 
 import (
-	"bytes"
+	"bufio"
 	"context"
 	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 )
 
 // maxFiles caps the "@" file list.
 const maxFiles = 20000
 
-// listFiles lists the project's files for "@", "/"-separated and sorted: git's list in a repository,
-// otherwise a walk. Errors give nil.
+// listFiles lists the project's files for "@", "/"-separated and sorted: git's list inside a
+// repository, otherwise a walk. Errors give nil.
 func listFiles(ctx context.Context, root string) []string {
 	if root == "" {
 		return nil
 	}
-	if _, err := os.Stat(filepath.Join(root, ".git")); err == nil {
-		if files := gitFiles(ctx, root); files != nil {
+	if inRepo(root) {
+		if files := gitFiles(ctx, root, maxFiles); files != nil {
 			return files
 		}
 	}
 	return walkFiles(root, maxFiles)
 }
 
-// gitFiles is the tracked and untracked, not ignored, files of the repository at root.
-func gitFiles(ctx context.Context, root string) []string {
+// inRepo reports whether dir or a folder above it holds .git, so no git process runs elsewhere.
+func inRepo(dir string) bool {
+	for {
+		if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
+			return true
+		}
+		up := filepath.Dir(dir)
+		if up == dir {
+			return false
+		}
+		dir = up
+	}
+}
+
+// gitFiles is up to limit tracked and untracked, not ignored, files under root, relative to it. It
+// reads git's output as it comes and stops git at the limit, so a huge repository costs no more.
+func gitFiles(ctx context.Context, root string, limit int) []string {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "git", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
 	cmd.Dir = root
-	out, err := cmd.Output()
-	if err != nil {
+	out, err := cmd.StdoutPipe()
+	if err != nil || cmd.Start() != nil {
 		return nil
 	}
+	r := bufio.NewReader(out)
 	var files []string
-	for p := range bytes.SplitSeq(out, []byte{0}) {
-		if len(p) > 0 && len(files) < maxFiles {
-			files = append(files, string(p))
+	for len(files) < limit {
+		p, err := r.ReadString(0)
+		if p = strings.TrimSuffix(p, "\x00"); p != "" {
+			files = append(files, p)
 		}
+		if err != nil {
+			break
+		}
+	}
+	full := len(files) >= limit
+	if full {
+		cancel() // stop git; Wait then reports the kill, which is expected here
+	}
+	if err := cmd.Wait(); err != nil && !full {
+		return nil
 	}
 	slices.Sort(files)
 	return files

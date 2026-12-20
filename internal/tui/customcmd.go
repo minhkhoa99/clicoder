@@ -8,28 +8,26 @@ import (
 	"strings"
 )
 
-// parseCommand reads a command file: an optional "---" frontmatter whose "description:" is the
-// description, then the prompt. Frontmatter that is never closed is part of the prompt.
+// parseCommand reads a command file: an optional frontmatter between two "---" lines, whose
+// "description:" is the description, then the prompt. Frontmatter never closed is part of the prompt.
 func parseCommand(name, md string) Item {
 	md = strings.TrimSpace(newlines(strings.TrimPrefix(md, "\uFEFF"))) // PowerShell 5.1 writes a BOM
 	it := Item{Name: name, Kind: ItemCustom, Prompt: md}
-	rest, ok := strings.CutPrefix(md, "---\n")
-	if !ok {
+	lines := strings.Split(md, "\n")
+	isDelim := func(l string) bool { return strings.TrimSpace(l) == "---" }
+	if !isDelim(lines[0]) {
 		return it
 	}
-	head, body, ok := strings.Cut(rest, "\n---\n")
-	if !ok {
-		head, ok = strings.CutSuffix(rest, "\n---")
-		if !ok {
-			return it
-		}
+	end := slices.IndexFunc(lines[1:], isDelim) + 1
+	if end == 0 {
+		return it
 	}
-	it.Prompt = strings.TrimSpace(body)
-	for l := range strings.SplitSeq(head, "\n") {
+	for _, l := range lines[1:end] {
 		if v, ok := strings.CutPrefix(l, "description:"); ok {
 			it.Desc = strings.TrimSpace(v)
 		}
 	}
+	it.Prompt = strings.TrimSpace(strings.Join(lines[end+1:], "\n"))
 	return it
 }
 
