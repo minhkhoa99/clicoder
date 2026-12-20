@@ -160,3 +160,18 @@ func TestConnectBusy(t *testing.T) {
 		t.Fatal(ef, s.Notice)
 	}
 }
+
+func TestConnectNoChatPlaceholder(t *testing.T) {
+	s, _ := enter(stAI(), "/connect")
+	if out := View(s, t0).String(); strings.Contains(out, "Ask anything") {
+		t.Fatal(out)
+	}
+}
+
+func TestConnectFetchErrorSaysWhatToDoFirst(t *testing.T) {
+	s, _ := toModelStep(t)
+	s = OnAgent(s, AgentEvent{Kind: AgentModels, Text: strings.Repeat("x", 200)}, t0)
+	if !strings.HasPrefix(s.Notice, "type the model id") {
+		t.Fatal(s.Notice)
+	}
+}

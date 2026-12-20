@@ -7,11 +7,12 @@ Status: Plans 1–4 built (base agent; layered harness + cache; hooks, subagents
 Also built: OpenAI-compatible provider (`openai/`, `deepseek/`, `gemini/` model ids), `resume`/`fork`,
 CI + release workflows. Session log format: `docs/session-log.md`.
 TUI (`clicoder` in a terminal; `--repl` for the line REPL; design `docs/superpowers/specs/2026-12-20-tui-design.md`
-and `2026-12-20-tui-modes-layout-design.md`): phases 1–2 and 3a of 5 built (input box, status line, `/` popup +
+and `2026-12-20-tui-modes-layout-design.md`): phases 1–3 of 5 built (input box, status line, `/` popup +
 Ctrl+P palette, Shift+Tab permission modes ask/auto-edit/plan/bypass, `@` files, `/editor`, custom commands; the AI
-with streaming Markdown, highlighted code, scrolling, y/n asks, `/new` `/compact` `/init`, `AGENTS.md`).
-Phase 3a (plan 7) is merged; a run with a real key is still to do. **Next: plan 8** (phase 3b: config.json, providers, `/connect`,
-`/models`). See "Next up" in the backlog.
+with streaming Markdown, highlighted code, scrolling, y/n asks, `/new` `/compact` `/init`, `AGENTS.md`; providers from
+`config.json`, `/connect`, `/models`).
+Phase 3a (plan 7) is merged; phase 3b (plan 8: `~/.clicoder/config.json`, more providers, `/connect`, `/models`)
+is built on branch `plan-8-tui-3b`. A run with a real key is still to do. See "Next up" in the backlog.
 Open work: `docs/superpowers/backlog.md`. Designs in `docs/superpowers/specs/`:
 `2026-12-19-architecture-style-design.md` (layout, style) and `2026-12-19-harness-design.md`
 (harness, session log, hooks, cache, evolve, Anthropic details).
@@ -41,7 +42,7 @@ internal/tool/    agent tools (read, grep, edit, bash); one file per tool
 internal/budget/  token limits, tool-output truncation, usage counting
 internal/ui/      terminal output (plain ANSI)
 internal/tui/     full-screen terminal UI: raw mode, input, layout, paint
-internal/config/  config + env
+internal/config/  flags, env, ~/.clicoder/config.json
 internal/session/ append-only JSONL log; Derive(events) -> messages
 internal/hook/    event bus + external hooks over stdio
 internal/harness/ layered harness files; fixed-order prompt assembly

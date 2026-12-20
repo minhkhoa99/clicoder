@@ -111,7 +111,7 @@ func connectList(s State, ev AgentEvent) State {
 	c.Fetching = false
 	s.Connect = &c
 	if ev.Text != "" {
-		s.Notice = "could not list models (" + ev.Text + "); type the model id"
+		s.Notice = "type the model id: could not list models (" + ev.Text + ")" // what to do first: a long error is cut
 		return s
 	}
 	items := make([]Item, 0, len(ev.List))
@@ -148,6 +148,11 @@ func connectSaved(s State, ev AgentEvent) State {
 
 // connectPrompt is the question the dialog asks now.
 func connectPrompt(c Connect) string {
+	return "Connect a provider (" + strconv.Itoa(c.Step) + "/4): " + connectWhat(c) + " · Esc cancels"
+}
+
+// connectWhat is what the step asks for.
+func connectWhat(c Connect) string {
 	what := [...]string{
 		"name, e.g. openrouter", "base URL, e.g. https://openrouter.ai/api/v1",
 		"env var holding the key (empty: none)", "model",
@@ -155,7 +160,7 @@ func connectPrompt(c Connect) string {
 	if c.Fetching {
 		what += " — loading list…"
 	}
-	return "Connect a provider (" + strconv.Itoa(c.Step) + "/4): " + what + " · Esc cancels"
+	return what
 }
 
 func validName(s string) (string, string) {

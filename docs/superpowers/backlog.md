@@ -5,7 +5,8 @@ Tick the box and note the commit when an item is done.
 
 ## Next up (handoff, 2026-12-20)
 
-TUI phase 3a (plan 7: the AI in the UI) is merged into `main` (2026-12-20).
+TUI phase 3a (plan 7: the AI in the UI) is merged into `main` (2026-12-20). Phase 3b (plan 8: `config.json`,
+more providers, `/connect`, `/models`) is built on branch `plan-8-tui-3b`.
 
 1. Try it by hand with a real key (`ANTHROPIC_API_KEY`), in Windows Terminal and conhost: a real turn and its
    streaming; an answer with a fenced code block (colors) and a table; Shift+Tab to `plan`, then ask for an edit
@@ -13,8 +14,8 @@ TUI phase 3a (plan 7: the AI in the UI) is merged into `main` (2026-12-20).
    answer; `/compact`, `/new`, `/init` (writes `AGENTS.md`); a long answer scrolled with PgUp/PgDn/Ctrl+Home/Ctrl+End
    and `↓ new` while scrolled up. A scripted conhost run on 2026-12-20 without a key checked the error path, the
    lazy session file, `/compact` and `/new`, and a clean exit.
-2. Then write plan 8, phase 3b: `~/.clicoder/config.json`, more providers, `/connect`,
-   `/models`.
+2. With a real provider: `/connect` to OpenRouter (or a local Ollama) lists its models; a turn on
+   `ollama/<model>` (no key) and on `openrouter/<model>`; `/models` mid-conversation starts a new session.
 3. Phases 4–5 after that: tools + permissions + diff (the full ask dialog replaces the y/n row); sessions.
 
 ## Verify what exists
@@ -32,6 +33,12 @@ TUI phase 3a (plan 7: the AI in the UI) is merged into `main` (2026-12-20).
   idle 9.0 MB working set / 13.3 MB private, 12.6 MB after typing; first frame (View + full Paint at
   200×50) 0.53 ms. Typing, send, ↑ history and Ctrl+C twice checked in a new console window (scripted keys);
   conhost (`cmd.exe`) and real IME input still to be tried by hand.
+
+- [x] **TUI phase 3b measured** (2026-12-20, Windows 11, release build 11.1 MB): idle 9.7 MB working set /
+  13.7 MB private at 100×30; first frame 0.19 ms (`BenchmarkFirstFrame`). A scripted conhost run with a temp home
+  checked `/models` (list, gray `(no key: …)` row and its `setx` hint, filter, switch in place, `config.json` model
+  and recent written, `"mouse"` kept) and `/connect` to an unreachable URL (fetch error, typed model, saved provider,
+  key hint), then a clean exit. No real provider run (no key on this machine).
 
 - [x] **TUI phase 2 measured** (2026-12-20, Windows 11, release build 10.4 MB): idle 9.2 MB working set /
   14.0 MB private. First frame at 200×50 with 30 custom commands and the `/` popup open 0.21 ms

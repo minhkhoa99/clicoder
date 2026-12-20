@@ -22,7 +22,7 @@ Release binaries for windows/linux/darwin × amd64/arm64 are attached to each `v
 
 | Flag | Meaning |
 |---|---|
-| `--model` / `CLICODER_MODEL` | model id (default from `harness.json`) |
+| `--model` / `CLICODER_MODEL` | model id (default: `~/.clicoder/config.json`, then `harness.json`) |
 | `--effort` | `low`, `medium`, `high`, `xhigh`, `max` |
 | `--root` | project root (default: current directory) |
 | `--resume <id>` | same as `clicoder resume <id>` |
@@ -42,7 +42,9 @@ Permission modes (Shift+Tab in the UI): `ask` asks before edits and shell comman
 edits without asking, `plan` is read-only, `bypass` (only with `--yes`) asks for nothing. The deny list blocks in
 every mode. The line REPL works as `auto-edit`.
 
-Model and effort are fixed per session (changing them would throw away the prompt cache).
+Model and effort are fixed per session (changing them would throw away the prompt cache). In the UI, `/models`
+picks a model (recent ones first; one whose key is not set is gray); with a conversation open, that starts a new
+session, which `resume` can still reopen.
 
 ## Providers
 
@@ -55,6 +57,26 @@ Model and effort are fixed per session (changing them would throw away the promp
 
 `OPENAI_BASE_URL`, `DEEPSEEK_BASE_URL` and `GEMINI_BASE_URL` point a provider at another
 OpenAI-compatible server (a proxy, OpenRouter, Ollama…).
+
+More OpenAI-compatible providers go in `~/.clicoder/config.json`, by hand or with `/connect` in the UI (name, base
+URL, the env var that holds the key, model; it lists the server's models when it can):
+
+```json
+{
+  "model": "claude-opus-5-5",
+  "providers": {
+    "openrouter": { "baseURL": "https://openrouter.ai/api/v1", "keyEnv": "OPENROUTER_API_KEY",
+                    "models": ["qwen/qwen3-coder"] },
+    "ollama":     { "baseURL": "http://localhost:11434/v1", "models": ["qwen3:8b"] }
+  },
+  "recent": ["claude-opus-5-5", "ollama/qwen3:8b"]
+}
+```
+
+Then use `openrouter/qwen/qwen3-coder` or `ollama/qwen3:8b` as the model id. Keys are never written to the file:
+`keyEnv` names the env var (none for Ollama). A provider named like a built-in one overrides its base URL. The
+model is chosen by `--model`, then `CLICODER_MODEL`, then `config.json`'s `model` (which `/models` sets), then
+`harness.json`.
 
 Non-Anthropic models get no prompt-cache breakpoints (the providers cache on their own), no
 `effort` or task budget, and no price in the cost band. Unknown models are assumed to have a

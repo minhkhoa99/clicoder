@@ -25,7 +25,7 @@ func drawInput(f *Frame, s State, b boxSpec) {
 	}
 	y := b.Y + b.Pad
 	if len(buf) == 0 {
-		f.Text(x+2, y, placeholderFor(w-3), box(colGray))
+		f.Text(x+2, y, placeholderFor(s, w-3), box(colGray))
 	}
 	for i := range min(b.Rows, len(ls)-first) {
 		l := ls[first+i]
@@ -36,7 +36,10 @@ func drawInput(f *Frame, s State, b boxSpec) {
 }
 
 // placeholderFor is the placeholder that fits w columns whole, else the short one.
-func placeholderFor(w int) string {
+func placeholderFor(s State, w int) string {
+	if s.Connect != nil {
+		return clip(connectWhat(*s.Connect), w) // the dialog's question, not a chat prompt
+	}
 	if strWidth(placeholder) <= w {
 		return placeholder
 	}
