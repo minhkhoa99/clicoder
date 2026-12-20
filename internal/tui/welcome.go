@@ -1,0 +1,46 @@
+package tui
+
+import "time"
+
+// welcome draws the screen shown before the first message: logo, input box and key hints,
+// centered, with the cwd and version in the bottom corners.
+func welcome(f *Frame, s State, now time.Time) {
+	boxW := min(76, s.W-4)
+	boxX := (s.W - boxW) / 2
+	boxH := inputHeight(s, boxW)
+	logo := 3
+	if s.W < logoWidth+4 {
+		logo = 1
+	}
+	if logo+1+boxH+1+2 > s.H {
+		logo = 0
+	}
+	block := boxH + 1
+	if logo > 0 {
+		block += logo + 1
+	}
+	top := max((s.H-block)/2, 0)
+	drawLogo(f, top, logo)
+	y := top
+	if logo > 0 {
+		y += logo + 1
+	}
+	drawInput(f, s, rect{boxX, y, boxW})
+	if now.Before(s.QuitAt) {
+		f.Right(boxX+boxW, y+boxH, quitHint, on(colGray))
+	} else {
+		keyHints(f, boxX+boxW, y+boxH)
+	}
+	f.Text(1, s.H-1, clip(s.Cwd, s.W-2), on(colGray))
+	f.Right(s.W-1, s.H-1, s.Version, on(colGray))
+}
+
+// keyHints draws "tab agents   ctrl+p commands" ending at column end, keys in bold.
+func keyHints(f *Frame, end, y int) {
+	keyStyle := Style{FG: colWhite, BG: colBG, Bold: true}
+	x := end - strWidth("tab agents   ctrl+p commands")
+	x = f.Text(x, y, "tab", keyStyle)
+	x = f.Text(x, y, " agents   ", on(colGray))
+	x = f.Text(x, y, "ctrl+p", keyStyle)
+	f.Text(x, y, " commands", on(colGray))
+}

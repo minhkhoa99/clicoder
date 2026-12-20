@@ -1,0 +1,47 @@
+package tui
+
+import (
+	"fmt"
+	"math"
+	"strconv"
+	"time"
+)
+
+const quitHint = "ctrl+c again to exit"
+
+// View draws the state: the welcome screen until the first message, then the chat.
+func View(s State, now time.Time) *Frame {
+	f := NewFrame(s.W, s.H)
+	for i := range f.Cells {
+		f.Cells[i].St = Style{BG: colBG}
+	}
+	if len(s.Msgs) == 0 {
+		welcome(f, s, now)
+	} else {
+		chat(f, s, now)
+	}
+	if f.CX < 0 || f.CY < 0 || f.CX >= f.W || f.CY >= f.H {
+		f.CX = -1
+	}
+	return f
+}
+
+// statusText is "<tokens> tok · $<cost> · ctx N% · cache N%"; the cost part only when it is known.
+func statusText(st Status) string {
+	s := tokens(st.Tokens) + " tok"
+	if st.HasCost {
+		s += fmt.Sprintf(" · $%.3f", st.Cost)
+	}
+	return s + " · ctx " + pct(st.Ctx) + " · cache " + pct(st.Cache)
+}
+
+// tokens prints n, or n/1000 with one decimal and "k" from 1000 up.
+func tokens(n int) string {
+	if n < 1000 {
+		return strconv.Itoa(n)
+	}
+	return strconv.FormatFloat(float64(n)/1000, 'f', 1, 64) + "k"
+}
+
+// pct prints a 0..1 ratio as a whole percent.
+func pct(x float64) string { return strconv.Itoa(int(math.Round(x*100))) + "%" }

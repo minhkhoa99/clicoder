@@ -1,7 +1,10 @@
 // Package tui is the full-screen terminal UI: raw mode, input decoding, view state, layout and paint.
 package tui
 
-import "bytes"
+import (
+	"bytes"
+	"time"
+)
 
 // Color is 0 for the terminal default, otherwise 1<<24 | 0xRRGGBB.
 type Color uint32
@@ -68,3 +71,30 @@ type histEntry struct {
 	Cwd  string `json:"cwd"`
 	Text string `json:"text"`
 }
+
+// Status is what the status line shows. Ctx and Cache are 0..1.
+type Status struct {
+	Tokens     int
+	Cost       float64
+	HasCost    bool
+	Ctx, Cache float64
+}
+
+// State is everything the screen shows. It holds no agent state.
+type State struct {
+	W, H                                 int
+	Input                                Editor
+	Msgs                                 []string // sent messages (phase 1: echoed only)
+	Agent, Model, Provider, Cwd, Version string
+	Status                               Status
+	QuitAt                               time.Time // armed by the first Ctrl+C on empty input
+}
+
+// Effect is what an Update asks the run loop to do.
+type Effect struct {
+	Submit string
+	Quit   bool
+}
+
+// rect is a row-anchored area: left column X, top row Y, width W.
+type rect struct{ X, Y, W int }

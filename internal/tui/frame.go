@@ -50,6 +50,11 @@ func (f *Frame) cluster(x, y int, c Cell, cw int) bool {
 	return true
 }
 
+// Right writes s so that it ends just before column end.
+func (f *Frame) Right(end, y int, s string, st Style) {
+	f.Text(end-strWidth(s), y, s, st)
+}
+
 // Fill blanks w cells from (x, y) with style st.
 func (f *Frame) Fill(x, y, w int, st Style) {
 	if y < 0 || y >= f.H {
