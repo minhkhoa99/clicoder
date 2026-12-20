@@ -6,16 +6,19 @@ import "time"
 func chat(f *Frame, s State, now time.Time) {
 	bw := s.W - 2
 	statusY := s.H - 1
-	boxY := statusY - inputHeight(s, bw)
+	rows := inputRows(s, bw)
+	boxY := statusY - rows - 2
 	drawMessages(f, s, boxY-1)
-	drawInput(f, s, rect{1, boxY, bw})
+	drawInput(f, s, boxSpec{rect: rect{1, boxY, bw}, Rows: rows})
 	statusW := s.W - 2
 	if now.Before(s.QuitAt) {
 		statusW -= strWidth(quitHint) + 1
 		f.Right(s.W-1, statusY, quitHint, on(colGray))
 	}
 	f.Text(1, statusY, clip(statusText(s.Status), statusW), on(colGray))
-	f.Text(1, boxY-1, ellipsis(s.Notice, bw), on(colGray))
+	if noticeShown(s, now) {
+		f.Text(1, boxY-1, ellipsis(s.Notice, bw), on(colGray))
+	}
 	drawPopups(f, s, rect{1, boxY, bw}, boxY)
 }
 

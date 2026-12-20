@@ -2,39 +2,28 @@ package tui
 
 import "time"
 
-// welcome draws the screen shown before the first message: logo, input box and key hints,
-// centered, with the cwd and version in the bottom corners.
+const (
+	hintFull  = "shift+tab mode   ctrl+p commands"
+	hintShort = "shift+tab mode"
+)
+
+// welcome draws the screen shown before the first message where homeLayout puts each part, with the
+// cwd and version in the bottom corners.
 func welcome(f *Frame, s State, now time.Time) {
-	boxW := min(76, s.W-4)
-	boxX := (s.W - boxW) / 2
-	boxH := inputHeight(s, boxW)
-	logo := 3
-	if s.W < logoWidth+4 {
-		logo = 1
+	l := homeLayout(s.W, s.H, s.Input.Buf)
+	if l.Logo > 0 && (s.Pop.Kind == PopNone || s.Pop.Kind == PopPalette) {
+		drawLogo(f, l.LogoY, l.Logo) // a popup above the box takes the logo's rows; the box does not move
 	}
-	if logo+1+boxH+1+2 > s.H {
-		logo = 0
-	}
-	block := boxH + 1
-	if logo > 0 {
-		block += logo + 1
-	}
-	top := max((s.H-block)/2, 0)
-	if s.Pop.Kind == PopNone || s.Pop.Kind == PopPalette {
-		drawLogo(f, top, logo) // a popup above the box takes the logo's rows; the box does not move
-	}
-	y := top
-	if logo > 0 {
-		y += logo + 1
-	}
-	drawInput(f, s, rect{boxX, y, boxW})
+	b := boxSpec{rect: rect{l.Left, l.BoxY, l.W}, Pad: l.Pad, Rows: l.Rows}
+	drawInput(f, s, b)
+	end := l.Left + l.W - 1 // the box text's right edge
 	switch {
 	case now.Before(s.QuitAt):
-		f.Right(boxX+boxW, y+boxH, quitHint, on(colGray))
-	case s.Notice != "":
-		f.Text(boxX, y+boxH, ellipsis(s.Notice, boxW), on(colGray))
+		f.Right(end, l.NoticeY, quitHint, on(colGray))
+	case noticeShown(s, now):
+		f.Text(l.Left+2, l.NoticeY, ellipsis(s.Notice, l.W-2), on(colGray))
 	default:
-		keyHints(f, boxX+boxW, y+boxH)
+		keyHints(f, end, l.NoticeY, l.W-2)
 	}
 	cwdW := s.W - 2
 	if s.Version != "" {
@@ -42,15 +31,26 @@ func welcome(f *Frame, s State, now time.Time) {
 	}
 	f.Text(1, s.H-1, clipLeft(s.Cwd, cwdW), on(colGray))
 	f.Right(s.W-1, s.H-1, s.Version, on(colGray))
-	drawPopups(f, s, rect{boxX, y, boxW}, y)
+	drawPopups(f, s, b.rect, l.BoxY)
 }
 
-// keyHints draws "shift+tab mode   ctrl+p commands" ending at column end, keys in bold.
-func keyHints(f *Frame, end, y int) {
+// keyHints draws "shift+tab mode   ctrl+p commands" ending at column end, keys in bold; only the mode
+// hint when w columns do not hold both, and none when they do not hold that.
+func keyHints(f *Frame, end, y, w int) {
 	keyStyle := Style{FG: colWhite, BG: colBG, Bold: true}
-	x := end - strWidth("shift+tab mode   ctrl+p commands")
+	hint := hintFull
+	if strWidth(hint) > w {
+		hint = hintShort
+	}
+	if strWidth(hint) > w {
+		return
+	}
+	x := end - strWidth(hint)
 	x = f.Text(x, y, "shift+tab", keyStyle)
-	x = f.Text(x, y, " mode   ", on(colGray))
-	x = f.Text(x, y, "ctrl+p", keyStyle)
-	f.Text(x, y, " commands", on(colGray))
+	x = f.Text(x, y, " mode", on(colGray))
+	if hint == hintFull {
+		x = f.Text(x, y, "   ", on(colGray))
+		x = f.Text(x, y, "ctrl+p", keyStyle)
+		f.Text(x, y, " commands", on(colGray))
+	}
 }

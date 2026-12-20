@@ -3,36 +3,44 @@ package tui
 import "clicoder/internal/model"
 
 const (
-	maxInputRows = 8
-	placeholder  = `Ask anything... "What is the tech stack of this project?"`
+	maxInputRows     = 6
+	placeholder      = `Ask anything... "What is the tech stack of this project?"`
+	shortPlaceholder = "Ask anything..."
 )
 
-// inputHeight is the box height for width w: text rows (1–8), a blank row, the agent row.
-func inputHeight(s State, w int) int {
-	return min(len(wrapInput(s.Input.Buf, w-3)), maxInputRows) + 2
-}
+// inputRows is the text rows the input shows at box width w: 1–6, then it scrolls.
+func inputRows(s State, w int) int { return min(len(wrapInput(s.Input.Buf, w-3)), maxInputRows) }
 
-// drawInput draws the input box in r and puts the frame cursor in it.
-func drawInput(f *Frame, s State, r rect) {
-	x, y, w := r.X, r.Y, r.W
+// drawInput draws the input box: the bar in column 0, text from column 2 with 1 column to spare on the
+// right, b.Pad blank rows above and below, then a blank row and the agent row. The frame cursor goes in it.
+func drawInput(f *Frame, s State, b boxSpec) {
+	x, w := b.X, b.W
 	buf := s.Input.Buf
 	ls := wrapInput(buf, w-3)
-	rows := min(len(ls), maxInputRows)
 	crow, ccol := cursorRC(ls, buf, s.Input.Cur)
-	first := max(0, crow-(rows-1))
-	for i := range rows + 2 {
-		f.Fill(x, y+i, w, box(0))
-		f.Text(x, y+i, "┃", box(barColor(s.Mode)))
+	first := max(0, crow-(b.Rows-1))
+	for i := range 2*b.Pad + b.Rows + 2 {
+		f.Fill(x, b.Y+i, w, box(0))
+		f.Text(x, b.Y+i, "┃", box(barColor(s.Mode)))
 	}
+	y := b.Y + b.Pad
 	if len(buf) == 0 {
-		f.Text(x+2, y, clip(placeholder, w-3), box(colGray))
+		f.Text(x+2, y, placeholderFor(w-3), box(colGray))
 	}
-	for i := range rows {
+	for i := range min(b.Rows, len(ls)-first) {
 		l := ls[first+i]
 		f.Text(x+2, y+i, string(buf[l.Start:l.End]), box(colWhite))
 	}
-	agentRow(f, s, rect{x + 2, y + rows + 1, w - 3})
+	agentRow(f, s, rect{x + 2, y + b.Rows + 1, w - 3})
 	f.CX, f.CY = x+2+ccol, y+crow-first
+}
+
+// placeholderFor is the placeholder that fits w columns whole, else the short one.
+func placeholderFor(w int) string {
+	if strWidth(placeholder) <= w {
+		return placeholder
+	}
+	return clip(shortPlaceholder, w)
 }
 
 // agentRow draws "<Agent>  <model>  <provider>" and the mode label at the right of the row r. The

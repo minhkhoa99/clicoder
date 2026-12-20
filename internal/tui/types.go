@@ -100,6 +100,7 @@ type State struct {
 	Pop                                  Popup
 	PopOff                               bool // Esc closed the slash or "@" popup; open again on a text change
 	Notice                               string
+	NoticeAt                             time.Time // when Notice appeared: it hides noticeFor later
 	Help                                 bool
 }
 
@@ -120,6 +121,23 @@ type recDecoder struct {
 // rect is a row-anchored area: left column X, top row Y, width W.
 type rect struct{ X, Y, W int }
 
+// boxSpec is where the input box goes: its area, blank rows above and below the text, text rows shown.
+type boxSpec struct {
+	rect
+	Pad, Rows int
+}
+
+// homeRects is where homeLayout puts each part of the welcome screen.
+type homeRects struct {
+	Left, W    int // the content column
+	Logo       int // logo rows: 3 block letters, 1 the word, 0 none
+	LogoY      int
+	BoxY, BoxH int
+	Pad, Gap   int // box padding; blank rows around the box
+	Rows       int // input text rows shown
+	NoticeY    int
+}
+
 // Options configure Run.
 type Options struct {
 	Model, Provider, Cwd, Version string
@@ -128,6 +146,7 @@ type Options struct {
 	Getenv                        func(string) string
 	edit                          func(ctx context.Context, text string) (string, error) // test seam for /editor
 	interrupts                    <-chan os.Signal                                       // Ctrl+Break, kill -INT
+	settle                        time.Duration                                          // 0: resizeSettle
 }
 
 // loop is the run loop's own state: the console, the color mode, the last frame painted.
@@ -140,6 +159,7 @@ type loop struct {
 	cwd      string
 	edit     func(ctx context.Context, text string) (string, error)
 	sig      <-chan os.Signal // interrupts; nil never fires
+	settle   time.Duration    // repaint this long after the last resize
 }
 
 // readResult is one console read, or a panic from the reader goroutine.

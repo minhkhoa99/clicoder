@@ -13,6 +13,11 @@ const quitWindow = 2 * time.Second
 
 // Update applies one event to the state.
 func Update(s State, ev Event, now time.Time) (State, Effect) {
+	s, ef := update(s, ev, now)
+	return noted(s, now), ef
+}
+
+func update(s State, ev Event, now time.Time) (State, Effect) {
 	switch {
 	case ev.Key == KeyResize:
 		s.W, s.H = ev.W, ev.H
@@ -20,7 +25,7 @@ func Update(s State, ev Event, now time.Time) (State, Effect) {
 	case ev.Key == KeyRune && ev.Rune == 'c' && ev.Mod == ModCtrl:
 		return ctrlCKey(s, now)
 	}
-	s.QuitAt, s.Notice = time.Time{}, ""
+	s.QuitAt, s.Notice, s.NoticeAt = time.Time{}, "", time.Time{}
 	if s.Help {
 		s.Help = ev.Key != KeyEsc && ev.Key != KeyEnter
 		return s, Effect{}
@@ -95,7 +100,7 @@ func setInput(e Editor, text string) Editor {
 
 // ctrlCKey closes a dialog over the input, or else acts on the input as ctrlC does.
 func ctrlCKey(s State, now time.Time) (State, Effect) {
-	s.Notice = ""
+	s.Notice, s.NoticeAt = "", time.Time{}
 	if s.Help || s.Pop.Kind == PopPalette || s.Pop.Kind == PopAgents {
 		s.Help, s.Pop = false, Popup{} // the input under the dialog stays
 		return s, Effect{}

@@ -1,0 +1,10 @@
+
+
+
+ ┃ Ask anything...
+ ┃
+ ┃ Build  claude…  auto-edit
+   /connect is not available…
+
+
+ ~/app                 v0.1.0

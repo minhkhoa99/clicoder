@@ -38,17 +38,17 @@ func TestViewWelcomeCentered(t *testing.T) {
 			hint = i
 		}
 	}
-	// block = 3 logo + 1 gap + 3 box + 1 hint = 8 rows in 24: top row 8
-	if logo != 8 || hint != 15 {
+	// block = 3 logo + 1 gap + 5 box (padded) + 1 gap + 1 hint = 11 rows in 24: top row 6
+	if logo != 6 || hint != 16 {
 		t.Fatal(logo, hint)
 	}
 }
 
 func TestViewNarrowFallsBackToWord(t *testing.T) {
 	s := st()
-	s.W = 30
+	s.W = 40
 	out := View(s, t0).String()
-	if !strings.Contains(out, "clicoder") || strings.Contains(out, "▄▀▀") {
+	if !strings.Contains(out, "CLICODER") || strings.Contains(out, "▄▀▀") {
 		t.Fatal(out)
 	}
 }
@@ -107,12 +107,12 @@ func TestViewQuitHint(t *testing.T) {
 	}
 }
 
-func TestInputGrowsToEightRows(t *testing.T) {
+func TestInputGrowsToSixRows(t *testing.T) {
 	s := st()
 	s.Msgs = []string{"x"}
 	s.Input = typeText(Editor{}, strings.Repeat("line\n", 20)+"end")
-	if h := inputHeight(s, 78); h != 8+2 {
-		t.Fatal(h)
+	if n := inputRows(s, 78); n != 6 {
+		t.Fatal(n)
 	}
 	f := View(s, t0)
 	if !strings.Contains(f.String(), "end") || f.CY != 21-1 {

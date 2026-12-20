@@ -1,0 +1,20 @@
+
+
+
+
+              ▄▀▀ █   ▀█▀ ▄▀▀ ▄▀▄ █▀▄ █▀▀ █▀▄
+              █   █    █  █   █ █ █ █ █▀  █▀▄
+              ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀  ▀  ▀▀  ▀▀▀ ▀ ▀
+
+  ┃
+  ┃ Ask anything...
+  ┃
+  ┃ Build  claude-opus-5-5  Anthropic           auto-edit
+  ┃
+
+    /connect is not available yet (phase 3)
+
+
+
+
+ ~/app                                               v0.1.0

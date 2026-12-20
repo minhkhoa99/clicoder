@@ -50,7 +50,10 @@ func run(ctx context.Context, c console, o Options, clock func() time.Time) (err
 	if o.Getenv == nil {
 		o.Getenv = os.Getenv
 	}
-	l := &loop{c: c, mode: colorMode(runtime.GOOS, o.Getenv), clock: clock, cwd: o.Cwd, edit: o.edit, sig: o.interrupts}
+	l := &loop{
+		c: c, mode: colorMode(runtime.GOOS, o.Getenv), clock: clock, cwd: o.Cwd, edit: o.edit, sig: o.interrupts,
+		settle: cmp.Or(o.settle, resizeSettle),
+	}
 	if l.edit == nil {
 		argv := editorCmd(o.Getenv, runtime.GOOS, isFile)
 		l.edit = func(ctx context.Context, text string) (string, error) { return editText(ctx, argv, text) }
@@ -87,7 +90,7 @@ func (l *loop) start(o Options) (State, error) {
 	var notes []string
 	s.Commands, notes = mergeCommands(s.Commands, loadCommands(o.Cwd, o.Home))
 	if len(notes) > 0 {
-		s.Notice = strings.Join(notes, "; ")
+		s.Notice, s.NoticeAt = strings.Join(notes, "; "), l.clock()
 		l.paint(s)
 	}
 	return s, nil
@@ -97,7 +100,7 @@ func (l *loop) start(o Options) (State, error) {
 func (l *loop) events(ctx context.Context, s State) error {
 	in := make(chan readResult, 1)
 	go l.read(in)
-	var expire <-chan time.Time
+	var expire, settled <-chan time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -115,8 +118,14 @@ func (l *loop) events(ctx context.Context, s State) error {
 			if s, quit = l.apply(ctx, s, r.evs); quit {
 				return nil
 			}
+			if onlyResizes(r.evs) {
+				settled = time.After(l.settle) // the terminal sends a burst while the user drags
+				continue
+			}
 		case <-expire:
+		case <-settled:
 		}
+		settled = nil
 		l.paint(s)
 		expire = l.expiry(s)
 	}
@@ -140,11 +149,22 @@ func (l *loop) apply(ctx context.Context, s State, evs []Event) (State, bool) {
 			// A history write failure must not interrupt typing; the entry is only lost from ↑.
 			_ = appendHistory(l.histPath, l.cwd, typed)
 		}
+		s = noted(s, l.clock()) // a notice the effects set, such as an editor error
 		if ef.Quit {
 			return s, true
 		}
 	}
 	return s, false
+}
+
+// onlyResizes reports whether evs are all resize events.
+func onlyResizes(evs []Event) bool {
+	for _, ev := range evs {
+		if ev.Key != KeyResize {
+			return false
+		}
+	}
+	return len(evs) > 0
 }
 
 // paint draws s over the last frame.
@@ -155,12 +175,23 @@ func (l *loop) paint(s State) {
 	l.prev = f
 }
 
-// expiry fires when the "ctrl+c again" hint must disappear; nil when nothing is armed.
+// expiry fires when the "ctrl+c again" hint or the notice must disappear; nil when nothing will.
 func (l *loop) expiry(s State) <-chan time.Time {
-	if now := l.clock(); s.QuitAt.After(now) {
-		return time.After(s.QuitAt.Sub(now))
+	now := l.clock()
+	var next time.Time
+	consider := func(t time.Time) {
+		if t.After(now) && (next.IsZero() || t.Before(next)) {
+			next = t
+		}
 	}
-	return nil
+	consider(s.QuitAt)
+	if s.Notice != "" && !s.NoticeAt.IsZero() {
+		consider(s.NoticeAt.Add(noticeFor))
+	}
+	if next.IsZero() {
+		return nil
+	}
+	return time.After(next.Sub(now))
 }
 
 // read forwards console reads, and a panic, to the loop.

@@ -23,8 +23,8 @@ func drawLogo(f *Frame, top, n int) {
 			f.Text(x, top+r, string(rs[:logoSplit]), on(colGray))
 		}
 	case 1:
-		x := (f.W - len("clicoder")) / 2
-		f.Text(f.Text(x, top, "cli", Style{FG: colGray, BG: colBG, Bold: true}), top, "coder",
+		x := (f.W - len("CLICODER")) / 2
+		f.Text(f.Text(x, top, "CLI", Style{FG: colGray, BG: colBG, Bold: true}), top, "CODER",
 			Style{FG: colWhite, BG: colBG, Bold: true})
 	}
 }

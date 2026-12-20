@@ -142,8 +142,17 @@ func TestRunCtxCancel(t *testing.T) {
 func TestRunResizeRepaintsFully(t *testing.T) {
 	c := newFake()
 	c.send(Event{Key: KeyResize, W: 80, H: 24})
+	errc := make(chan error, 1)
+	go func() {
+		errc <- run(context.Background(), c, Options{Getenv: noEnv, settle: time.Millisecond}, time.Now)
+	}()
+	for end := time.Now().Add(2 * time.Second); strings.Count(c.output(), "\x1b[2J") < 2 && time.Now().Before(end); {
+		time.Sleep(5 * time.Millisecond)
+	}
 	close(c.evs)
-	_ = run(context.Background(), c, Options{Getenv: noEnv}, time.Now)
+	if err := <-errc; !errors.Is(err, io.EOF) {
+		t.Fatal(err)
+	}
 	if n := strings.Count(c.output(), "\x1b[2J"); n != 2 {
 		t.Fatal("full repaints:", n)
 	}
