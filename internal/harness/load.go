@@ -24,7 +24,25 @@ var order = []string{"system.md", "guardrails.md", "tools.md"}
 // Load assembles the embedded defaults, ~/.clicoder/harness and <root>/.clicoder/harness.
 // A missing directory is skipped; an empty home skips the global layer.
 func Load(home, root string) (Harness, error) {
-	return Assemble(stack(home, root))
+	h, err := Assemble(stack(home, root))
+	if err != nil || root == "" {
+		return h, err
+	}
+	return withAgentsMD(h, root), nil
+}
+
+// withAgentsMD adds the project's AGENTS.md as the last cached section. It is project content, not a
+// harness file, so the harness hash leaves it out. An unreadable file is a warning.
+func withAgentsMD(h Harness, root string) Harness {
+	b, err := os.ReadFile(filepath.Join(root, "AGENTS.md"))
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+	case err != nil:
+		h.Warnings = append(h.Warnings, "AGENTS.md: "+err.Error())
+	case strings.TrimSpace(string(b)) != "":
+		h.Static = append(slices.Clip(h.Static), "# AGENTS.md\n\n"+strings.TrimSpace(string(b)))
+	}
+	return h
 }
 
 // LoadUser assembles only the layers the user owns: embedded and ~/.clicoder/harness.
