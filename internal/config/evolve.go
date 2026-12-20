@@ -30,6 +30,10 @@ func LoadEvolve(args []string) (Evolve, error) {
 	if err := fs.Parse(args); err != nil {
 		return Evolve{}, fmt.Errorf("config: %w", err)
 	}
+	if fs.NArg() > 0 {
+		return Evolve{}, fmt.Errorf("config: %w: unexpected argument %q; use --session or --rollback", ErrBadFlag,
+			fs.Arg(0))
+	}
 	set := map[string]bool{}
 	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
 	if e.Budget, err = ParseBudget(budget); err != nil {

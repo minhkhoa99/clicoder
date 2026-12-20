@@ -56,6 +56,8 @@ func FirstTurn(evs []session.Event) (task string, st TurnStats, ok bool) {
 	started := false
 	for _, e := range evs {
 		switch {
+		case e.Kind == session.KindStart && task != "":
+			return "", TurnStats{}, false // resumed before the first turn ended: its stats are lost
 		case e.Kind == session.KindStart:
 			started = true
 		case started && task == "" && e.Kind == session.KindUser && e.Msg != nil:

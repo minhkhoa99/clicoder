@@ -24,3 +24,10 @@ func (c *capProvider) Stream(ctx context.Context, req model.Request, onText func
 	c.mu.Unlock()
 	return resp, err
 }
+
+// Stream sends req and keeps it with the response for the run's log.
+func (r *recorder) Stream(ctx context.Context, req model.Request, onText func(string)) (model.Response, error) {
+	resp, err := r.inner.Stream(ctx, req, onText)
+	r.req, r.resp = req, resp
+	return resp, err
+}

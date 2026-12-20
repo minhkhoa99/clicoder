@@ -18,6 +18,9 @@ func Run(ctx context.Context, o Options, d Deps) error {
 	if _, err := tool.GitState(ctx, o.Root); err != nil {
 		return fmt.Errorf("evolve needs a git repository: %w", err)
 	}
+	if o.Budget < minShare { // not even one probe fits: spend nothing on reflect
+		return fmt.Errorf("%w: --budget %d is below one probe's %d", ErrBudget, o.Budget, minShare)
+	}
 	logs, err := selectSessions(o)
 	if err != nil {
 		return err
@@ -30,7 +33,14 @@ func Run(ctx context.Context, o Options, d Deps) error {
 	if err != nil {
 		return err
 	}
-	r := &probeRun{o: o, d: d, base: base, runID: time.Now().UTC().Format("20060102-150405")}
+	inherited, err := harness.Effective(below(o), "")
+	if err != nil {
+		return err
+	}
+	r := &probeRun{
+		o: o, d: d, base: base, runID: time.Now().UTC().Format("20060102-150405"),
+		lessons: inherited["lessons.md"], remove: tool.WorktreeRemove,
+	}
 	cs, u, err := r.reflect(ctx, logs, files)
 	if err != nil || len(cs) == 0 {
 		return err
@@ -48,7 +58,7 @@ func Run(ctx context.Context, o Options, d Deps) error {
 		fmt.Fprintln(d.Out, "No candidate beat the baseline; harness unchanged.")
 		return nil
 	}
-	return adopt(o, d, outs[win].Candidate, files[outs[win].Candidate.File])
+	return r.adopt(outs[win].Candidate, files[outs[win].Candidate.File])
 }
 
 // reflect asks for candidates and prints why any were dropped; none prints "nothing to try".
@@ -60,7 +70,11 @@ func (r *probeRun) reflect(ctx context.Context, logs []sessionLog, files map[str
 		ms = append(ms, Collect(l.ID, l.Events))
 	}
 	in := ReflectInput{Model: b.Model, Effort: b.Effort, K: o.K, Metrics: ms, Task: b.Task, Files: files}
-	cs, warns, u, err := Reflect(ctx, d.Provider, in)
+	rec := &recorder{inner: d.Provider}
+	cs, warns, u, err := Reflect(ctx, rec, in)
+	if lerr := r.logReflect(rec); lerr != nil {
+		fmt.Fprintln(d.Out, "warning: reflect request not logged: "+lerr.Error())
+	}
 	for _, w := range warns {
 		fmt.Fprintln(d.Out, "warning: "+w)
 	}
@@ -71,7 +85,8 @@ func (r *probeRun) reflect(ctx context.Context, logs []sessionLog, files map[str
 }
 
 // adopt shows the winning edit, asks, then snapshots, writes and snapshots again.
-func adopt(o Options, d Deps, c Candidate, old string) error {
+func (r *probeRun) adopt(c Candidate, old string) error {
+	o, d := r.o, r.d
 	fmt.Fprintf(d.Out, "\n%s:\n%s\nReason: %s\nLesson: %s\n", c.File, Diff(old, c.Content), c.Reason, c.Lesson)
 	if !o.Yes {
 		ok, err := d.Confirm(fmt.Sprintf("Adopt %s? [y/N] ", c.File))
@@ -85,14 +100,14 @@ func adopt(o Options, d Deps, c Candidate, old string) error {
 	if err != nil {
 		return err
 	}
-	if err := Apply(dir, c); err != nil {
+	if err := ApplyOver(dir, c, r.lessons); err != nil {
 		return err
 	}
 	after, err := Snapshot(dir)
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(d.Out, "Adopted: harness %s; undo with clicoder evolve --rollback %s%s\n", after, before, globalFlag(o))
+	fmt.Fprintf(d.Out, "Adopted: harness %s; undo with clicoder evolve --rollback %s%s\n", after, before, flags(o))
 	project := filepath.Join(o.Root, ".clicoder", "harness", filepath.FromSlash(c.File))
 	if _, err := os.Stat(project); o.Global && err == nil {
 		fmt.Fprintf(d.Out, "warning: %s overrides the global %s in this project\n", project, c.File)
@@ -100,12 +115,25 @@ func adopt(o Options, d Deps, c Candidate, old string) error {
 	return nil
 }
 
-// Rollback restores the harness saved under hash.
+// Rollback restores the harness saved under hash, after saving the current one, so the
+// rollback itself can be undone and no hand edit is lost.
 func Rollback(o Options, hash string, out io.Writer) error {
-	if err := Restore(targetLayer(o), hash); err != nil {
+	dir := targetLayer(o)
+	if !hashName.MatchString(hash) {
+		return fmt.Errorf("%q: %w", hash, ErrNoSnapshot)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "history", hash)); err != nil {
+		return fmt.Errorf("%s: %w", hash, ErrNoSnapshot)
+	}
+	current, err := Snapshot(dir)
+	if err != nil {
 		return err
 	}
-	fmt.Fprintf(out, "Restored harness %s in %s\n", hash, targetLayer(o))
+	if err := Restore(dir, hash); err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "Restored harness %s in %s; undo with clicoder evolve --rollback %s%s\n", hash, dir, current,
+		flags(o))
 	return nil
 }
 
@@ -116,9 +144,19 @@ func targetLayer(o Options) string {
 	return filepath.Join(o.Root, ".clicoder", "harness")
 }
 
-func globalFlag(o Options) string {
+// below is the home whose layers the target layer inherits from: the global layer is
+// below the project's; only the embedded one is below the global layer.
+func below(o Options) string {
+	if o.Global {
+		return ""
+	}
+	return o.Home
+}
+
+// flags repeats where the layer is, so a printed undo command works from any directory.
+func flags(o Options) string {
 	if o.Global {
 		return " --global"
 	}
-	return ""
+	return ` --root "` + o.Root + `"`
 }

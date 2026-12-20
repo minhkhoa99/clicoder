@@ -42,3 +42,9 @@ func TestParseBudget(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadEvolveRejectsArgs(t *testing.T) {
+	if _, err := LoadEvolve([]string{"3f2a9c1b0d4e", "--yes"}); !errors.Is(err, ErrBadFlag) {
+		t.Fatalf("err = %v", err)
+	}
+}

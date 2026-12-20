@@ -185,3 +185,26 @@ func TestGitStateIgnoresDiffConfig(t *testing.T) {
 		t.Fatalf("patch does not apply: %v\n%q", err, st.Patch)
 	}
 }
+
+func TestGitStateSubdirNamesTop(t *testing.T) {
+	repo := gitRepo(t)
+	sub := filepath.Join(repo, "svc")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	_, err := GitState(context.Background(), sub)
+	if !errors.Is(err, ErrNotTop) || !strings.Contains(err.Error(), "repository root") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestReadCapped(t *testing.T) {
+	b, over, err := readCapped(strings.NewReader("abcdef"), 4)
+	if err != nil || !over || b != nil {
+		t.Fatalf("over: %q %v %v", b, over, err)
+	}
+	b, over, err = readCapped(strings.NewReader("abcd"), 4)
+	if err != nil || over || string(b) != "abcd" {
+		t.Fatalf("at cap: %q %v %v", b, over, err)
+	}
+}

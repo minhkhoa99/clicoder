@@ -4,6 +4,7 @@ import (
 	"clicoder/internal/session"
 	"clicoder/internal/tool"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -38,8 +39,10 @@ func (r *probeRun) probeOne(ctx context.Context, n int, c Candidate, cp *capProv
 	}
 	wt := filepath.Join(tmp, "wt")
 	defer func() {
-		_ = tool.WorktreeRemove(context.WithoutCancel(ctx), r.o.Root, wt) // best effort: the dir goes next
-		_ = os.RemoveAll(tmp)
+		err := errors.Join(r.remove(context.WithoutCancel(ctx), r.o.Root, wt), os.RemoveAll(tmp))
+		if err != nil {
+			fmt.Fprintf(r.d.Out, "warning: probe worktree %s not fully removed: %v\n", wt, err)
+		}
 	}()
 	if out.Err = r.prepare(ctx, wt, c); out.Err != nil {
 		return out
@@ -82,23 +85,59 @@ func (r *probeRun) prepare(ctx context.Context, wt string, c Candidate) error {
 	if err := CopyLayer(filepath.Join(r.o.Root, ".clicoder", "harness"), layer); err != nil {
 		return err
 	}
-	return Apply(layer, c)
+	return ApplyOver(layer, c, r.lessons)
 }
 
-// keepLog copies a probe's log to .clicoder/evolve/<run>/<n>.jsonl, which git ignores.
+// keepLog copies a probe's log and its subagents' logs to .clicoder/evolve/<run>/:
+// <n>.jsonl and <n>-<child>.jsonl. The worktree that holds them is removed next.
 func (r *probeRun) keepLog(n int, logPath string) error {
-	dir := filepath.Join(r.o.Root, ".clicoder", "evolve")
-	if err := os.MkdirAll(filepath.Join(dir, r.runID), 0o755); err != nil {
-		return err
-	}
-	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("*\n"), 0o644); err != nil {
-		return err
-	}
-	b, err := os.ReadFile(logPath)
+	dir, err := r.runDir()
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dir, r.runID, fmt.Sprintf("%d.jsonl", n)), b, 0o644)
+	if err := copyFile(logPath, filepath.Join(dir, fmt.Sprintf("%d.jsonl", n))); err != nil {
+		return err
+	}
+	evs, err := session.Read(logPath)
+	for _, e := range evs {
+		if e.Kind != session.KindSubagent || e.Link == nil || e.Link.ID != filepath.Base(e.Link.ID) {
+			continue
+		}
+		child := filepath.Join(filepath.Dir(logPath), e.Link.ID+".jsonl")
+		err = errors.Join(err, copyFile(child, filepath.Join(dir, fmt.Sprintf("%d-%s.jsonl", n, e.Link.ID))))
+	}
+	return err
+}
+
+// runDir is .clicoder/evolve/<run>, made on first use; git ignores everything under evolve/.
+func (r *probeRun) runDir() (string, error) {
+	base := filepath.Join(r.o.Root, ".clicoder", "evolve")
+	dir := filepath.Join(base, r.runID)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	return dir, os.WriteFile(filepath.Join(base, ".gitignore"), []byte("*\n"), 0o644)
+}
+
+// logReflect writes the reflect request and reply: what the model saw is logged.
+func (r *probeRun) logReflect(rec *recorder) error {
+	dir, err := r.runDir()
+	if err != nil {
+		return err
+	}
+	b, err := json.MarshalIndent(reflectLog{Request: rec.req, Reply: rec.resp}, "", " ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "reflect.json"), b, 0o644)
+}
+
+func copyFile(src, dst string) error {
+	b, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(dst, b, 0o644)
 }
 
 func cmpErr(err, fallback error) error {

@@ -41,6 +41,7 @@ func (s *scriptProvider) Stream(_ context.Context, _ model.Request, _ func(strin
 type fakeProbe struct {
 	stats map[string]TurnStats
 	loop  bool // spend the probe's budget until the provider refuses
+	child bool // also log a subagent session, linked from the probe's log
 	hook  func(ps ProbeSpec) error
 	roots []string
 	seen  []string // a.txt | tools.md | system.md in the worktree
@@ -61,7 +62,15 @@ func (f *fakeProbe) run(ctx context.Context, ps ProbeSpec) (string, error) {
 			return "", err
 		}
 	}
-	return writeLog(filepath.Join(ps.Root, ".clicoder", "sessions"), "p", logEvents(nil, ps.Task, f.stats[tools]))
+	dir, evs := filepath.Join(ps.Root, ".clicoder", "sessions"), logEvents(nil, ps.Task, f.stats[tools])
+	if f.child {
+		if _, err := writeLog(dir, "c1", logEvents(nil, "sub", TurnStats{Status: "done"})); err != nil {
+			return "", err
+		}
+		link := session.Event{Kind: session.KindSubagent, At: at, Link: &session.Link{ID: "c1", Profile: "explore"}}
+		evs = append(evs[:2], append([]session.Event{link}, evs[2:]...)...)
+	}
+	return writeLog(dir, "p", evs)
 }
 
 // logEvents is a one-turn session log, with git state when git is not nil.

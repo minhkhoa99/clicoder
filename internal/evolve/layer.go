@@ -74,6 +74,19 @@ func Apply(dir string, c Candidate) error {
 	return write(dir, "lessons.md", []byte(AddLesson(string(old), c.Lesson)))
 }
 
+// ApplyOver is Apply for a layer that inherits lessons: when it has no lessons.md yet,
+// the inherited lessons are written first, since its own file replaces the inherited one.
+func ApplyOver(dir string, c Candidate, inherited string) error {
+	if strings.TrimSpace(c.Lesson) != "" && strings.TrimSpace(inherited) != "" {
+		if _, err := read(dir, "lessons.md"); errors.Is(err, fs.ErrNotExist) {
+			if err := write(dir, "lessons.md", []byte(AddLesson(inherited, ""))); err != nil {
+				return err
+			}
+		}
+	}
+	return Apply(dir, c)
+}
+
 // AddLesson appends lesson to lessons text, dropping blank lines and duplicates (case and
 // surrounding space ignored) and keeping the newest 60 lines. Pure.
 func AddLesson(text, lesson string) string {

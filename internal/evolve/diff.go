@@ -83,5 +83,6 @@ func lines(s string) []string {
 	if s == "" {
 		return nil
 	}
+	s = strings.ReplaceAll(s, "\r\n", "\n") // a CRLF file differs from the LF candidate only in endings
 	return strings.Split(strings.TrimSuffix(s, "\n"), "\n")
 }

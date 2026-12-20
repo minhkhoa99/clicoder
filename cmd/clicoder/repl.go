@@ -28,44 +28,50 @@ func (r replState) loop(ctx context.Context) error {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
-		if r.git != nil {
-			r.logGit()
-			r.git = nil
+		if r.needGit {
+			if !r.logGit(ctx) {
+				continue // Ctrl+C while reading it: back to the prompt
+			}
+			r.needGit = false
 		}
 		res, err := r.turn(ctx, line)
-		report(r.term.Out, res, err)
-		if r.cfg.Quiet {
-			quietWarn(r.term.Out, res)
-		} else {
-			fmt.Fprintln(r.term.Out, band(res, r.cfg.Model, r.agent.HarnessHash))
-		}
+		r.show(res, err)
 	}
 }
 
-// logGit logs the session's code state, captured in the background since startup, so
-// `clicoder evolve` can replay this session's first task on the same code.
-func (r replState) logGit() {
-	st, ok := <-r.git
-	if !ok {
+// show prints how a turn ended, then the cost band (only warnings with --quiet).
+func (r replState) show(res agent.TurnResult, err error) {
+	report(r.term.Out, res, err)
+	if r.cfg.Quiet {
+		quietWarn(r.term.Out, res)
 		return
+	}
+	fmt.Fprintln(r.term.Out, band(res, r.cfg.Model, r.agent.HarnessHash))
+}
+
+// logGit logs the code state the first task runs on, so `clicoder evolve` can replay it.
+// It reads it now, not at launch, and returns false when Ctrl+C stopped it.
+func (r replState) logGit(ctx context.Context) bool {
+	gctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	go r.cancelOnSignal(gctx, cancel)
+	st, err := tool.GitState(gctx, r.cfg.Root)
+	switch {
+	case gctx.Err() != nil:
+		fmt.Fprintln(r.term.Out, "cancelled")
+		return false
+	case errors.Is(err, tool.ErrNotTop):
+		fmt.Fprintln(r.term.Out, "note: code state not recorded, so clicoder evolve cannot replay this session: "+
+			err.Error())
+		return true
+	case err != nil:
+		return true // not a git repository: nothing to record
 	}
 	ev := session.Event{Kind: session.KindGit, At: time.Now().UTC(), Git: &st}
 	if err := errors.Join(r.agent.Log.Append(ev), r.agent.Log.Flush()); err != nil {
 		fmt.Fprintln(r.term.Out, "warning: code state not logged: "+err.Error())
 	}
-}
-
-// gitState reads root's code state in the background; the channel closes without a value
-// when root is not a git repository or git fails.
-func gitState(ctx context.Context, root string) <-chan model.GitState {
-	ch := make(chan model.GitState, 1)
-	go func() {
-		defer close(ch)
-		if st, err := tool.GitState(ctx, root); err == nil {
-			ch <- st
-		}
-	}()
-	return ch
+	return true
 }
 
 // readLine returns context.Canceled when Ctrl+C arrives at the prompt.

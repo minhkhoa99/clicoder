@@ -57,7 +57,7 @@ type ReflectInput struct {
 
 // proposals is the JSON reflect asks the model for.
 type proposals struct {
-	Candidates []Candidate `json:"candidates"`
+	Candidates *[]Candidate `json:"candidates"` // nil when the key is missing
 }
 
 // Options are the `clicoder evolve` settings Run needs.
@@ -114,4 +114,21 @@ type probeRun struct {
 	base  baseline
 	pool  int // weighted tokens left for probes
 	runID string
+	// lessons are the lessons.md the target layer inherits, kept when it writes its own
+	lessons string
+	// remove deletes a probe's worktree; tool.WorktreeRemove unless a test replaces it
+	remove func(ctx context.Context, repo, dir string) error
+}
+
+// recorder keeps the request it sends and the response it gets, for the run's log.
+type recorder struct {
+	inner agent.Provider
+	req   model.Request
+	resp  model.Response
+}
+
+// reflectLog is what .clicoder/evolve/<run>/reflect.json holds.
+type reflectLog struct {
+	Request model.Request  `json:"request"`
+	Reply   model.Response `json:"reply"`
 }

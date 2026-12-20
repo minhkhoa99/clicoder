@@ -29,9 +29,7 @@ func run(ctx context.Context, cfg config.Config, pr *ui.Prompter, p agent.Provid
 	signal.Notify(sig, os.Interrupt)
 	defer signal.Stop(sig)
 	r := replState{agent: a, term: pr, cfg: cfg, sig: sig}
-	if cfg.Resume == "" {
-		r.git = gitState(ctx, cfg.Root) // a resumed session keeps the code state it started on
-	}
+	r.needGit = cfg.Resume == "" // a resumed session keeps the code state it started on
 	r.cfg.Model, r.cfg.Effort = a.Cfg.Model, a.Cfg.Effort
 	return errors.Join(r.loop(ctx), w.Close())
 }
