@@ -19,6 +19,23 @@ Tick the box and note the commit when an item is done.
   200×50) 0.53 ms. Typing, send, ↑ history and Ctrl+C twice checked in a new console window (scripted keys);
   conhost (`cmd.exe`) and real IME input still to be tried by hand.
 
+## TUI phase 1: review minors deferred (2026-12-20)
+
+Found by the final review of `plan-5-tui-1`; none blocks phase 1. Pick up alongside the phase that touches the code.
+
+- [ ] Terminal not restored on SIGTERM/SIGHUP/Ctrl+Break (`signal.NotifyContext` in `mainTUI`).
+- [ ] Windows surrogate pair split across 128-record reads; any surrogate accepted as high (carry state in `winConsole`).
+- [ ] `ESC [` / `ESC O` leftovers never time out and swallow the next key (arm the timer for any ESC-led rest).
+- [ ] Windows `wRepeatCount` ignored; Alt+numpad characters (on the Alt key-up record) dropped.
+- [ ] Alt+Backspace, Alt+Left/Right and `ESC b`/`ESC f` are not word keys (macOS/Linux habit).
+- [ ] Up/Down keeps a rune offset, not a display column; edits to a recalled history entry are lost on the next Up/Down.
+- [ ] Echoed message collapses indentation (`strings.Fields` in `wrapWords`); sent text is intact.
+- [ ] Long cwd/status text is overwritten by the right-aligned version/quit hint (clip against it, shorten cwd from the left).
+- [ ] `to256` picks the wrong gray-ramp entry (0x808080 → 243, 0xeeeeee → 254).
+- [ ] `Frame.put` can leave an orphan continuation; a leading zero-width rune is 1 column in `clusterWidth`, 0 in `strWidth`.
+- [ ] History: trim races a second instance (fixed `.tmp` name); no byte cap per entry; whole file read at start.
+- [ ] `--tui` silently ignores `resume`/`fork`/`--resume`/`--trust-hooks`; a relative `--root` is used as-is for the history key.
+
 ## Project hygiene
 
 - [x] **README.** It has only build/run. Add: (done 2026-12-20, plus providers and resume/fork)
