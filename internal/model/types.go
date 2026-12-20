@@ -1,7 +1,10 @@
 // Package model holds data shared by every clicoder package. It imports no internal package.
 package model
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"time"
+)
 
 // Block is one piece of message content.
 // Raw is the provider's exact JSON for assistant blocks; it is re-sent unchanged.
@@ -66,4 +69,21 @@ type Response struct {
 	Stop            StopReason `json:"stop"`
 	Usage           Usage      `json:"usage"`
 	RefusalCategory string     `json:"refusalCategory,omitempty"`
+}
+
+// Command is one shell command line to run, for the shell tool and for external hooks.
+type Command struct {
+	Dir         string
+	Line        string
+	Stdin       []byte
+	Timeout     time.Duration
+	SplitStderr bool // false: stderr goes into Output with stdout
+}
+
+// CommandResult is how a Command ended.
+type CommandResult struct {
+	Code     int
+	Output   string
+	Stderr   string
+	TimedOut bool
 }

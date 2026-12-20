@@ -21,6 +21,13 @@ type Event struct {
 	Turn  *TurnEnd         `json:"turn,omitempty"`
 
 	Compact *Compaction `json:"compact,omitempty"`
+	Link    *Link       `json:"link,omitempty"`
+}
+
+// Link names a child session the task tool started.
+type Link struct {
+	ID      string `json:"id"`
+	Profile string `json:"profile"`
 }
 
 // Compaction records the summary request that started a fresh conversation.
@@ -39,6 +46,9 @@ type Start struct {
 
 	Prefix     *model.Prefix `json:"prefix,omitempty"`
 	TaskBudget int           `json:"taskBudget,omitempty"`
+
+	Parent  string `json:"parent,omitempty"`  // parent session id, for a subagent
+	Profile string `json:"profile,omitempty"` // profile a subagent runs with
 }
 
 // RequestMeta fingerprints the cached prefix of one request.
@@ -50,9 +60,10 @@ type RequestMeta struct {
 
 // TurnEnd closes a turn with its own totals.
 type TurnEnd struct {
-	Status string      `json:"status"`
-	Usage  model.Usage `json:"usage"`
-	Steps  int         `json:"steps"`
+	Status string           `json:"status"`
+	Usage  model.Usage      `json:"usage"`
+	Steps  int              `json:"steps"`
+	Test   model.TestStatus `json:"test,omitempty"`
 }
 
 // Writer appends events to one session file.

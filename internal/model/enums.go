@@ -1,6 +1,6 @@
 package model
 
-//go:generate stringer -type=Role,BlockKind,StopReason
+//go:generate stringer -type=Role,BlockKind,StopReason,TestStatus
 
 // Values are persisted in session logs: append new ones at the end, never reorder.
 
@@ -32,4 +32,13 @@ const (
 	StopMaxTokens
 	StopRefusal
 	StopOther
+)
+
+// TestStatus is the outcome of the last test command a turn ran.
+type TestStatus uint8
+
+const (
+	TestNone TestStatus = iota
+	TestPass
+	TestFail
 )

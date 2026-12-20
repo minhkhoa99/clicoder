@@ -31,3 +31,9 @@ func TestEnumsStableAndNamed(t *testing.T) {
 		t.Errorf("StopRefusal.String() = %q", s)
 	}
 }
+
+func TestTestStatusString(t *testing.T) {
+	if TestPass.String() != "TestPass" || int(TestNone) != 0 || int(TestPass) != 1 || int(TestFail) != 2 {
+		t.Fatalf("TestStatus values or names changed: %v", TestPass)
+	}
+}

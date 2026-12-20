@@ -16,4 +16,5 @@ const (
 	KindDiscarded // model output that is logged but never replayed (refusal, empty)
 	KindSystem    // mid-conversation system message (env facts)
 	KindCompaction
+	KindSubagent // link to a child session started by the task tool; never replayed
 )
