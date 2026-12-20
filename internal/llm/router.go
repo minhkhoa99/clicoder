@@ -19,6 +19,19 @@ var endpoints = map[string]endpoint{
 	},
 }
 
+// providerNames are the display names of the built-in providers.
+var providerNames = map[string]string{"openai": "OpenAI", "deepseek": "DeepSeek", "gemini": "Gemini"}
+
+// ProviderName is the provider a model id names, for display: "Anthropic" for ids without a
+// "<provider>/" prefix, otherwise the built-in name or the prefix as written.
+func ProviderName(modelID string) string {
+	name, _, found := strings.Cut(modelID, "/")
+	if !found {
+		return "Anthropic"
+	}
+	return cmp.Or(providerNames[name], name)
+}
+
 // NewRouter routes to Anthropic or to an OpenAI-compatible provider by model id.
 func NewRouter(getenv func(string) string) *Router {
 	return &Router{Anthropic: NewAnthropic(), HTTP: &http.Client{}, Getenv: getenv}

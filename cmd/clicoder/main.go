@@ -14,6 +14,9 @@ import (
 	"os/signal"
 )
 
+// version is set from the release tag: -ldflags "-X main.version=v1.2.3".
+var version = "dev"
+
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "evolve" {
 		mainEvolve()
@@ -27,6 +30,10 @@ func main() {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
+	}
+	if cfg.TUI {
+		mainTUI(cfg)
+		return
 	}
 	term := &ui.Prompter{In: bufio.NewReader(os.Stdin), Out: os.Stdout}
 	if sc.Name != "" {

@@ -21,6 +21,7 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 	fs.StringVar(&c.Resume, "resume", "", "session id to resume")
 	fs.BoolVar(&c.Yes, "yes", false, "run shell commands without asking (deny list still applies)")
 	fs.BoolVar(&c.Quiet, "quiet", false, "hide the cost band")
+	fs.BoolVar(&c.TUI, "tui", false, "full-screen UI (preview: phase 1, no AI yet)")
 	fs.BoolVar(&c.TrustHooks, "trust-hooks", false, "trust the project's .clicoder/hooks.json as it is now, then run")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, fmt.Errorf("config: %w", err)

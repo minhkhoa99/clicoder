@@ -14,6 +14,11 @@ Tick the box and note the commit when an item is done.
   (harness load + session open) 14 ms, median of 10 incl. process spawn; idle at the prompt
   9 MB working set, 13 MB private.
 
+- [x] **TUI phase 1 measured** (2026-12-20, Windows 11, release build 10.7 MB, `clicoder --tui`):
+  idle 9.0 MB working set / 13.3 MB private, 12.6 MB after typing; first frame (View + full Paint at
+  200×50) 0.53 ms. Typing, send, ↑ history and Ctrl+C twice checked in a new console window (scripted keys);
+  conhost (`cmd.exe`) and real IME input still to be tried by hand.
+
 ## Project hygiene
 
 - [x] **README.** It has only build/run. Add: (done 2026-12-20, plus providers and resume/fork)

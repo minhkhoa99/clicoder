@@ -132,3 +132,11 @@ func TestViewFillsBackground(t *testing.T) {
 		t.Fatal("screen background not filled")
 	}
 }
+
+func BenchmarkFirstFrame(b *testing.B) {
+	s := st()
+	s.W, s.H = 200, 50
+	for b.Loop() {
+		Paint(nil, View(s, t0), ColorTrue)
+	}
+}

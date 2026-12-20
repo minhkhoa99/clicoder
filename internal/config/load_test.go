@@ -49,3 +49,10 @@ func TestTrustHooksFlag(t *testing.T) {
 		t.Fatalf("TrustHooks %v, err %v", c.TrustHooks, err)
 	}
 }
+
+func TestLoadTUIFlag(t *testing.T) {
+	c, err := Load([]string{"--tui"}, func(string) string { return "" })
+	if err != nil || !c.TUI {
+		t.Fatal(c.TUI, err)
+	}
+}
