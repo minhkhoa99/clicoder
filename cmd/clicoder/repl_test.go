@@ -36,7 +36,7 @@ func TestSecondCtrlCDuringTurnKeepsREPL(t *testing.T) {
 	var out strings.Builder
 	in, feed := io.Pipe()
 	term := &ui.Prompter{In: bufio.NewReader(in), Out: &out}
-	a, w, err := build(cfg, term, p)
+	a, w, err := build(cfg, wiring{Out: term.Out, Approver: term, Sink: ui.Printer{Out: term.Out}}, p)
 	if err != nil {
 		t.Fatal(err)
 	}

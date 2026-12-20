@@ -1,6 +1,7 @@
 package main
 
 import (
+	"clicoder/internal/agent"
 	"clicoder/internal/config"
 	"clicoder/internal/harness"
 	"clicoder/internal/llm"
@@ -25,7 +26,7 @@ func mainTUI(sc subCmd, cfg config.Config) {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
-	err := runTUI(ctx, cfg)
+	err := runTUI(ctx, cfg, llm.NewRouter(os.Getenv))
 	if errors.Is(err, tui.ErrNotTerminal) {
 		fmt.Fprintln(os.Stderr, "clicoder: --tui needs a terminal")
 		os.Exit(1)
@@ -50,13 +51,15 @@ func tuiConflict(sc subCmd, cfg config.Config) string {
 	return ""
 }
 
-// runTUI shows the full-screen UI.
-func runTUI(ctx context.Context, cfg config.Config) error {
+// runTUI shows the full-screen UI, its turns run on p.
+func runTUI(ctx context.Context, cfg config.Config, p agent.Provider) error {
 	o, err := tuiOptions(cfg)
 	if err != nil {
 		return err
 	}
-	return tui.Run(ctx, o)
+	b := &tuiBackend{cfg: cfg, p: p}
+	o.Backend = b
+	return errors.Join(tui.Run(ctx, o), b.close())
 }
 
 // tuiOptions is what the UI shows: the model (flag, else harness.json), its provider, cwd, version.

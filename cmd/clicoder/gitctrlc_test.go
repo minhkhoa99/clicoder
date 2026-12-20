@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"clicoder/internal/ui"
 	"context"
 	"os"
 	"testing"
@@ -13,7 +14,7 @@ func TestGitStateCtrlC(t *testing.T) {
 	gitInit(t, cfg.Root)
 	var out bytes.Buffer
 	pr := term("", &out)
-	a, w, err := build(cfg, pr, &fakeProvider{})
+	a, w, err := build(cfg, wiring{Out: pr.Out, Approver: pr, Sink: ui.Printer{Out: pr.Out}}, &fakeProvider{})
 	if err != nil {
 		t.Fatal(err)
 	}

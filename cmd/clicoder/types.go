@@ -4,10 +4,35 @@ import (
 	"clicoder/internal/agent"
 	"clicoder/internal/config"
 	"clicoder/internal/model"
+	"clicoder/internal/session"
+	"clicoder/internal/tui"
 	"clicoder/internal/ui"
 	"io"
 	"os"
 )
+
+// wiring is where an agent's warnings, approvals and progress go: the terminal for the REPL, the
+// full-screen UI for the TUI.
+type wiring struct {
+	Out      io.Writer
+	Approver agent.Approver
+	Sink     agent.Sink
+}
+
+// tuiBackend runs the full-screen UI's turns on an agent, one session at a time. The session starts
+// with the first turn, so opening and closing clicoder leaves no file.
+type tuiBackend struct {
+	cfg      config.Config
+	p        agent.Provider
+	a        *agent.Agent // nil until the session's first turn
+	w        *session.Writer
+	emit     func(tui.AgentEvent) // the running call's
+	last     model.PermMode       // the mode of the last turn sent
+	turns    int
+	total    model.Usage // the session's tokens, subagents included
+	cost     float64
+	closeErr error // from closing an earlier session's log
+}
 
 // replState is what the read-eval loop works with.
 type replState struct {

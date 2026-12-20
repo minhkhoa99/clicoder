@@ -21,7 +21,7 @@ import (
 
 // run wires one session and drives the REPL until EOF or Ctrl+C at the prompt.
 func run(ctx context.Context, cfg config.Config, pr *ui.Prompter, p agent.Provider) error {
-	a, w, err := build(cfg, pr, p)
+	a, w, err := build(cfg, wiring{Out: pr.Out, Approver: pr, Sink: ui.Printer{Out: pr.Out}}, p)
 	if err != nil {
 		return err
 	}
@@ -35,24 +35,24 @@ func run(ctx context.Context, cfg config.Config, pr *ui.Prompter, p agent.Provid
 }
 
 // build loads the harness, opens the session log (new or resumed) and wires the agent to it.
-func build(cfg config.Config, pr *ui.Prompter, p agent.Provider) (*agent.Agent, *session.Writer, error) {
+func build(cfg config.Config, wr wiring, p agent.Provider) (*agent.Agent, *session.Writer, error) {
 	h, err := harness.Load(cfg.Home, cfg.Root)
 	if err != nil {
 		return nil, nil, err
 	}
 	for _, w := range h.Warnings {
-		fmt.Fprintln(pr.Out, "warning: "+w)
+		fmt.Fprintln(wr.Out, "warning: "+w)
 	}
 	cfg.Model, cfg.Effort = cmp.Or(cfg.Model, h.Settings.Model), cmp.Or(cfg.Effort, h.Settings.Effort)
 	cfg, evs, err := resumeLog(cfg)
 	if err != nil {
 		return nil, nil, err
 	}
-	s, err := pin(cfg.Root, h, evs, pr.Out)
+	s, err := pin(cfg.Root, h, evs, wr.Out)
 	if err != nil {
 		return nil, nil, err
 	}
-	bus, err := hooks(cfg, pr.Out)
+	bus, err := hooks(cfg, wr.Out)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -66,7 +66,7 @@ func build(cfg config.Config, pr *ui.Prompter, p agent.Provider) (*agent.Agent, 
 			Model: cfg.Model, Effort: cfg.Effort, Allow: h.Settings.Allow, Deny: h.Settings.Deny, Yes: cfg.Yes,
 			TaskBudget: s.TaskBudget, Window: budget.Window(cfg.Model, h.Settings.ContextWindow), Test: h.Settings.Test,
 		},
-		Provider: p, Tools: s.Tools, Approver: pr, Sink: ui.Printer{Out: pr.Out}, Log: w, History: hist,
+		Provider: p, Tools: s.Tools, Approver: wr.Approver, Sink: wr.Sink, Log: w, History: hist,
 		Prefix: s.Prefix, HarnessHash: s.Hash, Used: session.LastInput(evs), Series: session.Series(evs),
 		Env:   func() string { return harness.Env(cfg.Root, time.Now()) },
 		Hooks: bus, SessionID: id, Cwd: cfg.Root,

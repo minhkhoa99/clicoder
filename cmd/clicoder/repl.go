@@ -55,21 +55,29 @@ func (r replState) logGit(ctx context.Context) bool {
 	gctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	go r.cancelOnSignal(gctx, cancel)
-	st, err := tool.GitState(gctx, r.cfg.Root)
-	switch {
-	case gctx.Err() != nil:
+	if !recordGit(gctx, r.cfg.Root, r.agent.Log, r.term.Out) {
 		fmt.Fprintln(r.term.Out, "cancelled")
 		return false
+	}
+	return true
+}
+
+// recordGit logs the code state of root to w; notes and warnings go to out. It returns false when ctx
+// ended first.
+func recordGit(ctx context.Context, root string, w *session.Writer, out io.Writer) bool {
+	st, err := tool.GitState(ctx, root)
+	switch {
+	case ctx.Err() != nil:
+		return false
 	case errors.Is(err, tool.ErrNotTop):
-		fmt.Fprintln(r.term.Out, "note: code state not recorded, so clicoder evolve cannot replay this session: "+
-			err.Error())
+		fmt.Fprintln(out, "note: code state not recorded, so clicoder evolve cannot replay this session: "+err.Error())
 		return true
 	case err != nil:
 		return true // not a git repository: nothing to record
 	}
 	ev := session.Event{Kind: session.KindGit, At: time.Now().UTC(), Git: &st}
-	if err := errors.Join(r.agent.Log.Append(ev), r.agent.Log.Flush()); err != nil {
-		fmt.Fprintln(r.term.Out, "warning: code state not logged: "+err.Error())
+	if err := errors.Join(w.Append(ev), w.Flush()); err != nil {
+		fmt.Fprintln(out, "warning: code state not logged: "+err.Error())
 	}
 	return true
 }
@@ -105,17 +113,25 @@ func (r replState) cancelOnSignal(ctx context.Context, cancel context.CancelFunc
 
 // report ends the streamed answer's line and adds why the turn stopped, if unusual.
 func report(out io.Writer, res agent.TurnResult, err error) {
-	defer fmt.Fprintln(out)
+	if note, _ := endNote(res, err); note != "" {
+		fmt.Fprint(out, "\n"+note)
+	}
+	fmt.Fprintln(out)
+}
+
+// endNote is why a turn stopped, when that is worth a line, and whether it is an error.
+func endNote(res agent.TurnResult, err error) (string, bool) {
 	switch {
 	case errors.Is(err, context.Canceled):
-		fmt.Fprint(out, "\n[cancelled]")
+		return "[cancelled]", false
 	case err != nil:
-		fmt.Fprintf(out, "\nerror: %v", err)
+		return "error: " + err.Error(), true
 	case res.Stop == model.StopRefusal:
-		fmt.Fprintf(out, "\n%s", res.Text)
+		return res.Text, false
 	case res.Stop == model.StopMaxTokens:
-		fmt.Fprint(out, "\n[stopped: max_tokens]")
+		return "[stopped: max_tokens]", false
 	}
+	return "", false
 }
 
 func band(res agent.TurnResult, modelID, harnessHash string) string {
