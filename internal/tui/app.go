@@ -17,15 +17,7 @@ func Update(s State, ev Event, now time.Time) (State, Effect) {
 		s.W, s.H = ev.W, ev.H
 		return s, Effect{}
 	case ev.Key == KeyRune && ev.Rune == 'c' && ev.Mod == ModCtrl:
-		s.Notice = ""
-		if s.Help || s.Pop.Kind == PopPalette || s.Pop.Kind == PopAgents {
-			s.Help, s.Pop = false, Popup{} // a dialog over the input closes; the input stays
-			return s, Effect{}
-		}
-		before := s.Input.Text()
-		s, ef := ctrlC(s, now)
-		s, _ = syncPopup(s, before)
-		return s, ef
+		return ctrlCKey(s, now)
 	}
 	s.QuitAt, s.Notice = time.Time{}, ""
 	if s.Help {
@@ -89,6 +81,19 @@ func otherAgent(a string) string {
 // setInput replaces the input text, cursor at the end, leaving history browsing.
 func setInput(e Editor, text string) Editor {
 	return Editor{Buf: []rune(text), Cur: len([]rune(text)), Hist: e.Hist, HistPos: len(e.Hist)}
+}
+
+// ctrlCKey closes a dialog over the input, or else acts on the input as ctrlC does.
+func ctrlCKey(s State, now time.Time) (State, Effect) {
+	s.Notice = ""
+	if s.Help || s.Pop.Kind == PopPalette || s.Pop.Kind == PopAgents {
+		s.Help, s.Pop = false, Popup{} // the input under the dialog stays
+		return s, Effect{}
+	}
+	before := s.Input.Text()
+	s, ef := ctrlC(s, now)
+	s, _ = syncPopup(s, before)
+	return s, ef
 }
 
 // ctrlC clears a non-empty input; on an empty one the first press arms exit, the second exits.
