@@ -41,19 +41,22 @@ TUI phase 2 (plan 6) is built on branch `plan-6-tui-2`, not merged yet.
 
 ## TUI phase 2: review minors deferred (2026-12-20)
 
-Found by the final review of `plan-6-tui-2` (critical/important ones fixed in `8bd37a9`).
+Found by the final review of `plan-6-tui-2` (critical/important ones fixed in `8bd37a9`). All fixed on `plan-6-tui-2`
+(2026-12-20): `be1a38d`, `1ae5778`, `199cad6`, `b90f12e`.
 
-- [ ] Ctrl+C under the palette, agents popup or Help clears the hidden input and leaves the overlay open; it does not clear `Notice`.
-- [ ] Enter on `/builtin args` drops the args (worst for not-yet commands); `slashCommand` turns the first newline in args into a space.
-- [ ] `@` completion with the cursor inside a token leaves the token's tail; paste is ignored in the palette and agents popups.
-- [ ] Welcome block jumps 2 rows when the logo hides for a popup; the scrollbar thumb on the selected row has the dark box BG.
-- [ ] Help/palette too small to draw still take keys and leave the input cursor visible; no test for keys with a 0-row popup.
-- [ ] Command files: empty frontmatter `---\n---\n` and `--- ` delimiters not recognised; no test for an unreadable `.md`.
-- [ ] `@` list: git only when `<root>/.git` exists (a repo subfolder walks); `gitFiles` buffers all output before the cap.
-- [ ] `/editor`: Unix Suspend does not join `readChunks` (a chunk read at suspend can be dropped); a Suspend failing after its
+- [x] Ctrl+C under the palette, agents popup or Help clears the hidden input and leaves the overlay open; it does not clear `Notice`.
+- [x] Enter on `/builtin args` drops the args (worst for not-yet commands); `slashCommand` turns the first newline in args into a space.
+- [x] `@` completion with the cursor inside a token leaves the token's tail; paste is ignored in the palette and agents popups.
+- [x] Welcome block jumps 2 rows when the logo hides for a popup; the scrollbar thumb on the selected row has the dark box BG.
+- [x] Help/palette too small to draw still take keys and leave the input cursor visible; no test for keys with a 0-row popup.
+- [x] Command files: empty frontmatter `---\n---\n` and `--- ` delimiters not recognised; no test for an unreadable `.md`.
+- [x] `@` list: git only when `<root>/.git` exists (a repo subfolder walks); `gitFiles` buffers all output before the cap.
+- [x] `/editor`: Unix Suspend does not join `readChunks` (a chunk read at suspend can be dropped); a Suspend failing after its
   point of no return never resumes; a console resized during the editor repaints at the old size until the next key (Windows).
-- [ ] `/editor`: an interrupt typed in the editor (emacs -nw `C-g`) still quits clicoder after the editor exits; macOS cannot
-  poll `/dev/tty` (kqueue), so `/editor` shows an error there; Windows real-console reader has no automated test.
+- [x] `/editor`: an interrupt typed in the editor (emacs -nw `C-g`) quit clicoder after the editor exited; macOS cannot
+  poll `/dev/tty` (kqueue); the Windows real-console reader had no automated test.
+- [ ] **macOS `/editor` unverified.** Keys are now read from the tty's own path (`F_GETPATH`); nobody has run it on a Mac.
+  If kqueue still refuses the device, `/editor` shows `editor: <error>` and the UI goes on.
 
 ## TUI phase 1: review minors deferred (2026-12-20)
 
