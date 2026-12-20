@@ -27,7 +27,8 @@ func TestTurnEndTestRoundTrip(t *testing.T) {
 	if err := w.Append(Event{Kind: KindStart, At: at, Start: st}); err != nil {
 		t.Fatal(err)
 	}
-	if err := w.Append(Event{Kind: KindTurnEnd, At: at, Turn: &TurnEnd{Status: "done", Test: model.TestFail}}); err != nil {
+	end := &TurnEnd{Status: "done", Test: model.TestFail}
+	if err := w.Append(Event{Kind: KindTurnEnd, At: at, Turn: end}); err != nil {
 		t.Fatal(err)
 	}
 	if err := w.Close(); err != nil {
