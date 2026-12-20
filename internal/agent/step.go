@@ -15,7 +15,7 @@ const maxParallelTools = 4
 
 // readOnlyTools may run concurrently; any other tool in a batch makes it run in order,
 // so two edits of one file, or a test run after an edit, never race.
-var readOnlyTools = map[string]bool{"read": true, "grep": true}
+var readOnlyTools = map[string]bool{"read": true, "grep": true, "skill": true}
 
 // runTools executes every tool_use in msg and logs all results as one message.
 // It returns the number of calls and the context error if the turn was cancelled.
@@ -101,20 +101,13 @@ func (a *Agent) ask(ctx context.Context, call model.Block) (bool, error) {
 	return a.Approver.Approve(ctx, call.ToolName, call.Input)
 }
 
-func (a *Agent) find(name string) Tool {
-	for _, t := range a.Tools {
-		if t.Spec().Name == name {
-			return t
-		}
-	}
-	return nil
-}
+func (a *Agent) find(name string) Tool { return findIn(a.Tools, name) }
 
 // prefixMeta fingerprints the cached prefix (system + tools) of a request.
-func prefixMeta(req model.Request) session.RequestMeta {
+func prefixMeta(req model.Request, series int) session.RequestMeta {
 	tools, _ := json.Marshal(req.Tools)
 	sys, _ := json.Marshal(req.System)
-	return session.RequestMeta{PrefixHash: hash(append(sys, tools...)), ToolsHash: hash(tools)}
+	return session.RequestMeta{PrefixHash: hash(append(sys, tools...)), ToolsHash: hash(tools), Series: series}
 }
 
 func hash(b []byte) string {

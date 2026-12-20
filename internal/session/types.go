@@ -45,6 +45,7 @@ type Start struct {
 type RequestMeta struct {
 	PrefixHash string `json:"prefixHash"`
 	ToolsHash  string `json:"toolsHash"`
+	Series     int    `json:"series,omitempty"` // +1 per compaction
 }
 
 // TurnEnd closes a turn with its own totals.

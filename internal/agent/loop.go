@@ -23,9 +23,12 @@ func (a *Agent) Turn(ctx context.Context, text string) (TurnResult, error) {
 	if err := a.record(session.KindUser, user); err != nil {
 		return res, err
 	}
+	if err := a.sendEnv(); err != nil {
+		return res, err
+	}
 	for res.Steps < cmpOr(a.Cfg.MaxSteps, defaultMaxSteps) {
 		res.Steps++
-		resp, err := a.step(ctx)
+		resp, err := a.step(ctx, &res)
 		if err != nil {
 			return res, a.endTurn(&res, err)
 		}
@@ -44,9 +47,13 @@ func (a *Agent) Turn(ctx context.Context, text string) (TurnResult, error) {
 }
 
 // step makes one model call and logs the assistant message.
-func (a *Agent) step(ctx context.Context) (model.Response, error) {
+func (a *Agent) step(ctx context.Context, res *TurnResult) (model.Response, error) {
 	req := a.request()
-	meta := prefixMeta(req)
+	meta := prefixMeta(req, a.series)
+	if a.lastPrefix != "" && meta.PrefixHash != a.lastPrefix {
+		res.Warn = "cache prefix changed"
+	}
+	a.lastPrefix = meta.PrefixHash
 	if err := a.Log.Append(session.Event{Kind: session.KindRequestMeta, At: time.Now().UTC(), Meta: &meta}); err != nil {
 		return model.Response{}, err
 	}
@@ -54,6 +61,7 @@ func (a *Agent) step(ctx context.Context) (model.Response, error) {
 	if err != nil {
 		return resp, err
 	}
+	a.Used = resp.Usage.Input + resp.Usage.CacheRead + resp.Usage.CacheWrite
 	ev := session.Event{Kind: session.KindAssistant, At: time.Now().UTC(), Usage: &resp.Usage, Stop: resp.Stop}
 	if !kept(resp) {
 		// An empty assistant turn is rejected by the API, and refused output must be dropped.
@@ -63,16 +71,36 @@ func (a *Agent) step(ctx context.Context) (model.Response, error) {
 	return resp, a.appendMsg(ev, resp.Message)
 }
 
+// request builds the next call from the pinned prefix and the append-only history.
 func (a *Agent) request() model.Request {
-	specs := make([]model.ToolSpec, 0, len(a.Tools))
-	for _, t := range a.Tools {
-		specs = append(specs, t.Spec())
-	}
 	return model.Request{
 		Model: a.Cfg.Model, Effort: a.Cfg.Effort, MaxTokens: maxTokens,
-		System: a.Harness.Sections, StaticCount: len(a.Harness.Sections),
-		Tools: specs, Messages: a.History,
+		System: a.Prefix.System, StaticCount: a.Prefix.StaticCount, Tools: a.Prefix.Tools,
+		Messages: a.History, TaskBudget: a.Cfg.TaskBudget,
 	}
+}
+
+// sendEnv logs the env block as a system message when it changed since the last one.
+func (a *Agent) sendEnv() error {
+	if a.Env == nil {
+		return nil
+	}
+	e := a.Env()
+	if e == "" || e == lastSystem(a.History) {
+		return nil
+	}
+	return a.record(session.KindSystem, model.Message{
+		Role: model.RoleSystem, Blocks: []model.Block{{Kind: model.BlockText, Text: e}},
+	})
+}
+
+func lastSystem(h []model.Message) string {
+	for i := len(h) - 1; i >= 0; i-- {
+		if h[i].Role == model.RoleSystem {
+			return textOf(h[i])
+		}
+	}
+	return ""
 }
 
 func (a *Agent) record(kind session.EventKind, m model.Message) error {

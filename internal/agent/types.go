@@ -1,7 +1,6 @@
 package agent
 
 import (
-	"clicoder/internal/harness"
 	"clicoder/internal/model"
 	"clicoder/internal/session"
 	"sync"
@@ -15,6 +14,9 @@ type Config struct {
 	Deny     []string
 	Yes      bool
 	MaxSteps int
+
+	TaskBudget int // 0 = off
+	Window     int // context window in tokens; 0 = never compact
 }
 
 // Agent holds one session's state. History is append-only.
@@ -25,10 +27,19 @@ type Agent struct {
 	Approver Approver
 	Sink     Sink
 	Log      *session.Writer
-	Harness  harness.Harness
 	History  []model.Message
 
-	askMu sync.Mutex
+	// Prefix is the session's pinned request prefix; HarnessHash names the harness it came from.
+	Prefix      model.Prefix
+	HarnessHash string
+	// Env returns the <env> block; it is sent when it differs from the last one sent. Nil: none.
+	Env func() string
+	// Used is the input size of the last request: it decides compaction.
+	Used int
+
+	askMu      sync.Mutex
+	lastPrefix string
+	series     int
 }
 
 // TurnResult summarizes one user turn.
@@ -38,6 +49,7 @@ type TurnResult struct {
 	Usage model.Usage
 	Steps int
 	Tools int
+	Warn  string // shown in the band: cache prefix changed, compaction failed
 }
 
 // shellArgs is the part of shell tool input the policy reads.

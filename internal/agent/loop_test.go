@@ -1,7 +1,6 @@
 package agent
 
 import (
-	"clicoder/internal/harness"
 	"clicoder/internal/model"
 	"clicoder/internal/session"
 	"context"
@@ -99,7 +98,7 @@ func newAgent(t *testing.T, p *fakeProvider, tools ...Tool) (*Agent, string) {
 	return &Agent{
 		Cfg:      Config{Model: "claude-opus-5-5", Effort: "medium", Allow: []string{"go test *"}},
 		Provider: p, Tools: tools, Approver: fakeApprover{ok: true}, Sink: nopSink{},
-		Log: w, Harness: harness.Load(),
+		Log: w, Prefix: model.Prefix{System: []string{"sys"}, StaticCount: 1, Tools: Specs(tools)},
 	}, filepath.Join(dir, "s.jsonl")
 }
 
