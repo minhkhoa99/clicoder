@@ -36,24 +36,35 @@ func cursorRC(ls []line, buf []rune, cur int) (row, col int) {
 	return row, strWidth(string(buf[ls[row].Start:end]))
 }
 
-// wrapWords wraps s at spaces into rows of at most w columns; a longer word is broken.
+// wrapWords wraps s at spaces into rows of at most w columns; a longer word is broken. Indentation
+// and runs of spaces are kept; a tab shows as four spaces.
 func wrapWords(s string, w int) []string {
 	w = max(w, 1)
 	var out []string
-	for _, para := range strings.Split(s, "\n") {
+	for _, para := range strings.Split(strings.ReplaceAll(s, "\t", "    "), "\n") {
 		cur := ""
-		for _, word := range strings.Fields(para) {
-			switch {
-			case cur == "":
-				cur = word
-			case strWidth(cur)+1+strWidth(word) <= w:
-				cur += " " + word
-			default:
-				out = append(out, breakWidth(cur, w)...)
-				cur = word
+		for _, word := range spacedWords(para) {
+			if cur == "" || strWidth(cur)+strWidth(word) <= w {
+				cur += word
+				continue
 			}
+			out = append(out, breakWidth(cur, w)...)
+			cur = strings.TrimLeft(word, " ") // the space at a soft wrap is dropped
 		}
 		out = append(out, breakWidth(cur, w)...)
+	}
+	return out
+}
+
+// spacedWords splits s into words, each carrying the spaces before it.
+func spacedWords(s string) []string {
+	var out []string
+	start := 0
+	for i := 1; i <= len(s); i++ {
+		if i == len(s) || s[i] == ' ' && s[i-1] != ' ' {
+			out = append(out, s[start:i])
+			start = i
+		}
 	}
 	return out
 }

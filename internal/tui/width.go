@@ -76,11 +76,12 @@ func runeWidth(r rune) int {
 	return 1
 }
 
-// strWidth is the column width of s.
+// strWidth is the column width of s, measured cluster by cluster like the frame draws it.
 func strWidth(s string) int {
+	rs := []rune(s)
 	n := 0
-	for _, r := range s {
-		n += runeWidth(r)
+	for i := 0; i < len(rs); i = clusterEnd(rs, i) {
+		n += clusterWidth(rs, i)
 	}
 	return n
 }
@@ -106,7 +107,7 @@ func prevCluster(rs []rune, i int) int {
 	return max(j, 0)
 }
 
-// clusterWidth is the width of the cluster rs[i:e]; a lone mark counts as one column.
+// clusterWidth is the width of the cluster at i; a lone mark counts as one column (it is drawn on a space).
 func clusterWidth(rs []rune, i int) int {
 	return max(runeWidth(rs[i]), 1)
 }

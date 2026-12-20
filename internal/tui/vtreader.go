@@ -1,13 +1,14 @@
 package tui
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"time"
 )
 
-// vtEvents decodes terminal bytes from in into out until EOF or ctx is done. A lone ESC with
-// nothing after it for escWait is the Esc key; anything else waits for the rest of its sequence.
+// vtEvents decodes terminal bytes from in into out until EOF or ctx is done. Input that starts with
+// ESC and stays incomplete for escWait is flushed as keys (Esc, Alt+x); an open paste waits for its end.
 func vtEvents(ctx context.Context, in io.Reader, out chan<- Event, escWait time.Duration) {
 	chunks := make(chan []byte)
 	go readChunks(ctx, in, chunks)
@@ -27,16 +28,23 @@ func vtEvents(ctx context.Context, in io.Reader, out chan<- Event, escWait time.
 				return
 			}
 			esc = nil
-			if string(rest) == "\x1b" {
+			if escPending(rest) {
 				esc = time.After(escWait)
 			}
 		case <-esc:
+			evs := flushEsc(rest)
 			rest, esc = nil, nil
-			if !sendAll(ctx, out, []Event{{Key: KeyEsc}}) {
+			if !sendAll(ctx, out, evs) {
 				return
 			}
 		}
 	}
+}
+
+// escPending reports whether rest is an ESC-led sequence that may never complete; an open paste
+// is waited for whatever its length.
+func escPending(rest []byte) bool {
+	return len(rest) > 0 && rest[0] == 0x1b && !bytes.HasPrefix(rest, []byte(pasteStart))
 }
 
 // readChunks copies reads from in to out and closes out at EOF or on a read error.

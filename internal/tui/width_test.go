@@ -30,3 +30,14 @@ func TestRuneWidthEmoji(t *testing.T) {
 		}
 	}
 }
+
+func TestLeadingZeroWidthIsOneColumn(t *testing.T) {
+	if strWidth("\u0301a") != 2 || strWidth("e\u0301") != 1 {
+		t.Fatal(strWidth("\u0301a"), strWidth("e\u0301"))
+	}
+	f := NewFrame(4, 1)
+	f.Text(0, 0, "\u0301a", Style{})
+	if f.Cells[0].Ch != " \u0301" || f.Cells[1].Ch != "a" {
+		t.Fatalf("%+v", f.Cells[:2])
+	}
+}

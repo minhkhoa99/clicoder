@@ -47,10 +47,11 @@ type Event struct {
 
 // keyRecord is a Windows KEY_EVENT_RECORD, kept portable so its decoding is tested everywhere.
 type keyRecord struct {
-	Down bool
-	VK   uint16
-	Char uint16
-	Ctrl uint32
+	Down   bool
+	Repeat uint16
+	VK     uint16
+	Char   uint16
+	Ctrl   uint32
 }
 
 // Editor is the input box text. HistPos == len(Hist) means not browsing history; Draft holds
@@ -61,6 +62,7 @@ type Editor struct {
 	Hist    []string
 	HistPos int
 	Draft   []rune
+	Edits   map[int][]rune // history entries edited while browsing, by index; dropped on send
 }
 
 // line is one wrapped row of an Editor: rune offsets [Start, End) into Buf, without the "\n".
@@ -94,6 +96,11 @@ type State struct {
 type Effect struct {
 	Submit string
 	Quit   bool
+}
+
+// recDecoder decodes Windows key records across reads: a surrogate pair can span two reads.
+type recDecoder struct {
+	high uint16 // pending high surrogate, 0 when none
 }
 
 // rect is a row-anchored area: left column X, top row Y, width W.

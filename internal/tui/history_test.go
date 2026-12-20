@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -56,5 +58,41 @@ func TestHistorySkipsBadLines(t *testing.T) {
 	must(t, os.WriteFile(p, []byte("not json\n{\"cwd\":\"/a\",\"text\":\"ok\"}\n"), 0o600))
 	if h, err := loadHistory(p, "/a"); err != nil || !slices.Equal(h, []string{"ok"}) {
 		t.Fatal(h, err)
+	}
+}
+
+func TestHistorySkipsHugeEntries(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "h.jsonl")
+	must(t, appendHistory(p, "/p", strings.Repeat("x", histEntryMax+1)))
+	must(t, appendHistory(p, "/p", "small"))
+	if h, _ := loadHistory(p, "/p"); !slices.Equal(h, []string{"small"}) {
+		t.Fatal(len(h))
+	}
+}
+
+func TestRewriteHistorySkipsWhenFileGrew(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "h.jsonl")
+	must(t, os.WriteFile(p, []byte("a\nb\n"), 0o600))
+	must(t, rewriteHistory(p, []string{"b"}, 2))
+	if b, _ := os.ReadFile(p); string(b) != "a\nb\n" {
+		t.Fatalf("trimmed a file another instance wrote to: %q", b)
+	}
+	must(t, rewriteHistory(p, []string{"b"}, 4))
+	if b, _ := os.ReadFile(p); string(b) != "b\n" {
+		t.Fatalf("%q", b)
+	}
+	if m, _ := filepath.Glob(p + "*.tmp"); len(m) != 0 {
+		t.Fatal("temp left", m)
+	}
+}
+
+func TestHistoryCwdCaseOnWindows(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows paths only")
+	}
+	p := filepath.Join(t.TempDir(), "h.jsonl")
+	must(t, appendHistory(p, `D:\Proj`, "x"))
+	if h, _ := loadHistory(p, `d:\proj`); len(h) != 1 {
+		t.Fatal(h)
 	}
 }

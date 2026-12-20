@@ -9,10 +9,12 @@ func chat(f *Frame, s State, now time.Time) {
 	boxY := statusY - inputHeight(s, bw)
 	drawMessages(f, s, boxY-1)
 	drawInput(f, s, rect{1, boxY, bw})
-	f.Text(1, statusY, clip(statusText(s.Status), s.W-2), on(colGray))
+	statusW := s.W - 2
 	if now.Before(s.QuitAt) {
+		statusW -= strWidth(quitHint) + 1
 		f.Right(s.W-1, statusY, quitHint, on(colGray))
 	}
+	f.Text(1, statusY, clip(statusText(s.Status), statusW), on(colGray))
 }
 
 // drawMessages draws the sent messages into rows [0, areaH), bottom-anchored, oldest clipped.

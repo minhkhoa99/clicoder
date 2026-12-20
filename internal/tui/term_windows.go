@@ -81,7 +81,7 @@ func (c *winConsole) Read() ([]Event, error) {
 			resized = true
 		}
 	}
-	evs := fromRecords(keys, pasteMore(keys, c.keyPending, func() { time.Sleep(pasteGrace) }))
+	evs := c.dec.decode(keys, pasteMore(keys, c.keyPending, func() { time.Sleep(pasteGrace) }))
 	// Some terminals send no size records, so the size is checked after every read too.
 	if w, h, err := c.Size(); err == nil && (resized || w != c.w || h != c.h) {
 		c.w, c.h = w, h

@@ -32,7 +32,7 @@ func main() {
 		os.Exit(2)
 	}
 	if cfg.TUI {
-		mainTUI(cfg)
+		mainTUI(sc, cfg)
 		return
 	}
 	term := &ui.Prompter{In: bufio.NewReader(os.Stdin), Out: os.Stdout}

@@ -31,7 +31,11 @@ func welcome(f *Frame, s State, now time.Time) {
 	} else {
 		keyHints(f, boxX+boxW, y+boxH)
 	}
-	f.Text(1, s.H-1, clip(s.Cwd, s.W-2), on(colGray))
+	cwdW := s.W - 2
+	if s.Version != "" {
+		cwdW -= strWidth(s.Version) + 1
+	}
+	f.Text(1, s.H-1, clipLeft(s.Cwd, cwdW), on(colGray))
 	f.Right(s.W-1, s.H-1, s.Version, on(colGray))
 }
 

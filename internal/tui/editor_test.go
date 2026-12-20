@@ -149,3 +149,47 @@ func TestEditorIgnoresOtherKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestEditorAltWordKeys(t *testing.T) {
+	e := typeText(Editor{}, "foo bar")
+	if e, _ = e.Apply(Event{Key: KeyBackspace, Mod: ModAlt}); e.Text() != "foo " {
+		t.Fatal(e.Text())
+	}
+	e = typeText(Editor{}, "foo bar")
+	e, _ = e.Apply(Event{Key: KeyRune, Rune: 'b', Mod: ModAlt})
+	if e.Cur != 4 {
+		t.Fatal("alt+b", e.Cur)
+	}
+	e, _ = e.Apply(Event{Key: KeyLeft, Mod: ModAlt})
+	if e, _ = e.Apply(Event{Key: KeyRune, Rune: 'f', Mod: ModAlt}); e.Cur != 3 {
+		t.Fatal("alt+left then alt+f", e.Cur)
+	}
+}
+
+func TestEditorVerticalKeepsDisplayColumn(t *testing.T) {
+	e := Editor{Buf: []rune("中文\nabcde"), Cur: 2}
+	if e, _ = e.Apply(key(KeyDown, 0)); e.Cur != 7 {
+		t.Fatal("wide line down", e.Cur)
+	}
+	e = Editor{Buf: []rune("ab\ne\u0301x"), Cur: 1}
+	if e, _ = e.Apply(key(KeyDown, 0)); e.Cur != 5 {
+		t.Fatal("landed inside a cluster", e.Cur)
+	}
+}
+
+func TestEditorHistoryKeepsEdits(t *testing.T) {
+	e := Editor{Hist: []string{"a", "b"}, HistPos: 2}
+	e, _ = e.Apply(key(KeyUp, 0))
+	e = typeText(e, "X")
+	e, _ = e.Apply(key(KeyUp, 0))
+	if e, _ = e.Apply(key(KeyDown, 0)); e.Text() != "bX" {
+		t.Fatal("edit lost:", e.Text())
+	}
+	e = e.Sent()
+	if e, _ = e.Apply(key(KeyUp, 0)); e.Text() != "bX" {
+		t.Fatal(e.Text())
+	}
+	if e, _ = e.Apply(key(KeyUp, 0)); e.Text() != "b" {
+		t.Fatal("history entry changed:", e.Text())
+	}
+}

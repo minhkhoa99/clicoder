@@ -84,11 +84,22 @@ func escape(b []byte) (Event, int, bool) {
 		return Event{Key: k}, 3, ok
 	}
 	ev, n, ok := decodeOne(b[1:])
-	if n == 0 || !ok || ev.Key != KeyRune || ev.Mod != 0 {
+	if n == 0 || !ok || ev.Mod != 0 || (ev.Key != KeyRune && ev.Key != KeyBackspace) {
 		return Event{Key: KeyEsc}, 1, true
 	}
 	ev.Mod = ModAlt
 	return ev, 1 + n, true
+}
+
+// flushEsc turns input that starts with ESC and never completed into keys: a lone ESC is Esc,
+// "ESC x" is Alt+x, and the bytes after are decoded as typed.
+func flushEsc(b []byte) []Event {
+	if len(b) < 2 || b[1] >= 0x80 {
+		evs, _ := decodeVT(b[min(len(b), 1):])
+		return append([]Event{{Key: KeyEsc}}, evs...)
+	}
+	evs, _ := decodeVT(b[2:])
+	return append([]Event{{Key: KeyRune, Rune: rune(b[1]), Mod: ModAlt}}, evs...)
 }
 
 // csi decodes "ESC [ params final", including bracketed paste.

@@ -1,6 +1,9 @@
 package tui
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestDecodeKeys(t *testing.T) {
 	cases := []struct {
@@ -54,5 +57,26 @@ func TestDecodeDropsUnknown(t *testing.T) {
 	evs, rest := decodeVT([]byte("\x1b[<0;3;4Ma\x1b[15~\xff"))
 	if len(evs) != 1 || evs[0].Rune != 'a' || len(rest) != 0 {
 		t.Fatalf("%+v %q", evs, rest)
+	}
+}
+
+func TestDecodeAltBackspace(t *testing.T) {
+	evs, rest := decodeVT([]byte("\x1b\x7f"))
+	if len(rest) != 0 || len(evs) != 1 || evs[0] != (Event{Key: KeyBackspace, Mod: ModAlt}) {
+		t.Fatalf("%+v %q", evs, rest)
+	}
+}
+
+func TestFlushEsc(t *testing.T) {
+	cases := map[string][]Event{
+		"\x1b":   {{Key: KeyEsc}},
+		"\x1b[":  {{Key: KeyRune, Rune: '[', Mod: ModAlt}},
+		"\x1bO":  {{Key: KeyRune, Rune: 'O', Mod: ModAlt}},
+		"\x1b[1": {{Key: KeyRune, Rune: '[', Mod: ModAlt}, {Key: KeyRune, Rune: '1'}},
+	}
+	for in, want := range cases {
+		if got := flushEsc([]byte(in)); !slices.Equal(got, want) {
+			t.Errorf("%q: %+v", in, got)
+		}
 	}
 }

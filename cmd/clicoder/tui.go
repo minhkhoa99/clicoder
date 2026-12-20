@@ -10,11 +10,21 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/signal"
+	"path/filepath"
+	"syscall"
 )
 
-// mainTUI runs `clicoder --tui`. Ctrl+C reaches the UI as a key, so no signal handling here.
-func mainTUI(cfg config.Config) {
-	err := runTUI(context.Background(), cfg)
+// mainTUI runs `clicoder --tui`. Ctrl+C reaches the UI as a key; a signal that would end the
+// process (Ctrl+Break, closing the window, kill) quits the UI instead, so the terminal is restored.
+func mainTUI(sc subCmd, cfg config.Config) {
+	if msg := tuiConflict(sc, cfg); msg != "" {
+		fmt.Fprintln(os.Stderr, "clicoder:", msg)
+		os.Exit(2)
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	defer stop()
+	err := runTUI(ctx, cfg)
 	if errors.Is(err, tui.ErrNotTerminal) {
 		fmt.Fprintln(os.Stderr, "clicoder: --tui needs a terminal")
 		os.Exit(1)
@@ -23,6 +33,14 @@ func mainTUI(cfg config.Config) {
 		fmt.Fprintln(os.Stderr, "clicoder:", err)
 		os.Exit(1)
 	}
+}
+
+// tuiConflict is why --tui cannot run with the other choices made, or "" when it can.
+func tuiConflict(sc subCmd, cfg config.Config) string {
+	if sc.Name != "" || cfg.Resume != "" || cfg.TrustHooks {
+		return "--tui cannot be combined with resume, fork, --resume or --trust-hooks yet"
+	}
+	return ""
 }
 
 // runTUI shows the full-screen UI.
@@ -40,8 +58,12 @@ func tuiOptions(cfg config.Config) (tui.Options, error) {
 	if err != nil {
 		return tui.Options{}, err
 	}
+	cwd, err := filepath.Abs(cfg.Root)
+	if err != nil {
+		return tui.Options{}, err
+	}
 	m := cmp.Or(cfg.Model, h.Settings.Model)
 	return tui.Options{
-		Model: m, Provider: llm.ProviderName(m), Cwd: cfg.Root, Version: version, Home: cfg.Home, Getenv: os.Getenv,
+		Model: m, Provider: llm.ProviderName(m), Cwd: cwd, Version: version, Home: cfg.Home, Getenv: os.Getenv,
 	}, nil
 }

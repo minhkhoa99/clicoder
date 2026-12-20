@@ -39,3 +39,19 @@ func TestVTReaderEOF(t *testing.T) {
 		t.Fatal("vtEvents did not return at EOF")
 	}
 }
+
+func TestVTReaderPartialCSITimesOut(t *testing.T) {
+	r, w := io.Pipe()
+	out := make(chan Event, 8)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go vtEvents(ctx, r, out, 20*time.Millisecond)
+	_, _ = w.Write([]byte("\x1b["))
+	if ev := <-out; ev != (Event{Key: KeyRune, Rune: '[', Mod: ModAlt}) {
+		t.Fatal(ev)
+	}
+	_, _ = w.Write([]byte("a"))
+	if ev := <-out; ev.Rune != 'a' {
+		t.Fatal("key after a lone Alt+[ swallowed", ev)
+	}
+}

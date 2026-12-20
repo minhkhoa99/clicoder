@@ -37,3 +37,14 @@ func TestWrapWords(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestWrapWordsKeepsIndent(t *testing.T) {
+	got := wrapWords("func f() {\n    return  1\n}\na\tb", 40)
+	want := []string{"func f() {", "    return  1", "}", "a    b"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("%q", got)
+	}
+	if got := wrapWords("aaa bbb ccc", 7); !slices.Equal(got, []string{"aaa bbb", "ccc"}) {
+		t.Fatalf("soft wrap: %q", got)
+	}
+}

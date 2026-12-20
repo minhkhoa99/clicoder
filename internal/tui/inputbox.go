@@ -53,6 +53,23 @@ func box(fg Color) Style { return Style{FG: fg, BG: colInputBG} }
 func on(fg Color) Style { return Style{FG: fg, BG: colBG} }
 
 // clip cuts s to at most w columns.
+// clipLeft shortens s to w columns from the left: "…" and the end of s, which is what tells paths apart.
+func clipLeft(s string, w int) string {
+	if strWidth(s) <= w {
+		return s
+	}
+	if w <= 0 {
+		return ""
+	}
+	rs := []rune(s)
+	i, n := len(rs), 0
+	for i > 0 && n+clusterWidth(rs, prevCluster(rs, i)) <= w-1 {
+		i = prevCluster(rs, i)
+		n += clusterWidth(rs, i)
+	}
+	return "…" + string(rs[i:])
+}
+
 func clip(s string, w int) string {
 	if w <= 0 {
 		return ""

@@ -22,8 +22,11 @@ func (f *Frame) Text(x, y int, s string, st Style) int {
 	for i := 0; i < len(rs); {
 		e := clusterEnd(rs, i)
 		ch := string(rs[i:e])
-		if rs[i] < 0x20 || rs[i] == 0x7f {
+		switch {
+		case rs[i] < 0x20 || rs[i] == 0x7f:
 			ch = " "
+		case runeWidth(rs[i]) == 0:
+			ch = " " + ch // a mark with no base: give it one, as clusterWidth counts it
 		}
 		if !f.cluster(x, y, Cell{Ch: ch, St: st}, clusterWidth(rs, i)) {
 			return f.W
@@ -72,7 +75,7 @@ func (f *Frame) put(x, y int, c Cell) {
 	if old.Ch == "" && c.Ch != "" && x > 0 {
 		f.Cells[i-1].Ch = " "
 	}
-	if c.Ch != "" && x+1 < f.W && f.Cells[i+1].Ch == "" && old.Ch != "" {
+	if x+1 < f.W && f.Cells[i+1].Ch == "" && old.Ch != "" {
 		f.Cells[i+1].Ch = " "
 	}
 	f.Cells[i] = c

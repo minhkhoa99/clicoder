@@ -58,7 +58,7 @@ func TestRecordsCtrlBackspace(t *testing.T) {
 func TestToKeyRecord(t *testing.T) {
 	// bKeyDown=1, repeat=1, VK=0x0D, scan=0x1C, uChar='\r', ctrl=SHIFT
 	data := [16]byte{1, 0, 0, 0, 1, 0, 0x0D, 0, 0x1C, 0, '\r', 0, 0x10, 0, 0, 0}
-	if got := toKeyRecord(data); got != (keyRecord{Down: true, VK: 0x0D, Char: '\r', Ctrl: 0x10}) {
+	if got := toKeyRecord(data); got != (keyRecord{Down: true, Repeat: 1, VK: 0x0D, Char: '\r', Ctrl: 0x10}) {
 		t.Fatalf("%+v", got)
 	}
 }
@@ -87,5 +87,32 @@ func TestPasteMoreWaitsAfterEnter(t *testing.T) {
 	}
 	if pasteMore(enter, func() bool { return false }, func() {}) {
 		t.Fatal("a typed Enter counted as paste")
+	}
+}
+
+func TestRecDecoderSurrogateAcrossReads(t *testing.T) {
+	var d recDecoder
+	first := d.decode([]keyRecord{{Down: true, Char: 'x'}, {Down: true, Char: 0xD83D}}, false)
+	second := d.decode([]keyRecord{{Down: true, Char: 0xDE00}, {Down: true, Char: 'y'}}, false)
+	if len(first) != 1 || len(second) != 2 || second[0].Rune != '😀' || second[1].Rune != 'y' {
+		t.Fatalf("%+v %+v", first, second)
+	}
+	if lone := d.decode([]keyRecord{{Down: true, Char: 0xDE00}, {Down: true, Char: 'z'}}, false); len(lone) != 1 ||
+		lone[0].Rune != 'z' {
+		t.Fatalf("lone low surrogate: %+v", lone)
+	}
+}
+
+func TestFromRecordsRepeatCount(t *testing.T) {
+	got := fromRecords([]keyRecord{{Down: true, Char: 'a', Repeat: 3}, {Down: true, VK: 0x08, Repeat: 2}}, false)
+	if len(got) != 5 || got[2].Rune != 'a' || got[4].Key != KeyBackspace {
+		t.Fatalf("%+v", got)
+	}
+}
+
+func TestFromRecordsAltNumpad(t *testing.T) {
+	recs := []keyRecord{{Down: true, VK: 0x12, Ctrl: 0x02}, {Down: true, VK: 0x60, Ctrl: 0x02}, {VK: 0x12, Char: 0xE9}}
+	if got := fromRecords(recs, false); len(got) != 1 || got[0] != (Event{Key: KeyRune, Rune: 'é'}) {
+		t.Fatalf("%+v", got)
 	}
 }

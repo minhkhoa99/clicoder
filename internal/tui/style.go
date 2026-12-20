@@ -62,15 +62,6 @@ func colorCode(lead string, c Color, m ColorMode) string {
 
 // to256 is the nearest xterm-256 color: the gray ramp for grays, else the 6×6×6 cube.
 func to256(r, g, b int) int {
-	if r == g && g == b {
-		switch {
-		case r < 8:
-			return 16
-		case r > 248:
-			return 231
-		}
-		return 232 + (r-8)*24/247
-	}
 	q := func(v int) int {
 		if v < 48 {
 			return 0
@@ -80,5 +71,20 @@ func to256(r, g, b int) int {
 		}
 		return (v - 35) / 40
 	}
+	if r == g && g == b {
+		return gray256(r, q(r))
+	}
 	return 16 + 36*q(r) + 6*q(g) + q(b)
 }
+
+// gray256 is the closer of the gray ramp entry (232 + i, level 8 + 10i) and the cube gray at index c.
+func gray256(v, c int) int {
+	i := min(max((v-3)/10, 0), 23)
+	cube := []int{0, 95, 135, 175, 215, 255}[c]
+	if abs(cube-v) < abs(8+10*i-v) {
+		return 16 + 43*c
+	}
+	return 232 + i
+}
+
+func abs(x int) int { return max(x, -x) }

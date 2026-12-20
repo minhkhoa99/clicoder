@@ -14,34 +14,52 @@ var vkKeys = map[uint16]Key{
 // pastedKeys are the unmodified keys that, with input queued after them, are pasted text.
 var pastedKeys = map[Event]string{{Key: KeyEnter}: "\n", {Key: KeyTab}: "\t"}
 
-// fromRecords decodes Windows key records. more says the console queue still had records after
-// these. An unmodified Enter with input after it is a pasted newline, so a pasted block is not sent.
+// fromRecords decodes one read of Windows key records on its own (see recDecoder.decode).
 func fromRecords(recs []keyRecord, more bool) []Event {
+	var d recDecoder
+	return d.decode(recs, more)
+}
+
+// decode decodes Windows key records. more says the console queue still had records after these.
+// An unmodified Enter or Tab with input after it is pasted text, so a pasted block is not sent.
+func (d *recDecoder) decode(recs []keyRecord, more bool) []Event {
 	var evs []Event
-	var high uint16
 	for i, r := range recs {
-		if !r.Down {
-			continue
-		}
-		if utf16.IsSurrogate(rune(r.Char)) {
-			if high == 0 {
-				high = r.Char
-				continue
-			}
-			evs = append(evs, Event{Key: KeyRune, Rune: utf16.DecodeRune(rune(high), rune(r.Char))})
-			high = 0
-			continue
-		}
-		ev, ok := fromRecord(r)
+		ev, ok := d.record(r)
 		if !ok {
 			continue
 		}
 		if text, ok := pastedKeys[ev]; ok && (more || downAfter(recs, i)) {
 			ev = Event{Key: KeyPaste, Text: text}
 		}
-		evs = append(evs, ev)
+		for range max(r.Repeat, 1) {
+			evs = append(evs, ev)
+		}
 	}
 	return evs
+}
+
+// record decodes one record. Surrogate halves pair up across reads; a character composed with
+// Alt+numpad arrives on the Alt key-up record.
+func (d *recDecoder) record(r keyRecord) (Event, bool) {
+	c := rune(r.Char)
+	if !r.Down && (r.VK != 0x12 || c < 0x20) {
+		return Event{}, false
+	}
+	switch {
+	case c >= 0xD800 && c <= 0xDBFF:
+		d.high = r.Char
+		return Event{}, false
+	case c >= 0xDC00 && c <= 0xDFFF:
+		high := rune(d.high)
+		d.high = 0
+		return Event{Key: KeyRune, Rune: utf16.DecodeRune(high, c)}, high != 0
+	}
+	d.high = 0
+	if !r.Down {
+		return Event{Key: KeyRune, Rune: c}, true
+	}
+	return fromRecord(r)
 }
 
 // fromRecord decodes one key-down record.
@@ -93,10 +111,11 @@ func downAfter(recs []keyRecord, i int) bool {
 // toKeyRecord decodes the 16-byte KEY_EVENT_RECORD of a Windows INPUT_RECORD.
 func toKeyRecord(d [16]byte) keyRecord {
 	return keyRecord{
-		Down: binary.LittleEndian.Uint32(d[0:]) != 0,
-		VK:   binary.LittleEndian.Uint16(d[6:]),
-		Char: binary.LittleEndian.Uint16(d[10:]),
-		Ctrl: binary.LittleEndian.Uint32(d[12:]),
+		Down:   binary.LittleEndian.Uint32(d[0:]) != 0,
+		Repeat: binary.LittleEndian.Uint16(d[4:]),
+		VK:     binary.LittleEndian.Uint16(d[6:]),
+		Char:   binary.LittleEndian.Uint16(d[10:]),
+		Ctrl:   binary.LittleEndian.Uint32(d[12:]),
 	}
 }
 

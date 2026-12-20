@@ -72,8 +72,10 @@ func (e Editor) enter(mod Mod) (Editor, Action) {
 
 // edit handles cursor movement and deletion keys.
 func (e Editor) edit(ev Event) Editor {
-	word := ev.Mod&ModCtrl != 0
+	word := ev.Mod&(ModCtrl|ModAlt) != 0
 	switch ev.Key {
+	case KeyRune:
+		return e.altWord(ev)
 	case KeyLeft:
 		e.Cur = pick(word, e.wordLeft(), prevCluster(e.Buf, e.Cur))
 	case KeyRight:
@@ -86,6 +88,18 @@ func (e Editor) edit(ev Event) Editor {
 		return e.splice(pick(word, e.wordLeft(), prevCluster(e.Buf, e.Cur)), e.Cur, nil)
 	case KeyDelete:
 		e.Buf = slices.Concat(e.Buf[:e.Cur], e.Buf[clusterEnd(e.Buf, e.Cur):])
+	}
+	return e
+}
+
+// altWord handles the readline word moves Alt+b and Alt+f.
+func (e Editor) altWord(ev Event) Editor {
+	switch {
+	case ev.Mod != ModAlt:
+	case ev.Rune == 'b':
+		e.Cur = e.wordLeft()
+	case ev.Rune == 'f':
+		e.Cur = e.wordRight()
 	}
 	return e
 }

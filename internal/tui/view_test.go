@@ -140,3 +140,17 @@ func BenchmarkFirstFrame(b *testing.B) {
 		Paint(nil, View(s, t0), ColorTrue)
 	}
 }
+
+func TestViewLongCwdKeepsVersion(t *testing.T) {
+	s := st()
+	s.W, s.Cwd, s.Version = 30, "~/projects/a/very/long/path/to/app", "v1.2.3"
+	last := strings.Split(View(s, t0).String(), "\n")[s.H-1]
+	if !strings.HasSuffix(last, "v1.2.3") || !strings.Contains(last, "…") || !strings.Contains(last, "to/app") {
+		t.Fatalf("%q", last)
+	}
+	s.Msgs, s.QuitAt, s.Status.Tokens = []string{"x"}, t0.Add(time.Second), 123456
+	last = strings.Split(View(s, t0).String(), "\n")[s.H-1]
+	if !strings.HasSuffix(last, " "+quitHint) || strings.Count(last, "ctrl+c") != 1 || !strings.HasPrefix(last, " 123") {
+		t.Fatalf("%q", last)
+	}
+}

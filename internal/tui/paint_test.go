@@ -57,3 +57,11 @@ func TestSGR256(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 }
+
+func TestTo256Grays(t *testing.T) {
+	for _, c := range [][2]int{{0x80, 244}, {0xee, 255}, {0x0a, 232}, {0x00, 16}, {0xff, 231}, {0x5f, 59}} {
+		if got := to256(c[0], c[0], c[0]); got != c[1] {
+			t.Errorf("%#x: %d want %d", c[0], got, c[1])
+		}
+	}
+}

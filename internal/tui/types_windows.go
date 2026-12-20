@@ -6,6 +6,7 @@ type winConsole struct {
 	inMode, outMode uint32
 	cp              uintptr
 	w, h            int
+	dec             recDecoder
 }
 
 // inputRecord is a Windows INPUT_RECORD: an event type and a 16-byte union.
