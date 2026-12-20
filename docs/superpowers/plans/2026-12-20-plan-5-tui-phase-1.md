@@ -452,7 +452,8 @@ Expected: FAIL (undefined `Editor`, `wrapInput`, `loadHistory`).
 - Ctrl+Left/Right move by word;
 - Home/End go to the start/end of the current line (`\n`-separated);
 - Backspace and Delete remove a cluster;
-- Ctrl+W deletes the word before the cursor plus the spaces before it; Ctrl+U deletes to the line start; Ctrl+K deletes to the line end;
+- Ctrl+W skips the spaces left of the cursor, then deletes back to the previous space or line start; Ctrl+U deletes to the line start; Ctrl+K deletes to the line end;
+- keys not listed here (Tab, Esc, PgUp/PgDn, Alt+x) are ignored in phase 1;
 - KeyPaste inserts its text with CRLF/CR normalized to `\n`.
 
 **Up/Down:**
@@ -667,6 +668,7 @@ git commit -m "feat(tui): welcome screen, chat view, input box and status line"
   }
   ```
 - Produces (errors.go): `ErrNotTerminal = errors.New("not a terminal")`.
+- Produces (per-OS consts in `term_*.go`): `enterExtra`, `leaveExtra` — `""` on Windows and other GOOS, the Unix sequences below on Unix. `run` writes `\x1b[?1049h`+`enterExtra` on entry and `leaveExtra`+`\x1b[0m\x1b[?25h\x1b[?1049l` on exit.
 - Produces (types.go):
   ```go
   type Options struct {
@@ -743,7 +745,7 @@ Expected: FAIL (undefined `run`, `vtEvents`).
 - build the initial State: Agent `Build`, Status zero, size from `Size()`;
 - paint the first frame;
 - then load history into `Input.Hist` (`HistPos = len`), so startup does not wait on the file;
-- one goroutine loops on `c.Read()` and forwards each batch over a channel;
+- one goroutine loops on `c.Read()` and forwards each batch over a channel; it recovers a panic and sends it to the loop, which re-panics on the main goroutine so the deferred restore runs;
 - **the loop:**
   - on each batch, run `Update` for every event;
   - on `Effect.Submit`, call `appendHistory`; on a write error, ignore it;
@@ -777,6 +779,7 @@ Expected: PASS.
   - KEY_EVENT (1) decodes `Data` little-endian into `keyRecord`: Down = uint32 at 0, VK at 6, Char at 10, Ctrl = uint32 at 12.
   - WINDOW_BUFFER_SIZE_EVENT (4) becomes `KeyResize` with `Size()`.
   - `more` = `GetNumberOfConsoleInputEvents > 0`.
+  - After each batch, compare `Size()` with the last size and add a `KeyResize` if it changed (spec §6.4 fallback for terminals that send no size records; no timer).
 - **Size:** `srWindow` from `GetConsoleScreenBufferInfo`: Right-Left+1 by Bottom-Top+1.
 - `Restore` sets back both modes and the code page.
 
@@ -829,11 +832,13 @@ git commit -m "feat(tui): raw-mode consoles for Windows and Unix and the event l
 
 **Interfaces:**
 - Consumes: `tui.Run`, `tui.Options`, `tui.ErrNotTerminal` (Task 5).
+- Test helpers shared across test files: `key`, `typeText` (editor_test.go); `st`, `t0` (app_test.go); `must`, `countLines` (history_test.go); `newFake`, `typeEvents` (run_test.go).
 - Produces:
   - `llm.ProviderName(modelID string) string`: `"Anthropic"` for ids without `/`; `"OpenAI"`, `"DeepSeek"` and `"Gemini"` for the built-in prefixes; any other prefix as written;
-  - `runTUI(ctx context.Context, cfg config.Config) error` in `cmd/clicoder/tui.go`, which:
+  - `tuiOptions(cfg config.Config) (tui.Options, error)` in `cmd/clicoder/tui.go`, which:
     - takes the model from `cmp.Or(cfg.Model, h.Settings.Model)` with `h` from `harness.Load(cfg.Home, cfg.Root)`;
-    - sets `Cwd` = `cfg.Root`, `Version` = `version`, `Home` = `cfg.Home`, `Getenv` = `os.Getenv`.
+    - sets `Provider` = `llm.ProviderName(model)`, `Cwd` = `cfg.Root`, `Version` = `version`, `Home` = `cfg.Home`, `Getenv` = `os.Getenv`;
+  - `runTUI(ctx context.Context, cfg config.Config) error`: `tuiOptions`, then `tui.Run`.
 
 - [ ] **Step 1: Write failing tests**
 
@@ -848,16 +853,16 @@ func TestProviderName(t *testing.T) { // internal/llm
 		if got := ProviderName(id); got != want { t.Errorf("%s: %s", id, got) }
 	}
 }
-func TestRunTUINotTerminal(t *testing.T) { // cmd/clicoder: go test's stdin is not a console
-	err := runTUI(context.Background(), config.Config{Root: t.TempDir()})
-	if !errors.Is(err, tui.ErrNotTerminal) { t.Fatal(err) }
+func TestTUIOptions(t *testing.T) { // cmd/clicoder: model from the embedded harness when no flag
+	o, err := tuiOptions(config.Config{Root: t.TempDir()})
+	if err != nil || o.Model != "claude-opus-5-5" || o.Provider != "Anthropic" || o.Version != "dev" { t.Fatal(o, err) }
 }
 ```
 
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `go test ./internal/config/ ./internal/llm/ ./cmd/clicoder/ -run 'TUI|ProviderName'`
-Expected: FAIL (unknown flag `-tui`, undefined `ProviderName`, `runTUI`).
+Expected: FAIL (unknown flag `-tui`, undefined `ProviderName`, `tuiOptions`).
 
 - [ ] **Step 3: Implement**
 
