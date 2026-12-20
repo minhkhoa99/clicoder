@@ -129,3 +129,16 @@ type readResult struct {
 	err      error
 	panicked any
 }
+
+// Item is one popup row: a command, a file or an agent. Phase > 0 means the command arrives in that phase.
+type Item struct {
+	Name, Desc, Prompt string
+	Kind               ItemKind
+	Phase              int
+}
+
+// scoredItem is an Item with its fuzzy score while filtering.
+type scoredItem struct {
+	it Item
+	n  int
+}

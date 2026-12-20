@@ -49,3 +49,13 @@ const (
 	ActNone Action = iota
 	ActSubmit
 )
+
+// ItemKind is where a popup item comes from.
+type ItemKind uint8
+
+const (
+	ItemBuiltin ItemKind = iota
+	ItemCustom
+	ItemFile
+	ItemAgent
+)
