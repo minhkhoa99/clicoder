@@ -4,6 +4,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
 	"os/signal"
@@ -20,28 +21,75 @@ const (
 	escWait = 50 * time.Millisecond
 )
 
-// openConsole puts the tty in raw mode and starts reading keys and resize signals.
+// openConsole puts the tty in raw mode and starts reading keys and resize signals. Stdin is made
+// non-blocking so a read deadline can stop the reader for Suspend.
 func openConsole() (console, error) {
 	fd := os.Stdin.Fd()
 	var old, out syscall.Termios
 	if ioctl(fd, ioctlGet, unsafe.Pointer(&old)) != nil || ioctl(os.Stdout.Fd(), ioctlGet, unsafe.Pointer(&out)) != nil {
 		return nil, ErrNotTerminal
 	}
-	raw := makeRaw(old)
-	if err := ioctl(fd, ioctlSet, unsafe.Pointer(&raw)); err != nil {
-		return nil, err
-	}
-	ctx, cancel := context.WithCancel(context.Background())
 	c := &unixConsole{
 		fd: fd, old: old, keys: make(chan Event, 64), winch: make(chan os.Signal, 1), done: make(chan struct{}),
-		cancel: cancel,
 	}
+	if err := c.raw(); err != nil {
+		return nil, err
+	}
+	c.in = os.NewFile(fd, "stdin") // pollable because fd is non-blocking now; never closed
 	signal.Notify(c.winch, syscall.SIGWINCH)
-	go func() {
-		vtEvents(ctx, os.Stdin, c.keys, escWait)
-		close(c.done)
-	}()
+	c.startReader()
 	return c, nil
+}
+
+// raw sets raw mode and a non-blocking stdin.
+func (c *unixConsole) raw() error {
+	raw := makeRaw(c.old)
+	if err := ioctl(c.fd, ioctlSet, unsafe.Pointer(&raw)); err != nil {
+		return err
+	}
+	return syscall.SetNonblock(int(c.fd), true)
+}
+
+// cooked gives the tty back its settings and a blocking stdin, as other programs expect.
+func (c *unixConsole) cooked() error {
+	return errors.Join(syscall.SetNonblock(int(c.fd), false), ioctl(c.fd, ioctlSet, unsafe.Pointer(&c.old)))
+}
+
+// startReader decodes stdin into c.keys until stopped; the end of the input closes c.done.
+func (c *unixConsole) startReader() {
+	ctx, cancel := context.WithCancel(context.Background())
+	stopped := make(chan struct{})
+	c.stop, c.stopped = cancel, stopped
+	go func() {
+		vtEvents(ctx, c.in, c.keys, escWait)
+		if ctx.Err() == nil {
+			close(c.done)
+		}
+		close(stopped)
+	}()
+}
+
+// Suspend stops the reader, leaves the full screen and gives the tty its settings back.
+func (c *unixConsole) Suspend() error {
+	if err := c.in.SetReadDeadline(time.Time{}); err != nil {
+		return err // not pollable: the reader cannot be stopped, so do not hand the tty over
+	}
+	c.stop()                             // before the deadline, so the reader's end is not taken for the end of input
+	_ = c.in.SetReadDeadline(time.Now()) // pollable was checked just above
+	<-c.stopped
+	_, werr := c.Write([]byte(leaveExtra + leaveAlt))
+	return errors.Join(werr, c.cooked())
+}
+
+// Resume sets raw mode again, enters the full screen and restarts the reader.
+func (c *unixConsole) Resume() error {
+	err := c.raw()
+	if err == nil {
+		_, err = c.Write([]byte(enterAlt + enterExtra))
+	}
+	err = errors.Join(err, c.in.SetReadDeadline(time.Time{}))
+	c.startReader()
+	return err
 }
 
 // makeRaw is cfmakeraw: no echo, no line buffering, no signals, 8-bit bytes.
@@ -99,6 +147,6 @@ func (c *unixConsole) Write(p []byte) (int, error) { return os.Stdout.Write(p) }
 // Restore stops the readers and puts back the tty settings.
 func (c *unixConsole) Restore() error {
 	signal.Stop(c.winch)
-	c.cancel()
-	return ioctl(c.fd, ioctlSet, unsafe.Pointer(&c.old))
+	c.stop()
+	return c.cooked()
 }

@@ -19,6 +19,7 @@ type fakeConsole struct {
 	out         bytes.Buffer
 	restored    bool
 	panicOnRead bool
+	calls       []string
 }
 
 func newFake() *fakeConsole { return &fakeConsole{evs: make(chan []Event, 64)} }
@@ -26,6 +27,14 @@ func newFake() *fakeConsole { return &fakeConsole{evs: make(chan []Event, 64)} }
 func (c *fakeConsole) send(evs ...Event)           { c.evs <- evs }
 func (c *fakeConsole) Size() (w, h int, err error) { return 80, 24, nil }
 func (c *fakeConsole) Restore() error              { c.restored = true; return nil }
+
+func (c *fakeConsole) Suspend() error { c.calls = append(c.calls, "suspend"); return nil }
+
+func (c *fakeConsole) Resume() error {
+	c.calls = append(c.calls, "resume")
+	_, err := c.Write([]byte("<resumed>"))
+	return err
+}
 
 func (c *fakeConsole) Read() ([]Event, error) {
 	if c.panicOnRead {
@@ -157,5 +166,43 @@ func TestRunNeedFiles(t *testing.T) {
 	_ = run(context.Background(), c, Options{Cwd: proj, Getenv: noEnv}, time.Now)
 	if !strings.Contains(c.output(), "@zebra.go") {
 		t.Fatalf("%q", c.output())
+	}
+}
+
+func TestRunEditorSuspends(t *testing.T) {
+	c := newFake()
+	c.send(typeEvents("draft")...)
+	c.send(Event{Key: KeyRune, Rune: 'p', Mod: ModCtrl})
+	c.send(typeEvents("editor")...)
+	c.send(key(KeyEnter, 0))
+	close(c.evs)
+	o := Options{Getenv: noEnv, edit: func(_ context.Context, text string) (string, error) {
+		c.calls = append(c.calls, "edit "+text)
+		return "edited", nil
+	}}
+	_ = run(context.Background(), c, o, time.Now)
+	if !slices.Equal(c.calls, []string{"suspend", "edit draft", "resume"}) {
+		t.Fatal(c.calls)
+	}
+	_, after, _ := strings.Cut(c.output(), "<resumed>")
+	if !strings.Contains(after, "\x1b[2J") || !strings.Contains(after, "edited") {
+		t.Fatalf("full repaint with the edited input after resume: %q", after)
+	}
+}
+
+func TestRunEditorError(t *testing.T) {
+	c := newFake()
+	c.send(typeEvents("draft")...)
+	c.send(Event{Key: KeyRune, Rune: 'p', Mod: ModCtrl})
+	c.send(typeEvents("editor")...)
+	c.send(key(KeyEnter, 0))
+	close(c.evs)
+	o := Options{Getenv: noEnv, edit: func(context.Context, string) (string, error) {
+		return "", errors.New("no such file")
+	}}
+	_ = run(context.Background(), c, o, time.Now)
+	_, after, _ := strings.Cut(c.output(), "<resumed>")
+	if !strings.Contains(after, "editor: no such file") || !strings.Contains(after, "draft") {
+		t.Fatalf("%q", after)
 	}
 }

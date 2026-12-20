@@ -43,7 +43,11 @@ func run(ctx context.Context, c console, o Options, clock func() time.Time) (err
 	if o.Getenv == nil {
 		o.Getenv = os.Getenv
 	}
-	l := &loop{c: c, mode: colorMode(runtime.GOOS, o.Getenv), clock: clock, cwd: o.Cwd}
+	l := &loop{c: c, mode: colorMode(runtime.GOOS, o.Getenv), clock: clock, cwd: o.Cwd, edit: o.edit}
+	if l.edit == nil {
+		argv := editorCmd(o.Getenv, runtime.GOOS)
+		l.edit = func(ctx context.Context, text string) (string, error) { return editText(ctx, argv, text) }
+	}
 	if o.Home != "" {
 		l.histPath = filepath.Join(o.Home, ".clicoder", "history.jsonl")
 	}
@@ -113,6 +117,9 @@ func (l *loop) apply(ctx context.Context, s State, evs []Event) (State, bool) {
 		s, ef = Update(s, ev, l.clock())
 		if ev.Key == KeyResize {
 			l.prev = nil // the terminal may have cut or reflowed the screen even at the same size
+		}
+		if ef.Editor {
+			s = l.editInput(ctx, s)
 		}
 		if ef.NeedFiles {
 			s = withFiles(s, listFiles(ctx, l.cwd)) // once per run, bounded by git's 2 s timeout

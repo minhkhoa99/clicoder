@@ -28,6 +28,10 @@ var (
 	procBufferInfo  = kernel32.NewProc("GetConsoleScreenBufferInfo")
 	procGetOutputCP = kernel32.NewProc("GetConsoleOutputCP")
 	procSetOutputCP = kernel32.NewProc("SetConsoleOutputCP")
+	procCreateEvent = kernel32.NewProc("CreateEventW")
+	procSetEvent    = kernel32.NewProc("SetEvent")
+	procResetEvent  = kernel32.NewProc("ResetEvent")
+	procWaitMulti   = kernel32.NewProc("WaitForMultipleObjects")
 )
 
 // openConsole switches the console to raw key records and VT output. Input stays in record
@@ -35,24 +39,38 @@ var (
 func openConsole() (console, error) {
 	in, err1 := syscall.GetStdHandle(syscall.STD_INPUT_HANDLE)
 	out, err2 := syscall.GetStdHandle(syscall.STD_OUTPUT_HANDLE)
-	c := &winConsole{in: uintptr(in), out: uintptr(out)}
+	c := &winConsole{in: uintptr(in), out: uintptr(out), resumed: make(chan struct{}, 1)}
 	if err1 != nil || err2 != nil || syscall.GetConsoleMode(in, &c.inMode) != nil ||
 		syscall.GetConsoleMode(out, &c.outMode) != nil {
 		return nil, ErrNotTerminal
 	}
+	// a manual-reset event, set while suspended, that wakes a Read waiting for input
+	ev, _, err := procCreateEvent.Call(0, 1, 0, 0)
+	if ev == 0 {
+		return nil, err
+	}
+	c.cancel = ev
 	c.cp, _, _ = procGetOutputCP.Call()
+	if err := c.raw(); err != nil {
+		return nil, err
+	}
+	c.w, c.h, _ = c.Size()
+	return c, nil
+}
+
+// raw sets the input and output modes and the UTF-8 code page the UI needs.
+func (c *winConsole) raw() error {
 	// off: processed input 0x1, line 0x2, echo 0x4, VT input 0x200; on: window 0x8, extended 0x80
 	if err := setMode(c.in, c.inMode&^(0x1|0x2|0x4|0x200)|0x8|0x80); err != nil {
-		return nil, err
+		return err
 	}
 	// on: processed output 0x1, VT processing 0x4, no auto return 0x8
 	if err := setMode(c.out, c.outMode|0x1|0x4|0x8); err != nil {
 		_ = setMode(c.in, c.inMode)
-		return nil, err
+		return err
 	}
 	_, _, _ = procSetOutputCP.Call(utf8CodePage)
-	c.w, c.h, _ = c.Size()
-	return c, nil
+	return nil
 }
 
 func setMode(h uintptr, mode uint32) error {
@@ -65,10 +83,8 @@ func setMode(h uintptr, mode uint32) error {
 // Read blocks for input records and decodes them; a size change becomes a KeyResize.
 func (c *winConsole) Read() ([]Event, error) {
 	var recs [recordsPerRead]inputRecord
-	var n uint32
-	r, _, err := procReadInput.Call(c.in, uintptr(unsafe.Pointer(&recs[0])), recordsPerRead,
-		uintptr(unsafe.Pointer(&n)))
-	if r == 0 {
+	n, err := c.readRecords(&recs)
+	if err != nil {
 		return nil, err
 	}
 	var keys []keyRecord
@@ -88,6 +104,60 @@ func (c *winConsole) Read() ([]Event, error) {
 		evs = append(evs, Event{Key: KeyResize, W: w, H: h})
 	}
 	return evs, nil
+}
+
+// readRecords waits for input, parked while suspended, then reads what is queued. The wait and the
+// read hold mu, so Suspend knows no read is under way once it holds mu.
+func (c *winConsole) readRecords(recs *[recordsPerRead]inputRecord) (uint32, error) {
+	handles := [2]uintptr{c.in, c.cancel}
+	for {
+		c.mu.Lock()
+		w, _, err := procWaitMulti.Call(2, uintptr(unsafe.Pointer(&handles[0])), 0, syscall.INFINITE)
+		switch w {
+		case 0: // input is queued, so the read below returns at once
+			var n uint32
+			r, _, err := procReadInput.Call(c.in, uintptr(unsafe.Pointer(&recs[0])), recordsPerRead,
+				uintptr(unsafe.Pointer(&n)))
+			c.mu.Unlock()
+			if r == 0 {
+				return 0, err
+			}
+			return n, nil
+		case 1: // suspended: wait for Resume, then look again
+			c.mu.Unlock()
+			<-c.resumed
+		default:
+			c.mu.Unlock()
+			return 0, err
+		}
+	}
+}
+
+// Suspend parks the reader, leaves the full screen and gives the console its own modes back.
+func (c *winConsole) Suspend() error {
+	if r, _, err := procSetEvent.Call(c.cancel); r == 0 {
+		return err
+	}
+	c.mu.Lock() // waits out a read under way; later reads see the event and park
+	_, werr := c.Write([]byte(leaveExtra + leaveAlt))
+	c.mu.Unlock()
+	return errors.Join(werr, c.Restore())
+}
+
+// Resume sets the UI modes again, enters the full screen and lets the reader go on.
+func (c *winConsole) Resume() error {
+	err := c.raw()
+	if err == nil {
+		_, err = c.Write([]byte(enterAlt + enterExtra))
+	}
+	if r, _, rerr := procResetEvent.Call(c.cancel); r == 0 {
+		err = errors.Join(err, rerr)
+	}
+	select {
+	case c.resumed <- struct{}{}: // a token left unused only costs a parked reader one more look
+	default:
+	}
+	return err
 }
 
 // keyPending reports whether a key-down record is already queued (a paste in progress).

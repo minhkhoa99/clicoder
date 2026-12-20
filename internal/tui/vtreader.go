@@ -51,7 +51,7 @@ func escPending(rest []byte) bool {
 func readChunks(ctx context.Context, in io.Reader, out chan<- []byte) {
 	defer close(out)
 	buf := make([]byte, 4096)
-	for {
+	for ctx.Err() == nil {
 		n, err := in.Read(buf)
 		if n > 0 {
 			select {

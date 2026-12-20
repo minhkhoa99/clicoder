@@ -9,13 +9,16 @@ import (
 )
 
 // unixConsole is a tty in raw mode: the termios to restore and the channels its readers fill.
+// stop ends the current reader, which closes stopped; done is closed at the end of the input.
 type unixConsole struct {
-	fd     uintptr
-	old    syscall.Termios
-	keys   chan Event
-	winch  chan os.Signal
-	done   chan struct{}
-	cancel context.CancelFunc
+	fd      uintptr
+	old     syscall.Termios
+	in      *os.File
+	keys    chan Event
+	winch   chan os.Signal
+	done    chan struct{}
+	stop    context.CancelFunc
+	stopped chan struct{}
 }
 
 // winsize is the struct TIOCGWINSZ fills.
