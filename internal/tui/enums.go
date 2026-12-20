@@ -83,6 +83,8 @@ const (
 	AgentAsk
 	AgentWarn
 	AgentEnd
+	AgentModels // the /connect model list came (Providers.Fetch)
+	AgentSaved  // /connect saved the provider (Providers.Save)
 )
 
 // EntryKind is the kind of a transcript Entry.

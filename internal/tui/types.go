@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"clicoder/internal/model"
 	"context"
-	"encoding/json"
 	"os"
 	"time"
 )
@@ -112,6 +111,7 @@ type State struct {
 	Help                                 bool
 	Models                               []model.ModelChoice // what /models offers
 	Recent                               []string            // models picked before, newest first
+	Connect                              *Connect            // the /connect dialog, while it is open
 }
 
 // Effect is what an Update asks the run loop to do.
@@ -125,26 +125,11 @@ type Effect struct {
 	Cancel    bool   // stop the running turn
 	Reply     bool   // answer the pending ask with Allow
 	Allow     bool
-	Compact   bool   // summarize the conversation now
-	Reset     bool   // the next turn starts a new session
-	Use       string // switch to this model (a new session when the current one has a conversation)
-}
-
-// AgentEvent is one thing a turn reports to the UI.
-type AgentEvent struct {
-	Kind  AgentKind
-	Text  string          // AgentText: a streamed chunk; AgentWarn: the warning
-	Tool  string          // AgentTool, AgentAsk: the tool's name
-	Input json.RawMessage // AgentTool, AgentAsk: its input
-	End   TurnEnd         // AgentEnd
-	Reply chan<- bool     // AgentAsk: where the answer goes; buffered, so answering never blocks
-}
-
-// TurnEnd is how a turn or a compaction ended.
-type TurnEnd struct {
-	Status Status // the session's totals after it
-	Note   string // a line to show: "[cancelled]", "error: …", "conversation compacted", a warning
-	Err    bool   // Note is an error
+	Compact   bool     // summarize the conversation now
+	Reset     bool     // the next turn starts a new session
+	Use       string   // switch to this model (a new session when the current one has a conversation)
+	Fetch     *Connect // list the models of the provider being connected
+	Save      *Connect // save the provider being connected
 }
 
 // Entry is one item of the transcript.
@@ -154,9 +139,6 @@ type Entry struct {
 	Tool, Arg string         // EntryTool: display name and main argument
 	Mode      model.PermMode // EntryUser: the mode it was sent in
 }
-
-// Ask is a tool call waiting for the user's yes or no.
-type Ask struct{ Tool, Arg string }
 
 // recDecoder decodes Windows key records across reads: a surrogate pair can span two reads.
 type recDecoder struct {
@@ -243,4 +225,5 @@ type Popup struct {
 	Items    []Item
 	Sel, Top int
 	Query    string
+	All      []Item // a dialog's unfiltered items, when it lists its own (/models, /connect's model step)
 }

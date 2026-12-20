@@ -17,7 +17,7 @@ func modelsPopup(s State) State {
 	}
 	items := modelItems(s)
 	sel := max(slices.IndexFunc(items, func(it Item) bool { return it.Name == s.Model }), 0)
-	s.Pop = Popup{Kind: PopModels, Items: items, Sel: sel}
+	s.Pop = Popup{Kind: PopModels, Items: items, Sel: sel, All: items}
 	return s
 }
 

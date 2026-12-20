@@ -22,6 +22,8 @@ func welcome(f *Frame, s State, now time.Time) {
 		f.Right(end, l.NoticeY, quitHint, on(colGray))
 	case noticeShown(s, now):
 		f.Text(l.Left+2, l.NoticeY, ellipsis(s.Notice, l.W-2), on(colGray))
+	case s.Connect != nil:
+		f.Text(l.Left+2, l.NoticeY, ellipsis(connectPrompt(*s.Connect), l.W-2), on(colOrange))
 	default:
 		keyHints(f, end, l.NoticeY, l.W-2)
 	}

@@ -24,6 +24,8 @@ func chat(f *Frame, s State, now time.Time) {
 		f.Text(1, boxY-1, ellipsis("Allow "+strings.TrimSpace(s.Ask.Tool+" "+s.Ask.Arg)+"? y/n", bw), on(colOrange))
 	case noticeShown(s, now):
 		f.Text(1, boxY-1, ellipsis(s.Notice, bw), on(colGray))
+	case s.Connect != nil:
+		f.Text(1, boxY-1, ellipsis(connectPrompt(*s.Connect), bw), on(colOrange))
 	case s.NewBelow && !s.Follow:
 		f.Right(s.W-1, boxY-1, "↓ new", on(colGray))
 	}

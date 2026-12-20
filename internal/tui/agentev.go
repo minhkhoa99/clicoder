@@ -44,6 +44,10 @@ func OnAgent(s State, ev AgentEvent, now time.Time) State {
 		s.Notice, s.NoticeAt = ev.Text, time.Time{}
 	case AgentEnd:
 		s = endTurn(s, ev.End)
+	case AgentModels:
+		s = connectList(s, ev)
+	case AgentSaved:
+		s = connectSaved(s, ev)
 	}
 	return noted(s, now)
 }

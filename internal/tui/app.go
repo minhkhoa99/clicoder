@@ -28,14 +28,8 @@ func update(s State, ev Event, now time.Time) (State, Effect) {
 		return ctrlCKey(s, now)
 	}
 	s.QuitAt, s.Notice, s.NoticeAt = time.Time{}, "", time.Time{}
-	if s.Help {
-		s.Help = ev.Key != KeyEsc && ev.Key != KeyEnter
-		return s, Effect{}
-	}
-	if s.Pop.Kind != PopNone {
-		if s, ef, ok := popupKey(s, ev); ok {
-			return s, ef
-		}
+	if s, ef, ok := dialogKey(s, ev); ok {
+		return s, ef
 	}
 	switch {
 	case ev.Key == KeyRune && ev.Rune == 'p' && ev.Mod == ModCtrl:
@@ -62,6 +56,23 @@ func update(s State, ev Event, now time.Time) (State, Effect) {
 		return s, Effect{}
 	}
 	return syncPopup(s, before)
+}
+
+// dialogKey gives the key to what is open over the input: help, the /connect dialog, a popup.
+func dialogKey(s State, ev Event) (State, Effect, bool) {
+	switch {
+	case s.Help:
+		s.Help = ev.Key != KeyEsc && ev.Key != KeyEnter
+		return s, Effect{}, true
+	case s.Connect != nil:
+		if s, ef, ok := connectKey(s, ev); ok {
+			return s, ef, true
+		}
+	}
+	if s.Pop.Kind != PopNone {
+		return popupKey(s, ev)
+	}
+	return s, Effect{}, false
 }
 
 // submit runs "/command args", or sends the input: to the Backend, or only echoed without one.
@@ -110,6 +121,9 @@ func setInput(e Editor, text string) Editor {
 // ctrlCKey closes a dialog over the input, or else acts on the input as ctrlC does.
 func ctrlCKey(s State, now time.Time) (State, Effect) {
 	s.Notice, s.NoticeAt = "", time.Time{}
+	if s.Connect != nil {
+		return cancelConnect(s), Effect{}
+	}
 	if s.Help || s.Pop.dialog() || s.Pop.Kind == PopAgents {
 		s.Help, s.Pop = false, Popup{} // the input under the dialog stays
 		return s, Effect{}
