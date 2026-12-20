@@ -45,6 +45,17 @@ TUI phase 3a (plan 7: the AI in the UI) is built on branch `plan-7-tui-3a`, not 
   custom commands. Not measured: RAM after a long transcript (no key here); the transcript is re-rendered each
   paint, at most every 16 ms while streaming.
 
+## TUI phase 3a: review minors deferred (2026-12-20)
+
+- [ ] `runTUI` closes the session writer after `finish()` waits only 2 s; a turn stuck past that can race the close.
+- [ ] `tuiBackend.close` keeps `closeErr`, so each `/new` after a failed close doubles the saved error.
+- [ ] `ModeNote` state advances before the user message is logged; a turn cancelled during auto-compaction loses it.
+- [ ] The ask row locks scrolling (PgUp/PgDn ignored while an ask waits).
+- [ ] `NewBelow` survives a submit; PgUp on a transcript shorter than the screen unpins following.
+- [ ] Markdown: `link()` pairs any `[` with a later `](`; `**` inside `*italic*` closes it; no `__bold__`; table
+  cells are not inline-styled; tables need leading pipes; `indexRunes` is O(rest) per mark.
+- [ ] Highlighting: an apostrophe opens a string in HTML and YAML.
+
 ## TUI phase 2: review minors deferred (2026-12-20)
 
 Found by the final review of `plan-6-tui-2` (critical/important ones fixed in `8bd37a9`). All fixed on `plan-6-tui-2`
