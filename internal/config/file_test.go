@@ -110,3 +110,36 @@ func TestLoadModelOrder(t *testing.T) {
 		t.Fatal("a bad config.json must stop the start")
 	}
 }
+
+func TestSaveKeepsUnknownProviderFields(t *testing.T) {
+	home := t.TempDir()
+	writeConfig(t, home, `{"providers":{"a":{"baseURL":"u","headers":{"X":"1"}},"b":{"baseURL":"v","name":"B"}}}`)
+	err := Save(home, func(f *File) {
+		p := f.Providers["b"]
+		p.Models = []string{"m"}
+		f.Providers["b"] = p
+		f.Model = "b/m"
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(FilePath(home))
+	var x bytes.Buffer
+	_ = json.Compact(&x, b)
+	for _, want := range []string{`"headers":{"X":"1"}`, `"name":"B"`, `"models":["m"]`} {
+		if !strings.Contains(x.String(), want) {
+			t.Errorf("no %s in %s", want, x.String())
+		}
+	}
+}
+
+func TestSaveNullFile(t *testing.T) {
+	home := t.TempDir()
+	writeConfig(t, home, "null")
+	if err := Save(home, func(f *File) { f.Model = "m" }); err != nil {
+		t.Fatal(err)
+	}
+	if f, _ := ReadFile(home); f.Model != "m" {
+		t.Fatal(f)
+	}
+}

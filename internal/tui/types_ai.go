@@ -14,6 +14,7 @@ type AgentEvent struct {
 	End    TurnEnd             // AgentEnd
 	Reply  chan<- bool         // AgentAsk: where the answer goes; buffered, so answering never blocks
 	List   []string            // AgentModels: the provider's models (Text holds the error instead)
+	URL    string              // AgentModels: the base URL listed, to drop a late answer to an earlier /connect
 	Models []model.ModelChoice // AgentSaved: what /models offers now (Text holds the error instead)
 }
 

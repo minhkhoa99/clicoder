@@ -7,6 +7,8 @@ import (
 	"testing"
 )
 
+const orURL = "https://openrouter.ai/api/v1"
+
 // toModelStep runs /connect up to the model step and returns the Fetch effect.
 func toModelStep(t *testing.T) (State, Effect) {
 	t.Helper()
@@ -31,7 +33,7 @@ func TestConnectFlow(t *testing.T) {
 	if !strings.Contains(View(s, t0).String(), "Connect a provider (4/4): model — loading list…") {
 		t.Fatal(View(s, t0).String())
 	}
-	s = OnAgent(s, AgentEvent{Kind: AgentModels, List: []string{"a/b", "c"}}, t0)
+	s = OnAgent(s, AgentEvent{Kind: AgentModels, URL: orURL, List: []string{"a/b", "c"}}, t0)
 	if s.Pop.Kind != PopModels || len(s.Pop.Items) != 2 {
 		t.Fatalf("%+v", s.Pop)
 	}
@@ -49,7 +51,7 @@ func TestConnectTypedModel(t *testing.T) {
 	if ef.Save == nil || ef.Save.Model != "my-model" {
 		t.Fatalf("%+v", ef)
 	}
-	if s = OnAgent(s, AgentEvent{Kind: AgentModels, List: []string{"x"}}, t0); s.Pop.Kind != PopNone {
+	if s = OnAgent(s, AgentEvent{Kind: AgentModels, URL: orURL, List: []string{"x"}}, t0); s.Pop.Kind != PopNone {
 		t.Fatal("a list after the model was given is ignored")
 	}
 }
@@ -120,7 +122,7 @@ func TestConnectEscCancels(t *testing.T) {
 
 func TestConnectFetchError(t *testing.T) {
 	s, _ := toModelStep(t)
-	s = OnAgent(s, AgentEvent{Kind: AgentModels, Text: "boom"}, t0)
+	s = OnAgent(s, AgentEvent{Kind: AgentModels, URL: orURL, Text: "boom"}, t0)
 	if !strings.Contains(s.Notice, "boom") || s.Connect.Fetching {
 		t.Fatal(s.Notice)
 	}
@@ -170,8 +172,30 @@ func TestConnectNoChatPlaceholder(t *testing.T) {
 
 func TestConnectFetchErrorSaysWhatToDoFirst(t *testing.T) {
 	s, _ := toModelStep(t)
-	s = OnAgent(s, AgentEvent{Kind: AgentModels, Text: strings.Repeat("x", 200)}, t0)
+	s = OnAgent(s, AgentEvent{Kind: AgentModels, URL: orURL, Text: strings.Repeat("x", 200)}, t0)
 	if !strings.HasPrefix(s.Notice, "type the model id") {
 		t.Fatal(s.Notice)
+	}
+}
+
+// A refused answer stays in the input; Ctrl+Enter or Alt+Enter must not send it as a message.
+func TestConnectModifiedEnterNeverSends(t *testing.T) {
+	for _, m := range []Mod{ModCtrl, ModAlt, ModShift} {
+		s, _ := enter(stAI(), "/connect")
+		s, _ = enter(s, "x")
+		s, _ = enter(s, "http://h")
+		s.Input = setInput(s.Input, "sk-Secret-Key")
+		s, ef := press(s, KeyEnter, m)
+		if ef.Submit != "" || ef.Turn != "" || ef.Typed != "" || len(s.Input.Hist) != 0 || s.Connect == nil {
+			t.Fatalf("mod %v: %+v hist %v", m, ef, s.Input.Hist)
+		}
+	}
+}
+
+func TestConnectStaleListIgnored(t *testing.T) {
+	s, _ := toModelStep(t) // fetch for https://openrouter.ai/api/v1
+	s = OnAgent(s, AgentEvent{Kind: AgentModels, URL: "http://old", List: []string{"wrong"}}, t0)
+	if s.Pop.Kind != PopNone || !s.Connect.Fetching {
+		t.Fatal("a list from an earlier /connect was shown")
 	}
 }

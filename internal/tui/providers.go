@@ -42,7 +42,7 @@ func (l *loop) fetch(ctx context.Context, c Connect) {
 		fctx, cancel := context.WithTimeout(ctx, fetchWait)
 		defer cancel()
 		list, err := l.providers.Fetch(fctx, c.URL, c.KeyEnv)
-		ev := AgentEvent{Kind: AgentModels, List: list}
+		ev := AgentEvent{Kind: AgentModels, List: list, URL: c.URL}
 		if err != nil {
 			ev.Text = err.Error()
 		}

@@ -31,7 +31,11 @@ func Save(home string, change func(*File)) error {
 		f.Providers = map[string]Provider{}
 	}
 	change(&f)
-	for k, v := range map[string]any{"model": f.Model, "providers": f.Providers, "recent": f.Recent} {
+	provs, err := mergeProviders(raw["providers"], f.Providers)
+	if err != nil {
+		return err
+	}
+	for k, v := range map[string]any{"model": f.Model, "providers": provs, "recent": f.Recent} {
 		if err := setKey(raw, k, v); err != nil {
 			return err
 		}
@@ -64,7 +68,35 @@ func readRaw(home string) (map[string]json.RawMessage, File, error) {
 	if err != nil {
 		return nil, File{}, fmt.Errorf("config: %s: %w", path, err)
 	}
+	if raw == nil { // the file is "null"
+		raw = map[string]json.RawMessage{}
+	}
 	return raw, f, nil
+}
+
+// mergeProviders writes ps over the "providers" object old, keeping each entry's fields that Provider does not
+// know. A provider missing from ps is dropped.
+func mergeProviders(old json.RawMessage, ps map[string]Provider) (map[string]map[string]json.RawMessage, error) {
+	var prev map[string]map[string]json.RawMessage
+	if len(old) > 0 {
+		if err := json.Unmarshal(old, &prev); err != nil {
+			return nil, fmt.Errorf("config: providers: %w", err)
+		}
+	}
+	out := make(map[string]map[string]json.RawMessage, len(ps))
+	for name, p := range ps {
+		entry := prev[name]
+		if entry == nil {
+			entry = map[string]json.RawMessage{}
+		}
+		for k, v := range map[string]any{"baseURL": p.BaseURL, "keyEnv": p.KeyEnv, "models": p.Models} {
+			if err := setKey(entry, k, v); err != nil {
+				return nil, err
+			}
+		}
+		out[name] = entry
+	}
+	return out, nil
 }
 
 // setKey sets raw[k] to v, or deletes it when v is empty.

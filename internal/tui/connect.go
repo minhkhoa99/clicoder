@@ -31,7 +31,9 @@ func connectKey(s State, ev Event) (State, Effect, bool) {
 	switch {
 	case ev.Key == KeyEsc:
 		return cancelConnect(s), Effect{}, true
-	case ev.Key == KeyEnter && ev.Mod == 0:
+	case ev.Key == KeyEnter && ev.Mod == ModShift:
+		return s, Effect{}, true // an answer is one line
+	case ev.Key == KeyEnter: // Ctrl+Enter too: it must never send an answer, maybe a pasted key, as a message
 		s, ef := connectEnter(s)
 		return s, ef, true
 	}
@@ -104,8 +106,8 @@ func connectModel(s State, c Connect, typed string) (State, Effect) {
 
 // connectList shows the provider's models to choose from, or why they could not be listed.
 func connectList(s State, ev AgentEvent) State {
-	if s.Connect == nil || !s.Connect.Fetching {
-		return s // cancelled, or the model was typed first
+	if s.Connect == nil || !s.Connect.Fetching || ev.URL != s.Connect.URL {
+		return s // cancelled, the model was typed first, or the answer to an earlier /connect
 	}
 	c := *s.Connect
 	c.Fetching = false
