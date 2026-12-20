@@ -53,8 +53,10 @@ func walkFiles(root string, limit int) []string {
 	var files []string
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		switch {
-		case err != nil:
+		case err != nil && p == root:
 			return err
+		case err != nil: // an unreadable folder or file is left out, not the whole list
+			return nil
 		case d.IsDir() && p != root && slices.Contains([]string{".git", "node_modules", ".venv", ".clicoder"}, d.Name()):
 			return filepath.SkipDir
 		case d.IsDir():

@@ -11,7 +11,7 @@ import (
 // parseCommand reads a command file: an optional "---" frontmatter whose "description:" is the
 // description, then the prompt. Frontmatter that is never closed is part of the prompt.
 func parseCommand(name, md string) Item {
-	md = strings.TrimSpace(newlines(md))
+	md = strings.TrimSpace(newlines(strings.TrimPrefix(md, "\uFEFF"))) // PowerShell 5.1 writes a BOM
 	it := Item{Name: name, Kind: ItemCustom, Prompt: md}
 	rest, ok := strings.CutPrefix(md, "---\n")
 	if !ok {

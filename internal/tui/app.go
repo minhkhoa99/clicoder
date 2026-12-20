@@ -47,6 +47,10 @@ func Update(s State, ev Event, now time.Time) (State, Effect) {
 		s.Pop = Popup{}
 		return submit(s)
 	}
+	if (ev.Key == KeyUp || ev.Key == KeyDown) && in.Text() != before {
+		s.Pop, s.PopOff = Popup{}, true // a recalled "/entry" must not take ↑↓ from history browsing
+		return s, Effect{}
+	}
 	return syncPopup(s, before)
 }
 

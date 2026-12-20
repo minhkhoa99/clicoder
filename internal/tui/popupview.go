@@ -1,5 +1,7 @@
 package tui
 
+import "slices"
+
 // drawPopups draws the open popup for the input box at r; space is how many rows fit above the box.
 func drawPopups(f *Frame, s State, r rect, space int) {
 	switch s.Pop.Kind {
@@ -25,6 +27,9 @@ func drawPopup(f *Frame, p Popup, r rect, maxRows int) {
 		nameW = max(nameW, strWidth(itemLabel(it))+2)
 	}
 	nameW = min(nameW, r.W/2)
+	if !slices.ContainsFunc(vis, func(it Item) bool { return it.Desc != "" }) {
+		nameW = r.W - 2 // no descriptions (files): the name gets the row
+	}
 	y0 := r.Y - n
 	for i, it := range vis {
 		st, desc := box(colWhite), box(colGray)
@@ -34,13 +39,21 @@ func drawPopup(f *Frame, p Popup, r rect, maxRows int) {
 		}
 		y := y0 + i
 		f.Fill(r.X, y, r.W, st)
-		f.Text(r.X+1, y, ellipsis(itemLabel(it), nameW-1), st)
+		f.Text(r.X+1, y, fitLabel(it, nameW-1), st)
 		f.Text(r.X+1+nameW, y, ellipsis(it.Desc, r.W-nameW-3), desc)
 	}
 	if len(p.Items) > n {
 		thumb := top * (n - 1) / (len(p.Items) - n)
 		f.Text(r.X+r.W-1, y0+thumb, "┃", box(colGray))
 	}
+}
+
+// fitLabel cuts the label to w columns: a path keeps its end, which tells files apart.
+func fitLabel(it Item, w int) string {
+	if it.Kind == ItemFile {
+		return clipLeft(itemLabel(it), w)
+	}
+	return ellipsis(itemLabel(it), w)
 }
 
 // itemLabel is the name as typed: "/name" for commands, "@path" for files.

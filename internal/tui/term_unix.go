@@ -21,8 +21,9 @@ const (
 	escWait = 50 * time.Millisecond
 )
 
-// openConsole puts the tty in raw mode and starts reading keys and resize signals. Stdin is made
-// non-blocking so a read deadline can stop the reader for Suspend.
+// openConsole puts the tty in raw mode and starts reading keys and resize signals. Keys are read
+// from a new open of /dev/tty: Go makes it non-blocking, so a read deadline can stop the reader for
+// Suspend, while stdin and stdout, which share their open file description, stay blocking.
 func openConsole() (console, error) {
 	fd := os.Stdin.Fd()
 	var old, out syscall.Termios
@@ -32,28 +33,28 @@ func openConsole() (console, error) {
 	c := &unixConsole{
 		fd: fd, old: old, keys: make(chan Event, 64), winch: make(chan os.Signal, 1), done: make(chan struct{}),
 	}
+	in, err := os.Open("/dev/tty")
+	if err != nil {
+		return nil, ErrNotTerminal
+	}
+	c.in = in
 	if err := c.raw(); err != nil {
+		_ = in.Close()
 		return nil, err
 	}
-	c.in = os.NewFile(fd, "stdin") // pollable because fd is non-blocking now; never closed
 	signal.Notify(c.winch, syscall.SIGWINCH)
 	c.startReader()
 	return c, nil
 }
 
-// raw sets raw mode and a non-blocking stdin.
+// raw sets raw mode.
 func (c *unixConsole) raw() error {
 	raw := makeRaw(c.old)
-	if err := ioctl(c.fd, ioctlSet, unsafe.Pointer(&raw)); err != nil {
-		return err
-	}
-	return syscall.SetNonblock(int(c.fd), true)
+	return ioctl(c.fd, ioctlSet, unsafe.Pointer(&raw))
 }
 
-// cooked gives the tty back its settings and a blocking stdin, as other programs expect.
-func (c *unixConsole) cooked() error {
-	return errors.Join(syscall.SetNonblock(int(c.fd), false), ioctl(c.fd, ioctlSet, unsafe.Pointer(&c.old)))
-}
+// cooked gives the tty back its settings.
+func (c *unixConsole) cooked() error { return ioctl(c.fd, ioctlSet, unsafe.Pointer(&c.old)) }
 
 // startReader decodes stdin into c.keys until stopped; the end of the input closes c.done.
 func (c *unixConsole) startReader() {
@@ -148,5 +149,5 @@ func (c *unixConsole) Write(p []byte) (int, error) { return os.Stdout.Write(p) }
 func (c *unixConsole) Restore() error {
 	signal.Stop(c.winch)
 	c.stop()
-	return c.cooked()
+	return errors.Join(c.cooked(), c.in.Close())
 }

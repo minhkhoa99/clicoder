@@ -109,12 +109,12 @@ func (c *winConsole) Read() ([]Event, error) {
 // readRecords waits for input, parked while suspended, then reads what is queued. The wait and the
 // read hold mu, so Suspend knows no read is under way once it holds mu.
 func (c *winConsole) readRecords(recs *[recordsPerRead]inputRecord) (uint32, error) {
-	handles := [2]uintptr{c.in, c.cancel}
+	handles := [2]uintptr{c.cancel, c.in} // the lowest signaled index wins: suspend before queued keys
 	for {
 		c.mu.Lock()
 		w, _, err := procWaitMulti.Call(2, uintptr(unsafe.Pointer(&handles[0])), 0, syscall.INFINITE)
 		switch w {
-		case 0: // input is queued, so the read below returns at once
+		case 1: // input is queued, so the read below returns at once
 			var n uint32
 			r, _, err := procReadInput.Call(c.in, uintptr(unsafe.Pointer(&recs[0])), recordsPerRead,
 				uintptr(unsafe.Pointer(&n)))
@@ -123,7 +123,7 @@ func (c *winConsole) readRecords(recs *[recordsPerRead]inputRecord) (uint32, err
 				return 0, err
 			}
 			return n, nil
-		case 1: // suspended: wait for Resume, then look again
+		case 0: // suspended: wait for Resume, then look again
 			c.mu.Unlock()
 			<-c.resumed
 		default:

@@ -77,6 +77,9 @@ func choose(s State) (State, Effect) {
 		s.Input = setInput(s.Input, "")
 	}
 	if it.Kind == ItemCustom && strings.Contains(it.Prompt, "$ARGUMENTS") {
+		if len(s.Input.Buf) > 0 {
+			s.Input = s.Input.Sent() // a palette draft stays reachable with ↑
+		}
 		s.Input = setInput(s.Input, "/"+it.Name+" ") // wait for the arguments instead of running empty
 		return s, Effect{}
 	}

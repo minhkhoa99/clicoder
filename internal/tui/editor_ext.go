@@ -67,7 +67,9 @@ func (l *loop) editInput(ctx context.Context, s State) State {
 		s.Notice = "editor: " + err.Error()
 		return s
 	}
-	text, err := l.edit(ctx, s.Input.Text())
+	// An interrupt typed in the editor reaches us too (same console or process group): it must not
+	// kill the editor, which handles it itself.
+	text, err := l.edit(context.WithoutCancel(ctx), s.Input.Text())
 	rerr := l.c.Resume()
 	l.prev = nil
 	switch {
