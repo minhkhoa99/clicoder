@@ -19,7 +19,8 @@ func main() {
 		mainEvolve()
 		return
 	}
-	cfg, err := config.Load(os.Args[1:], os.Getenv)
+	sc, args := subcommand(os.Args[1:])
+	cfg, err := config.Load(args, os.Getenv)
 	if errors.Is(err, flag.ErrHelp) {
 		return
 	}
@@ -28,6 +29,16 @@ func main() {
 		os.Exit(2)
 	}
 	term := &ui.Prompter{In: bufio.NewReader(os.Stdin), Out: os.Stdout}
+	if sc.Name != "" {
+		cfg.Resume, err = pickSession(context.Background(), sc, sessionDir(cfg), term)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "clicoder %s: %v\n", sc.Name, err)
+			os.Exit(1)
+		}
+		if cfg.Resume == "" {
+			return // nothing picked
+		}
+	}
 	if err := run(context.Background(), cfg, term, llm.NewRouter(os.Getenv)); err != nil {
 		fmt.Fprintln(os.Stderr, "clicoder:", err)
 		os.Exit(1)
