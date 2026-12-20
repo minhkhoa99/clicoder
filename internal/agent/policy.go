@@ -139,3 +139,17 @@ func matchAny(patterns []string, cmd string) bool {
 	}
 	return false
 }
+
+// ModeNote is the line put before the user's text when the model must learn of a mode change:
+// entering plan mode, or leaving it. The first turn says so only for plan mode. The other modes
+// look alike to the model: they differ only in what asks the user.
+func ModeNote(prev, cur model.PermMode, first bool) string {
+	plan, wasPlan := cur == model.PermPlan, prev == model.PermPlan
+	switch {
+	case plan && (first || !wasPlan):
+		return "[Plan mode: read-only. Explore and reply with a plan; do not edit files.]\n"
+	case !plan && wasPlan && !first:
+		return "[Build mode: you may edit files and run commands.]\n"
+	}
+	return ""
+}

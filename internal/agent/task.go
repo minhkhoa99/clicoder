@@ -45,7 +45,7 @@ func (t *Task) Run(ctx context.Context, input json.RawMessage) (string, error) {
 	if err := errors.Join(t.Parent.Log.Append(ev), t.Parent.Log.Flush()); err != nil {
 		return "", err
 	}
-	res, err := child.Turn(ctx, in.Prompt)
+	res, err := child.Turn(ctx, ModeNote(child.Cfg.Mode, child.Cfg.Mode, true)+in.Prompt)
 	t.Parent.addSub(child.Cfg.Model, res)
 	if err != nil {
 		return "", fmt.Errorf("subagent %s: %w", child.SessionID, err)

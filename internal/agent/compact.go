@@ -24,6 +24,22 @@ func (a *Agent) maybeCompact(ctx context.Context, res *TurnResult) error {
 	if a.Cfg.Window <= 0 || len(a.History) == 0 || !budget.ShouldCompact(a.Used, a.Cfg.Window) || a.Used < a.retryAt {
 		return nil
 	}
+	return a.compact(ctx, res)
+}
+
+// Compact summarizes the conversation now (/compact), whatever its size. A failed summary is a
+// warning in the result, as in maybeCompact.
+func (a *Agent) Compact(ctx context.Context) (TurnResult, error) {
+	var res TurnResult
+	if len(a.History) == 0 {
+		return res, ErrNothingToCompact
+	}
+	err := a.compact(ctx, &res)
+	return res, err
+}
+
+// compact asks for a summary and starts a fresh conversation from it.
+func (a *Agent) compact(ctx context.Context, res *TurnResult) error {
 	req := a.request()
 	req.Messages = append(slices.Clone(a.History), userText(compactPrompt))
 	meta := prefixMeta(req, a.Series+1)
