@@ -31,6 +31,25 @@ func serverFallback(model string) bool {
 	return m[1] == "fable" || m[1] == "mythos" || m[1] == "opus" && major >= 5
 }
 
+// midSystem reports whether model takes role:"system" messages inside messages:
+// Opus 4.8+, Sonnet 5.5+, Haiku 5.5+, every Fable and Mythos. Unknown ids get the fallback.
+func midSystem(model string) bool {
+	m := modelID.FindStringSubmatch(model)
+	if m == nil {
+		return false
+	}
+	major, _ := strconv.Atoi(m[2])
+	minor, _ := strconv.Atoi(m[3])
+	v := major*100 + min(minor, 99)
+	switch m[1] {
+	case "fable", "mythos":
+		return true
+	case "opus":
+		return v >= 408
+	}
+	return v >= 505
+}
+
 // legacyID matches the old "claude-3-..." naming.
 func legacyID(model string) bool {
 	return regexp.MustCompile(`^claude-\d`).MatchString(model)

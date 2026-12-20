@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
 )
@@ -16,7 +17,7 @@ func buildParams(req model.Request) (anthropic.BetaMessageNewParams, error) {
 	if err != nil {
 		return anthropic.BetaMessageNewParams{}, err
 	}
-	msgs, err := messageParams(req.Messages)
+	msgs, err := messageParams(req.Messages, req.Model)
 	if err != nil {
 		return anthropic.BetaMessageNewParams{}, err
 	}
@@ -28,23 +29,28 @@ func buildParams(req model.Request) (anthropic.BetaMessageNewParams, error) {
 		Tools:        tools,
 		CacheControl: anthropic.NewBetaCacheControlEphemeralParam(),
 	}
+	if serverFallback(req.Model) {
+		p.Fallbacks = anthropic.BetaFallbacksParamOfDefault()
+		p.Betas = append(p.Betas, anthropic.AnthropicBetaServerSideFallback2026_07_01)
+	}
 	if adaptiveThinking(req.Model) {
 		p.Thinking = anthropic.BetaThinkingConfigParamUnion{OfAdaptive: &anthropic.BetaThinkingConfigAdaptiveParam{}}
 		p.OutputConfig = anthropic.BetaOutputConfigParam{Effort: anthropic.BetaOutputConfigEffort(req.Effort)}
-	}
-	if serverFallback(req.Model) {
-		p.Fallbacks = anthropic.BetaFallbacksParamOfDefault()
-		p.Betas = []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01}
+		if req.TaskBudget > 0 {
+			p.OutputConfig.TaskBudget = anthropic.BetaTokenTaskBudgetParam{Total: int64(req.TaskBudget)}
+			p.Betas = append(p.Betas, anthropic.AnthropicBetaTaskBudgets2026_03_13)
+		}
 	}
 	return p, nil
 }
 
-// systemParams puts the one explicit cache breakpoint on the last static section.
+// systemParams puts cache breakpoint 1 on the last static section and breakpoint 2 on
+// the last section (lessons, skills index), which change less often than history.
 func systemParams(sections []string, static int) []anthropic.BetaTextBlockParam {
 	out := make([]anthropic.BetaTextBlockParam, len(sections))
 	for i, s := range sections {
 		out[i] = anthropic.BetaTextBlockParam{Text: s}
-		if i == static-1 {
+		if i == static-1 || i == len(sections)-1 {
 			out[i].CacheControl = anthropic.NewBetaCacheControlEphemeralParam()
 		}
 	}
@@ -75,9 +81,19 @@ func toolParams(specs []model.ToolSpec) ([]anthropic.BetaToolUnionParam, error) 
 	return out, nil
 }
 
-func messageParams(msgs []model.Message) ([]anthropic.BetaMessageParam, error) {
+// messageParams maps history. A system message goes out as role "system" where the model
+// takes it, else as a <system-reminder> block at the end of the user message before it.
+func messageParams(msgs []model.Message, modelID string) ([]anthropic.BetaMessageParam, error) {
+	native := midSystem(modelID)
 	out := make([]anthropic.BetaMessageParam, 0, len(msgs))
-	for _, m := range msgs {
+	for i, m := range msgs {
+		if m.Role == model.RoleSystem {
+			if i == 0 || msgs[i-1].Role != model.RoleUser {
+				return nil, errSystemPlacement
+			}
+			out = appendSystem(out, textOf(m), native)
+			continue
+		}
 		blocks, err := blockParams(m.Blocks)
 		if err != nil {
 			return nil, err
@@ -109,4 +125,23 @@ func blockParams(blocks []model.Block) ([]anthropic.BetaContentBlockParamUnion, 
 		}
 	}
 	return out, nil
+}
+
+func appendSystem(out []anthropic.BetaMessageParam, text string, native bool) []anthropic.BetaMessageParam {
+	if native {
+		return append(out, anthropic.BetaMessageParam{OfSystem: &anthropic.BetaSystemMessageParam{
+			Content: []anthropic.BetaSystemMessageParamContentUnion{{OfText: &anthropic.BetaTextBlockParam{Text: text}}},
+		}})
+	}
+	user := out[len(out)-1].OfUser
+	user.Content = append(user.Content, anthropic.NewBetaTextBlock("<system-reminder>\n"+text+"\n</system-reminder>"))
+	return out
+}
+
+func textOf(m model.Message) string {
+	var b strings.Builder
+	for _, bl := range m.Blocks {
+		b.WriteString(bl.Text)
+	}
+	return b.String()
 }

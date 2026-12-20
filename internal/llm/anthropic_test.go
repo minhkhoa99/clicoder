@@ -74,8 +74,8 @@ func TestRequestShape(t *testing.T) {
 	if _, ok := sys[1].(map[string]any)["cache_control"]; !ok || len(sys) != 3 {
 		t.Errorf("cache_control not on last static system block: %v", sys)
 	}
-	if _, ok := sys[2].(map[string]any)["cache_control"]; ok {
-		t.Error("cache_control on dynamic block")
+	if _, ok := sys[2].(map[string]any)["cache_control"]; !ok {
+		t.Error("cache_control missing on last dynamic block (breakpoint 2)")
 	}
 	checks := map[string]bool{
 		"top-level cache_control": c.body["cache_control"] != nil,
