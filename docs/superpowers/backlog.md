@@ -52,6 +52,22 @@ more providers, `/connect`, `/models`) is built on branch `plan-8-tui-3b`.
   custom commands. Not measured: RAM after a long transcript (no key here); the transcript is re-rendered each
   paint, at most every 16 ms while streaming.
 
+## TUI phase 3b: review minors deferred (2026-12-20)
+
+- [ ] Ctrl+P during `/connect` opens the palette; its Enter drives the hidden dialog, its Esc closes the dialog, and at
+  the model step it replaces the fetched list. Ignore Ctrl+P while the dialog is open.
+- [ ] The key-env check (`^[A-Z_][A-Z0-9_]*$`) accepts a key made only of capitals and digits (e.g. `AKIA…`); also
+  refuse very long names, or ones unset in the environment that look random.
+- [ ] Esc in `/connect` does not cancel the running `GET /models` (it ends within 10 s and its answer is ignored).
+- [ ] A config provider named like a built-in cannot be keyless (`cmp.Or` keeps the built-in key env), and
+  `OPENAI_BASE_URL` etc. still beat its `baseURL`; `/connect`'s list may then come from another server than turns use.
+- [ ] `pickModel` changes the UI before `Providers.Use` can fail; restore model and provider on an error other than
+  "not saved" (unreachable today: Busy covers the turn lock).
+- [ ] A failed `/connect` save clears the chosen model and the fetched list; keep them until the save succeeds.
+- [ ] The model step accepts ids with spaces or control characters.
+- [ ] `ErrUnknownProvider` names `/connect`, which the REPL and `evolve` lack.
+- [ ] The atomic write replaces a symlinked `config.json` with a plain file; resolve the link first.
+
 ## TUI phase 3a: review minors deferred (2026-12-20)
 
 All fixed in 5255120 (before the merge).
