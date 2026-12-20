@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -152,5 +153,19 @@ func TestViewLongCwdKeepsVersion(t *testing.T) {
 	last = strings.Split(View(s, t0).String(), "\n")[s.H-1]
 	if !strings.HasSuffix(last, " "+quitHint) || strings.Count(last, "ctrl+c") != 1 || !strings.HasPrefix(last, " 123") {
 		t.Fatalf("%q", last)
+	}
+}
+
+func BenchmarkFirstFrameCommands(b *testing.B) {
+	s := st()
+	s.W, s.H = 200, 50
+	var custom []Item
+	for i := range 30 {
+		custom = append(custom, Item{Name: "cmd-" + strconv.Itoa(i), Desc: "a custom command", Kind: ItemCustom})
+	}
+	s.Commands, _ = mergeCommands(builtinCommands(), custom)
+	s, _ = typeIn(s, "/c")
+	for b.Loop() {
+		Paint(nil, View(s, t0), ColorTrue)
 	}
 }

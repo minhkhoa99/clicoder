@@ -5,19 +5,16 @@ Tick the box and note the commit when an item is done.
 
 ## Next up (handoff, 2026-12-20)
 
-Where to pick up on another machine:
+TUI phase 2 (plan 6) is built on branch `plan-6-tui-2`, not merged yet.
 
-1. `git pull` on `main`, then `go build ./... && go test ./...` (Go 1.25 toolchain; `golangci-lint`, `stringer`).
-2. Execute `docs/superpowers/plans/2026-12-20-plan-6-tui-phase-2.md` (TUI phase 2) on a new branch
-   (`plan-6-tui-2`), task by task with TDD. It is approved in outline, not started:
-   - slash popup (two columns, `#fab283` selection, 10 rows + scrollbar, fuzzy filter);
-   - the 12 built-ins (phase-3+ ones answer `/<name> is not available yet (phase N)`);
-   - custom `.md` commands with `$ARGUMENTS` (moved up from phase 5 at the user's request);
-   - Ctrl+P palette, Tab Build/Plan, `@` file popup, `/help`, `/clear`, `/new`, `/editor`, `/exit`.
-3. Stop after phase 2 so the user can try it in Windows Terminal and cmd.exe, as for phase 1.
-4. Then phases 3–5 (spec §13): AI + streaming + Markdown; tools + permissions + diff; sessions.
-
-Try the current state: `go install -trimpath -ldflags "-s -w" ./cmd/clicoder`, then `clicoder --tui`.
+1. Try it by hand in Windows Terminal and cmd.exe (conhost): `go install -trimpath -ldflags "-s -w" ./cmd/clicoder`,
+   then `clicoder --tui`. Check: `/`, filter, ↑↓, Enter, Tab, Esc; Ctrl+P; Tab agent switch; `@`; `/help`,
+   `/clear`, `/editor` (notepad), `/exit`; a custom command with `$ARGUMENTS` in `.clicoder/commands/`.
+   `/editor` on Windows is only unit-tested with a fake console: the real console suspend needs this check.
+   Windows 11's new Notepad may return at once (its `notepad.exe` can hand off to the Store app); if so the input
+   comes back unchanged, and `$EDITOR` (e.g. `code -w`) is the way.
+2. Then merge `plan-6-tui-2` and write plan 7, phase 3 (spec §13): AI + streaming + Markdown.
+3. Phases 4–5 after that: tools + permissions + diff; sessions.
 
 ## Verify what exists
 
@@ -34,6 +31,13 @@ Try the current state: `go install -trimpath -ldflags "-s -w" ./cmd/clicoder`, t
   idle 9.0 MB working set / 13.3 MB private, 12.6 MB after typing; first frame (View + full Paint at
   200×50) 0.53 ms. Typing, send, ↑ history and Ctrl+C twice checked in a new console window (scripted keys);
   conhost (`cmd.exe`) and real IME input still to be tried by hand.
+
+- [x] **TUI phase 2 measured** (2026-12-20, Windows 11, release build 10.4 MB): idle 9.2 MB working set /
+  14.0 MB private. First frame at 200×50 with 30 custom commands and the `/` popup open 0.21 ms
+  (`BenchmarkFirstFrameCommands`; < 2 ms target). RAM with the popup and a 20 000-file `@` list not measured
+  (scripted keys could not focus the console window); expect ~+2 MB for 20 000 paths.
+  `/editor` on Unix checked in a real pty (WSL, python `pty` driver, fake editor): keys reach the editor,
+  the input comes back, clean exit.
 
 ## TUI phase 1: review minors deferred (2026-12-20)
 

@@ -28,7 +28,7 @@ Release binaries for windows/linux/darwin × amd64/arm64 are attached to each `v
 | `--yes` | run shell commands without asking; the deny list still applies |
 | `--quiet` | hide the cost band after each turn; warnings still show |
 | `--trust-hooks` | trust the project's `.clicoder/hooks.json` as it is now, then run |
-| `--tui` | full-screen UI (preview: welcome screen, input box, status line; no AI yet) |
+| `--tui` | full-screen UI (preview, phase 2: input box, `/` commands and Ctrl+P palette, Tab agent switch, `@` file popup, `/editor`, custom commands in `.clicoder/commands/*.md`; no AI yet) |
 
 Model and effort are fixed per session (changing them would throw away the prompt cache).
 

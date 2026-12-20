@@ -370,12 +370,13 @@ message": log vẫn chỉ ghi thêm, phần đầu hội thoại không đổi n
 1. **Màn chào + ô nhập + status line** (chưa AI): raw mode 2 nền tảng, giải mã input, ô nhập nhiều dòng có sửa chữ,
    lịch sử ↑, màn chào, vẽ khung, resize, thoát sạch. Gửi tin chỉ hiện lại tin trong khung hội thoại.
 2. **Bảng lệnh `/` + phím tắt**: popup, lọc mờ, Ctrl+P, Tab đổi agent, Ctrl+C hai lần, Esc, `@` popup (chưa đính kèm),
-   `/help`, `/exit`, `/clear`, `/editor`, `/agents`.
+   `/help`, `/exit`, `/clear`, `/editor`, `/agents`, lệnh tùy chỉnh `.md` với `$ARGUMENTS` (chuyển từ giai đoạn 5
+   lên theo yêu cầu người dùng, 2026-12-20).
 3. **Kết nối AI, stream, Markdown**: nối agent, hiển thị stream, Markdown + tô màu, cuộn, status line token,
    config.json, `/connect`, `/models`, `/new`, `/compact`, `/init`, AGENTS.md, Plan mode.
 4. **Tools + hỏi quyền + diff**: tool `write`/`glob`/`list`, khối tool, Ctrl+O/chuột, hộp quyền 3 lựa chọn, diff,
    `@` đính kèm, `!` shell, `/undo`.
-5. **Lệnh tùy chỉnh + phiên**: lệnh `.md` với `$ARGUMENTS`, `/sessions` mở lại phiên trong TUI.
+5. **Phiên**: `/sessions` mở lại phiên trong TUI.
 
 Mỗi giai đoạn một plan riêng trong `docs/superpowers/plans/`.
 
