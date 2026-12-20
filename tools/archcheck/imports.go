@@ -9,7 +9,7 @@ const (
 
 var levels = map[string]int{
 	"model": 0,
-	"llm":   1, "tool": 1, "budget": 1, "ui": 1, "config": 1, "session": 1, "hook": 1, "harness": 1,
+	"llm":   1, "tool": 1, "budget": 1, "ui": 1, "tui": 1, "config": 1, "session": 1, "hook": 1, "harness": 1,
 	"agent":  2,
 	"evolve": 3,
 }

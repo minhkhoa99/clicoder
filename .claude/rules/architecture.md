@@ -14,6 +14,7 @@ and flat `main` (no boundaries past ~3k lines).
 | `internal/tool` | executing one tool per file | call the LLM |
 | `internal/budget` | max tokens, truncation, usage math | do IO |
 | `internal/ui` | writing to the terminal | hold agent state |
+| `internal/tui` | full-screen terminal UI: raw mode, input decoding, view state, layout, paint | hold agent state or import agent |
 | `internal/config` | reading config/env | be imported by `model` |
 | `internal/session` | append-only JSONL log; pure `Derive(events)` -> model history | rewrite or drop events |
 | `internal/hook` | event bus (`pre-step`, `pre-request`, `pre-tool`, `post-tool`, `turn-end`), external hooks | mutate logged messages |
@@ -22,7 +23,7 @@ and flat `main` (no boundaries past ~3k lines).
 
 ## Dependency direction
 
-`cmd -> evolve -> agent -> {llm, tool, budget, ui, config, session, hook, harness} -> model`.
+`cmd -> evolve -> agent -> {llm, tool, budget, ui, tui, config, session, hook, harness} -> model`.
 Never reverse, never sideways between packages on the same level. Shared data goes to `model`; shared behavior goes
 behind an interface in the consumer's `ports.go`.
 

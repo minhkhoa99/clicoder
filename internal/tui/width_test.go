@@ -1,0 +1,19 @@
+package tui
+
+import "testing"
+
+func TestRuneWidth(t *testing.T) {
+	cases := map[rune]int{'a': 1, 'ệ': 1, '\u0301': 0, '\u200d': 0, '中': 2, '😀': 2, 'ｱ': 1}
+	for r, want := range cases {
+		if got := runeWidth(r); got != want {
+			t.Errorf("%U: %d, want %d", r, got, want)
+		}
+	}
+}
+
+func TestClusters(t *testing.T) {
+	rs := []rune("ae\u0302\u0301b") // a, ế (decomposed), b
+	if clusterEnd(rs, 1) != 4 || prevCluster(rs, 4) != 1 || strWidth(string(rs)) != 3 {
+		t.Fatal(clusterEnd(rs, 1), prevCluster(rs, 4), strWidth(string(rs)))
+	}
+}

@@ -1,0 +1,51 @@
+package tui
+
+//go:generate stringer -type=Key
+
+// ColorMode is how many colors the terminal takes.
+type ColorMode uint8
+
+const (
+	ColorTrue ColorMode = iota // 24-bit
+	Color256
+)
+
+// Key is the kind of an input event.
+type Key uint8
+
+const (
+	KeyNone Key = iota
+	KeyRune
+	KeyEnter
+	KeyTab
+	KeyBackspace
+	KeyDelete
+	KeyEsc
+	KeyUp
+	KeyDown
+	KeyLeft
+	KeyRight
+	KeyHome
+	KeyEnd
+	KeyPgUp
+	KeyPgDn
+	KeyPaste
+	KeyResize
+)
+
+// Mod is a set of modifier keys.
+type Mod uint8
+
+const (
+	ModShift Mod = 1
+	ModAlt   Mod = 2
+	ModCtrl  Mod = 4
+)
+
+// Action is what an editor key asks the app to do.
+type Action uint8
+
+const (
+	ActNone Action = iota
+	ActSubmit
+)

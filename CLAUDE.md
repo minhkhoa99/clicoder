@@ -34,6 +34,7 @@ internal/llm/     HTTP + SSE streaming; one file per provider
 internal/tool/    agent tools (read, grep, edit, bash); one file per tool
 internal/budget/  token limits, tool-output truncation, usage counting
 internal/ui/      terminal output (plain ANSI)
+internal/tui/     full-screen terminal UI: raw mode, input, layout, paint
 internal/config/  config + env
 internal/session/ append-only JSONL log; Derive(events) -> messages
 internal/hook/    event bus + external hooks over stdio
@@ -42,7 +43,7 @@ internal/evolve/  `clicoder evolve`: reflect -> probe -> compare -> adopt
 tools/archcheck/  linter for the rules below
 ```
 
-Imports are one-way: `cmd -> evolve -> agent -> {llm, tool, budget, ui, config, session, hook, harness} -> model`.
+Imports are one-way: `cmd -> evolve -> agent -> {llm, tool, budget, ui, tui, config, session, hook, harness} -> model`.
 
 ## Hard rules
 
