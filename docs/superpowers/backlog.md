@@ -5,7 +5,7 @@ Tick the box and note the commit when an item is done.
 
 ## Next up (handoff, 2026-12-20)
 
-TUI phase 3a (plan 7: the AI in the UI) is built on branch `plan-7-tui-3a`, not merged yet. Phase 2 is on `main`.
+TUI phase 3a (plan 7: the AI in the UI) is merged into `main` (2026-12-20).
 
 1. Try it by hand with a real key (`ANTHROPIC_API_KEY`), in Windows Terminal and conhost: a real turn and its
    streaming; an answer with a fenced code block (colors) and a table; Shift+Tab to `plan`, then ask for an edit
@@ -13,7 +13,7 @@ TUI phase 3a (plan 7: the AI in the UI) is built on branch `plan-7-tui-3a`, not 
    answer; `/compact`, `/new`, `/init` (writes `AGENTS.md`); a long answer scrolled with PgUp/PgDn/Ctrl+Home/Ctrl+End
    and `↓ new` while scrolled up. A scripted conhost run on 2026-12-20 without a key checked the error path, the
    lazy session file, `/compact` and `/new`, and a clean exit.
-2. Then merge `plan-7-tui-3a` and write plan 8, phase 3b: `~/.clicoder/config.json`, more providers, `/connect`,
+2. Then write plan 8, phase 3b: `~/.clicoder/config.json`, more providers, `/connect`,
    `/models`.
 3. Phases 4–5 after that: tools + permissions + diff (the full ask dialog replaces the y/n row); sessions.
 
@@ -47,14 +47,16 @@ TUI phase 3a (plan 7: the AI in the UI) is built on branch `plan-7-tui-3a`, not 
 
 ## TUI phase 3a: review minors deferred (2026-12-20)
 
-- [ ] `runTUI` closes the session writer after `finish()` waits only 2 s; a turn stuck past that can race the close.
-- [ ] `tuiBackend.close` keeps `closeErr`, so each `/new` after a failed close doubles the saved error.
-- [ ] `ModeNote` state advances before the user message is logged; a turn cancelled during auto-compaction loses it.
-- [ ] The ask row locks scrolling (PgUp/PgDn ignored while an ask waits).
-- [ ] `NewBelow` survives a submit; PgUp on a transcript shorter than the screen unpins following.
-- [ ] Markdown: `link()` pairs any `[` with a later `](`; `**` inside `*italic*` closes it; no `__bold__`; table
+All fixed in 5255120 (before the merge).
+
+- [x] `runTUI` closes the session writer after `finish()` waits only 2 s; a turn stuck past that can race the close.
+- [x] `tuiBackend.close` keeps `closeErr`, so each `/new` after a failed close doubles the saved error.
+- [x] `ModeNote` state advances before the user message is logged; a turn cancelled during auto-compaction loses it.
+- [x] The ask row locks scrolling (PgUp/PgDn ignored while an ask waits).
+- [x] `NewBelow` survives a submit; PgUp on a transcript shorter than the screen unpins following.
+- [x] Markdown: `link()` pairs any `[` with a later `](`; `**` inside `*italic*` closes it; no `__bold__`; table
   cells are not inline-styled; tables need leading pipes; `indexRunes` is O(rest) per mark.
-- [ ] Highlighting: an apostrophe opens a string in HTML and YAML.
+- [x] Highlighting: an apostrophe opens a string in HTML and YAML.
 
 ## TUI phase 2: review minors deferred (2026-12-20)
 
