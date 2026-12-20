@@ -20,7 +20,7 @@ const (
 // Every model-visible message is logged before it is used.
 func (a *Agent) Turn(ctx context.Context, text string) (TurnResult, error) {
 	var res TurnResult
-	a.spent, a.lastTest, a.endFired = 0, model.TestNone, false
+	a.spent, a.lastTest, a.endFired, a.subCost = 0, model.TestNone, false, 0
 	nudges := 0
 	if err := a.maybeCompact(ctx, &res); err != nil {
 		return res, a.endTurn(ctx, &res, err)
@@ -164,7 +164,7 @@ func (a *Agent) endTurn(ctx context.Context, res *TurnResult, cause error) error
 	case cause != nil:
 		status = "error: " + cause.Error()
 	}
-	res.Test = a.lastTest
+	res.Test, res.SubCost = a.lastTest, a.subCost
 	if !a.endFired {
 		a.turnEnd(context.WithoutCancel(ctx), res, status) // only reports: a block is ignored here
 	}

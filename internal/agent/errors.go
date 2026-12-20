@@ -11,5 +11,8 @@ var ErrDuplicateTool = errors.New("tool listed twice")
 // ErrBlocked means a pre-step or pre-request hook stopped the turn.
 var ErrBlocked = errors.New("blocked by hook")
 
+// ErrBadTask means a task tool call names a profile or tools that cannot run.
+var ErrBadTask = errors.New("task")
+
 // ErrMaxSteps means the model kept calling tools past Config.MaxSteps.
 var ErrMaxSteps = errors.New("agent: too many steps in one turn")

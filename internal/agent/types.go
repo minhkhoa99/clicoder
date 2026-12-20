@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"clicoder/internal/harness"
 	"clicoder/internal/hook"
 	"clicoder/internal/model"
 	"clicoder/internal/session"
@@ -48,8 +49,9 @@ type Agent struct {
 
 	askMu      sync.Mutex
 	lastPrefix string
-	retryAt    int // after a failed compaction, retry only once Used reaches this
-	spent      int // output tokens of this turn before a mid-turn compaction
+	retryAt    int     // after a failed compaction, retry only once Used reaches this
+	spent      int     // output tokens of this turn before a mid-turn compaction
+	subCost    float64 // this turn's subagent cost, priced at each child's model
 	lastTest   model.TestStatus
 	endFired   bool // turn-end already fired for this turn's ending
 }
@@ -63,6 +65,29 @@ type TurnResult struct {
 	Tools int
 	Warn  string // shown in the band: cache prefix changed, compaction failed
 	Test  model.TestStatus
+	// SubCost is what this turn's subagents cost; their tokens are not in Usage.
+	SubCost float64
+}
+
+// Task is the task tool: it runs a subagent with a harness profile and returns only the
+// subagent's final reply. Parent is set once the parent agent is built.
+type Task struct {
+	Parent  *Agent
+	Harness harness.Harness
+	// Open creates a child session log, logs st in it and returns the writer and its id.
+	Open func(st session.Start) (*session.Writer, string, error)
+	Sink Sink // shows the child's tool calls; nil uses the parent's sink
+}
+
+// taskArgs is the task tool's input.
+type taskArgs struct {
+	Profile string `json:"profile"`
+	Prompt  string `json:"prompt"`
+}
+
+// childSink hides a subagent's text and marks its tool calls.
+type childSink struct {
+	Sink
 }
 
 // shellArgs is the part of shell tool input the policy reads.
