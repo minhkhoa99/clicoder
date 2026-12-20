@@ -147,7 +147,8 @@ func TestTaskCostCounts(t *testing.T) {
 	if err != nil || res.SubCost <= 0 || res.Usage.Output != 5 {
 		t.Fatalf("sub cost %v, parent usage %+v, err %v", res.SubCost, res.Usage, err)
 	}
-	if got := p.reqs[2].TaskRemaining; got != 50000-100 {
+	// remaining is part of the cached prompt: a subagent must not change it mid-conversation.
+	if got := p.reqs[2].TaskRemaining; got != 0 {
 		t.Fatalf("parent remaining after child = %d", got)
 	}
 }

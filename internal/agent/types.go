@@ -46,6 +46,8 @@ type Agent struct {
 	Hooks     *hook.Bus
 	SessionID string
 	Cwd       string
+	// ParentID is the parent session of a subagent, "" for the main agent.
+	ParentID string
 
 	askMu      sync.Mutex
 	lastPrefix string

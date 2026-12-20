@@ -66,7 +66,8 @@ func TestHashCoversProfiles(t *testing.T) {
 
 func TestDefaultTestPatterns(t *testing.T) {
 	h := assemble(t, nil, nil)
-	if !slices.Contains(h.Settings.Test, "go test*") || !slices.Contains(h.Settings.Tools, "task") {
+	if !slices.Contains(h.Settings.Test, "go test*") || slices.Contains(h.Settings.Test, "go vet*") ||
+		!slices.Contains(h.Settings.Tools, "task") {
 		t.Fatalf("test %v, tools %v", h.Settings.Test, h.Settings.Tools)
 	}
 	h = assemble(t, nil, fstest.MapFS{"harness.json": file(`{"test":["make check*"]}`)})

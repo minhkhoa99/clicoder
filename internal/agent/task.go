@@ -87,15 +87,15 @@ func (t *Task) child(name string) (*Agent, error) {
 	return &Agent{
 		Cfg: cfg, Provider: parent.Provider, Tools: tools, Approver: parent.Approver,
 		Sink: childSink{cmp.Or[Sink](t.Sink, parent.Sink)}, Log: w, Prefix: prefix, HarnessHash: t.Harness.Hash,
-		Env: parent.Env, Hooks: parent.Hooks, SessionID: id, Cwd: parent.Cwd,
+		Env: parent.Env, Hooks: parent.Hooks, SessionID: id, ParentID: parent.SessionID, Cwd: parent.Cwd,
 	}, nil
 }
 
-// addSub charges a subagent's usage to this turn. Its output also counts against the
-// task budget: the parent's history never shows those tokens.
+// addSub charges a subagent's cost to this turn. Its tokens do not lower the parent's
+// task_budget remaining: that value is part of the cached prompt, and changing it mid-
+// conversation would miss the cache for the whole history.
 func (a *Agent) addSub(modelID string, u model.Usage) {
 	a.subCost += budget.Cost(u, budget.Prices[modelID])
-	a.spent += u.Output
 }
 
 // OnText hides the subagent's text: the parent sees only its final reply.

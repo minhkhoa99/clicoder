@@ -207,8 +207,10 @@ func cmpOr(v, def int) int {
 
 // sendBack fires turn-end after a finished reply. A block, at most maxTurnEndBlocks times a
 // turn, logs the hook's reason as a user message and reports that the turn goes on.
+// A discarded reply ends the turn: the history may end in the env system message, which
+// a user message must not follow. A subagent is never sent back: its parent decides.
 func (a *Agent) sendBack(ctx context.Context, res *TurnResult, resp model.Response, nudges *int) (bool, error) {
-	if resp.Stop != model.StopEndTurn || *nudges >= maxTurnEndBlocks {
+	if resp.Stop != model.StopEndTurn || !kept(resp) || a.ParentID != "" || *nudges >= maxTurnEndBlocks {
 		return false, nil
 	}
 	r := a.turnEnd(ctx, res, "done")

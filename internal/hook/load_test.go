@@ -78,3 +78,12 @@ func TestHooksValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestHomeAsRootLoadsOnce(t *testing.T) {
+	home := t.TempDir()
+	writeHooks(t, home, `{"hooks":[{"event":"pre-step","command":"g"}]}`)
+	specs, warns, err := Load(home, home)
+	if err != nil || len(specs) != 1 || len(warns) != 0 {
+		t.Fatalf("specs %+v, warns %q, err %v", specs, warns, err)
+	}
+}

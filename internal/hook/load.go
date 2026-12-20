@@ -27,6 +27,9 @@ func Load(home, root string) ([]Spec, []string, error) {
 		}
 		specs = append(specs, s...)
 	}
+	if sameDir(home, root) { // run from home: the project file is the global one, loaded above
+		return specs, warns, nil
+	}
 	p := hooksPath(root)
 	data, err := os.ReadFile(p)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -132,3 +135,12 @@ func digest(b []byte) string {
 
 func hooksPath(dir string) string  { return filepath.Join(dir, ".clicoder", "hooks.json") }
 func trustPath(home string) string { return filepath.Join(home, ".clicoder", "trusted-hooks.json") }
+
+func sameDir(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	fa, errA := os.Stat(a)
+	fb, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(fa, fb)
+}

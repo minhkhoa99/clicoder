@@ -49,3 +49,16 @@ func TestExecTimeout(t *testing.T) {
 		t.Fatalf("got %+v, %v after %v", r, err, time.Since(start))
 	}
 }
+
+// A native program's exit code must survive PowerShell, which reports only 0 or 1 by itself.
+func TestExecNativeExitCode(t *testing.T) {
+	line := pick(`cmd /c "exit 2"`, "sh -c 'exit 2'")
+	r, err := Exec(context.Background(), model.Command{Dir: t.TempDir(), Line: line, SplitStderr: true})
+	if err != nil || r.Code != 2 {
+		t.Fatalf("got %+v, %v", r, err)
+	}
+	r, err = Exec(context.Background(), model.Command{Dir: t.TempDir(), Line: pick(`cmd /c "exit 0"`, "true")})
+	if err != nil || r.Code != 0 {
+		t.Fatalf("success: got %+v, %v", r, err)
+	}
+}

@@ -17,6 +17,10 @@ const defaultShellTimeout = 120 * time.Second
 // maxShellOutput is how much of the start and of the end of a command's output is kept.
 const maxShellOutput = 1 << 20
 
+// exitSuffix makes PowerShell exit with a failed native program's own code: on its own,
+// -Command reports only 0 or 1, so a hook's exit 2 (block) or a test's exit code would be lost.
+const exitSuffix = "\nif (-not $?) { if ($LASTEXITCODE) { exit $LASTEXITCODE } else { exit 1 } }"
+
 // utf8Prefix makes Windows PowerShell 5.1 write UTF-8 instead of the OEM codepage.
 const utf8Prefix = "[Console]::OutputEncoding=[Text.Encoding]::UTF8;$OutputEncoding=[Text.Encoding]::UTF8;"
 
@@ -41,7 +45,7 @@ func ShellArgv(goos string, lookPath func(string) (string, error), cmd string) [
 	if _, err := lookPath("pwsh"); err == nil {
 		exe = "pwsh"
 	}
-	return []string{exe, "-NoProfile", "-NonInteractive", "-Command", utf8Prefix + cmd}
+	return []string{exe, "-NoProfile", "-NonInteractive", "-Command", utf8Prefix + cmd + exitSuffix}
 }
 
 // Run executes the command and returns "exit N\n" plus combined output.

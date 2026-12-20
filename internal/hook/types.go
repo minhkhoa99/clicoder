@@ -11,6 +11,7 @@ import (
 type Payload struct {
 	Event      string          `json:"hook_event_name"`
 	Session    string          `json:"session_id"`
+	Parent     string          `json:"parent_session_id,omitempty"` // set when a subagent fires the event
 	Cwd        string          `json:"cwd"`
 	Step       int             `json:"step,omitempty"`
 	Model      string          `json:"model,omitempty"`

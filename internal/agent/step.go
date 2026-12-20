@@ -93,9 +93,13 @@ func (a *Agent) admit(ctx context.Context, call model.Block) (model.Block, strin
 	if ctx.Err() != nil {
 		return call, "cancelled"
 	}
-	if in, reason, blocked := a.preTool(ctx, call); blocked {
+	in, reason, blocked := a.preTool(ctx, call)
+	switch {
+	case ctx.Err() != nil: // Ctrl+C while a hook ran: the hook's answer is moot
+		return call, "cancelled"
+	case blocked:
 		return call, "blocked by hook: " + reason
-	} else if in != nil {
+	case in != nil:
 		call.Input = in
 	}
 	switch Decide(a.Cfg, call.ToolName, call.Input) {

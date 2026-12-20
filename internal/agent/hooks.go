@@ -15,7 +15,7 @@ const maxTurnEndBlocks = 3
 
 // payload holds the fields every event carries.
 func (a *Agent) payload(n hook.Name) hook.Payload {
-	return hook.Payload{Event: n.Event(), Session: a.SessionID, Cwd: a.Cwd}
+	return hook.Payload{Event: n.Event(), Session: a.SessionID, Parent: a.ParentID, Cwd: a.Cwd}
 }
 
 // gate fires a pre-step or pre-request event; a block becomes ErrBlocked.
@@ -59,7 +59,8 @@ func (a *Agent) noteTest(call model.Block, out string) {
 		return
 	}
 	var in shellArgs
-	if json.Unmarshal(call.Input, &in) != nil || !matchAny(a.Cfg.Test, in.Command) {
+	// A piped or chained command's exit code is its last part's, not the test's.
+	if json.Unmarshal(call.Input, &in) != nil || len(segments(in.Command)) != 1 || !matchAny(a.Cfg.Test, in.Command) {
 		return
 	}
 	line, _, _ := strings.Cut(out, "\n")

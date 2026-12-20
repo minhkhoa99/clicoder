@@ -17,13 +17,14 @@ import (
 func TestShellArgv(t *testing.T) {
 	found := func(string) (string, error) { return "/x/pwsh", nil }
 	missing := func(string) (string, error) { return "", exec.ErrNotFound }
+	ps := utf8Prefix + "ls" + exitSuffix
 	tests := []struct {
 		goos string
 		look func(string) (string, error)
 		want []string
 	}{
-		{"windows", found, []string{"pwsh", "-NoProfile", "-NonInteractive", "-Command", utf8Prefix + "ls"}},
-		{"windows", missing, []string{"powershell.exe", "-NoProfile", "-NonInteractive", "-Command", utf8Prefix + "ls"}},
+		{"windows", found, []string{"pwsh", "-NoProfile", "-NonInteractive", "-Command", ps}},
+		{"windows", missing, []string{"powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps}},
 		{"linux", missing, []string{"sh", "-c", "ls"}},
 	}
 	for _, tt := range tests {
