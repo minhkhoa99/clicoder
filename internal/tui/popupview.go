@@ -5,9 +5,7 @@ import "slices"
 // drawPopups draws the open popup for the input box at r; space is how many rows fit above the box.
 func drawPopups(f *Frame, s State, r rect, space int) {
 	switch s.Pop.Kind {
-	case PopNone:
-	case PopPalette:
-		drawPalette(f, s)
+	case PopNone, PopPalette: // the palette is a dialog, drawn by View over a backdrop
 	default:
 		drawPopup(f, s.Pop, r, space)
 	}
@@ -79,7 +77,7 @@ func drawPalette(f *Frame, s State) {
 	if w < 4 || n < 0 {
 		return
 	}
-	x, y := (s.W-w)/2, max((s.H-n-1)/2, 0)
+	x, y := (s.W-w)/2, max((s.H-popupRows-1)/2, 0) // where a full list is centered: no jump while filtering
 	f.Fill(x, y, w, box(0))
 	end := f.Text(x+1, y, ellipsis("> "+s.Pop.Query, w-2), box(colWhite))
 	f.CX, f.CY = end, y

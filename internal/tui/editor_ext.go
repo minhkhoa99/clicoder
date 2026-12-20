@@ -7,9 +7,10 @@ import (
 	"strings"
 )
 
-// editorCmd is $VISUAL, else $EDITOR, else notepad on Windows and vi elsewhere, split into words. A
-// leading double-quoted word may hold spaces, as Windows paths do.
-func editorCmd(getenv func(string) string, goos string) []string {
+// editorCmd is $VISUAL, else $EDITOR, else notepad on Windows and vi elsewhere, split into words.
+// Windows paths hold spaces: a leading double-quoted word is one, and so are the most leading words
+// that together name an existing file (C:\Program Files\Ed\ed.exe -n).
+func editorCmd(getenv func(string) string, goos string, exists func(string) bool) []string {
 	v := strings.TrimSpace(getenv("VISUAL"))
 	if v == "" {
 		v = strings.TrimSpace(getenv("EDITOR"))
@@ -25,7 +26,19 @@ func editorCmd(getenv func(string) string, goos string) []string {
 			return append([]string{exe}, strings.Fields(rest)...)
 		}
 	}
-	return strings.Fields(v)
+	words := strings.Fields(v)
+	for i := len(words); i > 1; i-- {
+		if p := strings.Join(words[:i], " "); exists(p) {
+			return append([]string{p}, words[i:]...)
+		}
+	}
+	return words
+}
+
+// isFile reports whether p is an existing file.
+func isFile(p string) bool {
+	fi, err := os.Stat(p)
+	return err == nil && !fi.IsDir()
 }
 
 // editText runs the editor argv on a temp file holding text and returns the file's text after it

@@ -7,16 +7,17 @@ import (
 
 // The palette (spec §5).
 var (
-	colBG      = rgb(0x0a0a0a)
-	colInputBG = rgb(0x1e1e1e)
-	colGray    = rgb(0x808080)
-	colWhite   = rgb(0xeeeeee)
-	colBlue    = rgb(0x5c9cf5)
-	colOrange  = rgb(0xf5a742)
-	colSelBG   = rgb(0xfab283)
-	colBlack   = rgb(0x000000)
-	colGreen   = rgb(0x7fd88f)
-	colRed     = rgb(0xe06c75)
+	colBG       = rgb(0x0a0a0a)
+	colInputBG  = rgb(0x1e1e1e)
+	colGray     = rgb(0x808080)
+	colWhite    = rgb(0xeeeeee)
+	colBlue     = rgb(0x5c9cf5)
+	colOrange   = rgb(0xf5a742)
+	colSelBG    = rgb(0xfab283)
+	colBlack    = rgb(0x000000)
+	colBackdrop = rgb(0x3a3a3a) // the screen behind a dialog
+	colGreen    = rgb(0x7fd88f)
+	colRed      = rgb(0xe06c75)
 )
 
 // rgb is the color 0xRRGGBB.

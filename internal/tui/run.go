@@ -51,7 +51,7 @@ func run(ctx context.Context, c console, o Options, clock func() time.Time) (err
 	}
 	l := &loop{c: c, mode: colorMode(runtime.GOOS, o.Getenv), clock: clock, cwd: o.Cwd, edit: o.edit, sig: o.interrupts}
 	if l.edit == nil {
-		argv := editorCmd(o.Getenv, runtime.GOOS)
+		argv := editorCmd(o.Getenv, runtime.GOOS, isFile)
 		l.edit = func(ctx context.Context, text string) (string, error) { return editText(ctx, argv, text) }
 	}
 	if o.Home != "" {

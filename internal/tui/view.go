@@ -20,13 +20,25 @@ func View(s State, now time.Time) *Frame {
 	} else {
 		chat(f, s, now)
 	}
-	if s.Help {
+	switch {
+	case s.Help:
+		backdrop(f)
 		drawHelp(f, s)
+	case s.Pop.Kind == PopPalette:
+		backdrop(f)
+		drawPalette(f, s)
 	}
 	if f.CX < 0 || f.CY < 0 || f.CX >= f.W || f.CY >= f.H {
 		f.CX = -1
 	}
 	return f
+}
+
+// backdrop dims everything drawn so far, so a dialog on top stands out.
+func backdrop(f *Frame) {
+	for i := range f.Cells {
+		f.Cells[i].St = Style{FG: colBackdrop, BG: colBG}
+	}
 }
 
 // statusText is "<tokens> tok · $<cost> · ctx N% · cache N%"; the cost part only when it is known.

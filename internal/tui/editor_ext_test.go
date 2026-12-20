@@ -26,7 +26,7 @@ func TestEditorCmd(t *testing.T) {
 		},
 	}
 	for _, c := range cases {
-		if got := editorCmd(env(c.env), c.goos); !slices.Equal(got, c.want) {
+		if got := editorCmd(env(c.env), c.goos, func(string) bool { return false }); !slices.Equal(got, c.want) {
 			t.Errorf("%v: %q", c.env, got)
 		}
 	}
