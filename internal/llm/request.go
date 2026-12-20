@@ -36,7 +36,7 @@ func buildParams(req model.Request) (anthropic.BetaMessageNewParams, error) {
 	if adaptiveThinking(req.Model) {
 		p.Thinking = anthropic.BetaThinkingConfigParamUnion{OfAdaptive: &anthropic.BetaThinkingConfigAdaptiveParam{}}
 		p.OutputConfig = anthropic.BetaOutputConfigParam{Effort: anthropic.BetaOutputConfigEffort(req.Effort)}
-		if req.TaskBudget > 0 {
+		if req.TaskBudget > 0 && taskBudget(req.Model) {
 			p.OutputConfig.TaskBudget = anthropic.BetaTokenTaskBudgetParam{Total: int64(req.TaskBudget)}
 			p.Betas = append(p.Betas, anthropic.AnthropicBetaTaskBudgets2026_03_13)
 		}

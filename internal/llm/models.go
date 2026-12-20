@@ -38,16 +38,38 @@ func midSystem(model string) bool {
 	if m == nil {
 		return false
 	}
-	major, _ := strconv.Atoi(m[2])
-	minor, _ := strconv.Atoi(m[3])
-	v := major*100 + min(minor, 99)
-	switch m[1] {
+	switch v := version(m); m[1] {
 	case "fable", "mythos":
 		return true
 	case "opus":
 		return v >= 408
+	default:
+		return v >= 505
 	}
-	return v >= 505
+}
+
+// taskBudget reports whether model takes output_config.task_budget: Opus 4.7+, Sonnet 5.5+,
+// Haiku 5.5+, every Fable and Mythos. Elsewhere the setting is dropped rather than sent into a 400.
+func taskBudget(model string) bool {
+	m := modelID.FindStringSubmatch(model)
+	if m == nil {
+		return false
+	}
+	switch v := version(m); m[1] {
+	case "fable", "mythos":
+		return true
+	case "opus":
+		return v >= 407
+	default:
+		return v >= 505
+	}
+}
+
+// version is major*100+minor of a matched model id.
+func version(m []string) int {
+	major, _ := strconv.Atoi(m[2])
+	minor, _ := strconv.Atoi(m[3])
+	return major*100 + min(minor, 99)
 }
 
 // legacyID matches the old "claude-3-..." naming.

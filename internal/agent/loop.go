@@ -41,6 +41,10 @@ func (a *Agent) Turn(ctx context.Context, text string) (TurnResult, error) {
 		}
 		n, err := a.runTools(ctx, resp.Message)
 		res.Tools += n
+		if err == nil {
+			// A long turn can fill the window between steps; every tool_use is answered here.
+			err = a.maybeCompact(ctx, &res)
+		}
 		if err != nil {
 			return res, a.endTurn(&res, err)
 		}

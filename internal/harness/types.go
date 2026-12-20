@@ -37,6 +37,13 @@ type settingsLayer struct {
 	ContextWindow *int      `json:"contextWindow"`
 }
 
+// localFS serves files under root/rel and refuses any path through a link, so a project's
+// harness cannot pull files from outside the project into the prompt.
+type localFS struct {
+	root string
+	rel  string
+}
+
 // Layer is one harness directory. Later layers override earlier ones per file.
 type Layer struct {
 	Name    string

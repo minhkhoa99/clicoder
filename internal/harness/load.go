@@ -28,7 +28,7 @@ func Load(home, root string) (Harness, error) {
 	if home != "" {
 		ls = append(ls, Layer{Name: "global", FS: os.DirFS(filepath.Join(home, ".clicoder", "harness"))})
 	}
-	ls = append(ls, Layer{Name: "project", FS: os.DirFS(filepath.Join(root, ".clicoder", "harness")), Project: true})
+	ls = append(ls, Layer{Name: "project", FS: localFS{root: root, rel: ".clicoder/harness"}, Project: true})
 	return Assemble(ls)
 }
 

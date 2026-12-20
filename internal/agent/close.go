@@ -36,7 +36,9 @@ func (a *Agent) answerUnrun(resp model.Response) error {
 // closeReply logs a short assistant note when a turn ends without a reply, so the next
 // user message is not read as a continuation of the request that was abandoned.
 func (a *Agent) closeReply(reason string) error {
-	if n := len(a.History); n == 0 || a.History[n-1].Role != model.RoleUser {
+	// A trailing system message (env) needs the note too: the API takes one only last or
+	// before an assistant turn, and the next turn starts with a user message.
+	if n := len(a.History); n == 0 || a.History[n-1].Role == model.RoleAssistant {
 		return nil
 	}
 	note := model.Message{Role: model.RoleAssistant, Blocks: []model.Block{

@@ -41,7 +41,7 @@ func (a *Agent) maybeCompact(ctx context.Context, res *TurnResult) error {
 	}
 	res.Usage = budget.Add(res.Usage, resp.Usage)
 	summary := textOf(resp.Message)
-	if !kept(resp) || resp.Stop == model.StopMaxTokens || summary == "" {
+	if resp.Stop != model.StopEndTurn || summary == "" || hasToolUse(resp.Message) {
 		res.Warn = "compaction failed: no summary (" + resp.Stop.String() + ")"
 		ev := session.Event{Kind: session.KindDiscarded, At: time.Now().UTC(), Usage: &resp.Usage, Msg: &resp.Message}
 		return errors.Join(a.Log.Append(ev), a.Log.Flush())
@@ -65,4 +65,14 @@ func (a *Agent) startFresh(summary string, u model.Usage) error {
 
 func userText(s string) model.Message {
 	return model.Message{Role: model.RoleUser, Blocks: []model.Block{{Kind: model.BlockText, Text: s}}}
+}
+
+// hasToolUse reports a reply that wanted to keep working instead of summarizing.
+func hasToolUse(m model.Message) bool {
+	for _, b := range m.Blocks {
+		if b.Kind == model.BlockToolUse {
+			return true
+		}
+	}
+	return false
 }

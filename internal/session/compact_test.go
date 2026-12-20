@@ -87,3 +87,16 @@ func TestLastStart(t *testing.T) {
 		t.Fatal("LastStart(nil) != nil")
 	}
 }
+
+// A crash between the env message and the reply must not leave a system message before
+// the next user message.
+func TestDeriveClosesTrailingSystem(t *testing.T) {
+	evs := []Event{userEv("q"), systemEv("env")}
+	got := Derive(evs)
+	if len(got) != 3 || got[2].Role != model.RoleAssistant {
+		t.Fatalf("roles = %v", roles(got))
+	}
+	if LoggedCount(evs) != 2 {
+		t.Fatalf("LoggedCount = %d", LoggedCount(evs))
+	}
+}

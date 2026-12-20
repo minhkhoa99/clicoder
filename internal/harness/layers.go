@@ -3,6 +3,7 @@ package harness
 import (
 	"clicoder/internal/model"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -119,8 +120,11 @@ func layerSkills(l Layer, skills map[string]string) ([]string, error) {
 		return nil, nil
 	}
 	entries, err := fs.ReadDir(l.FS, "skills")
-	if err != nil {
+	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil // no skills dir in this layer
+	}
+	if err != nil {
+		return nil, err
 	}
 	var warns []string
 	for _, e := range entries {

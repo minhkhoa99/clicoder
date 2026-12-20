@@ -118,8 +118,12 @@ func openSession(cfg config.Config, evs []session.Event, s setup) (*session.Writ
 	}
 	err = w.Append(session.Event{Kind: session.KindStart, At: time.Now().UTC(), Start: &start})
 	if err == nil && len(hist) > logged {
-		// Derive synthesized results for an unanswered tool_use: log them before sending.
-		err = w.Append(session.Event{Kind: session.KindToolResults, At: time.Now().UTC(), Msg: &hist[len(hist)-1]})
+		// Derive synthesized a closing message after a crash: log it before sending.
+		kind := session.KindToolResults
+		if hist[len(hist)-1].Role == model.RoleAssistant {
+			kind = session.KindAssistant
+		}
+		err = w.Append(session.Event{Kind: kind, At: time.Now().UTC(), Msg: &hist[len(hist)-1]})
 	}
 	if err = errors.Join(err, w.Flush()); err != nil {
 		return nil, nil, errors.Join(err, w.Close())

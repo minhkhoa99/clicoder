@@ -15,10 +15,18 @@ func Derive(evs []Event) []model.Message {
 			out = append(out, *e.Msg)
 		}
 	}
-	if n := len(out); n > 0 && out[n-1].Role == model.RoleAssistant {
+	n := len(out)
+	switch {
+	case n > 0 && out[n-1].Role == model.RoleAssistant:
 		if res := interrupted(out[n-1]); len(res.Blocks) > 0 {
 			out = append(out, res)
 		}
+	case n > 0 && out[n-1].Role == model.RoleSystem:
+		// Crash after the env message: the API takes a system message only last or before an
+		// assistant turn, and the next turn starts with a user message.
+		out = append(out, model.Message{Role: model.RoleAssistant, Blocks: []model.Block{
+			{Kind: model.BlockText, Text: "[no reply: interrupted]"},
+		}})
 	}
 	return out
 }

@@ -106,3 +106,16 @@ func TestMidSystemModels(t *testing.T) {
 		}
 	}
 }
+
+func TestTaskBudgetOnlyWhereSupported(t *testing.T) {
+	for m, want := range map[string]bool{
+		"claude-opus-5-5": true, "claude-opus-4-7": true, "claude-sonnet-5-5": true, "claude-haiku-5-5": true,
+		"claude-fable-5": true, "claude-sonnet-5": false, "claude-sonnet-4-6": false, "claude-opus-4-6": false,
+	} {
+		r := req()
+		r.Model, r.TaskBudget = m, 50000
+		if got := strings.Contains(send(t, r).raw, "task_budget"); got != want {
+			t.Errorf("%s: task_budget sent = %v, want %v", m, got, want)
+		}
+	}
+}
