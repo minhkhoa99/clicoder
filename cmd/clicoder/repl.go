@@ -4,12 +4,15 @@ import (
 	"clicoder/internal/agent"
 	"clicoder/internal/budget"
 	"clicoder/internal/model"
+	"clicoder/internal/session"
+	"clicoder/internal/tool"
 	"clicoder/internal/ui"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"strings"
+	"time"
 )
 
 // loop reads lines and runs turns until EOF or Ctrl+C at the prompt.
@@ -25,6 +28,10 @@ func (r replState) loop(ctx context.Context) error {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
+		if r.git != nil {
+			r.logGit()
+			r.git = nil
+		}
 		res, err := r.turn(ctx, line)
 		report(r.term.Out, res, err)
 		if r.cfg.Quiet {
@@ -33,6 +40,32 @@ func (r replState) loop(ctx context.Context) error {
 			fmt.Fprintln(r.term.Out, band(res, r.cfg.Model, r.agent.HarnessHash))
 		}
 	}
+}
+
+// logGit logs the session's code state, captured in the background since startup, so
+// `clicoder evolve` can replay this session's first task on the same code.
+func (r replState) logGit() {
+	st, ok := <-r.git
+	if !ok {
+		return
+	}
+	ev := session.Event{Kind: session.KindGit, At: time.Now().UTC(), Git: &st}
+	if err := errors.Join(r.agent.Log.Append(ev), r.agent.Log.Flush()); err != nil {
+		fmt.Fprintln(r.term.Out, "warning: code state not logged: "+err.Error())
+	}
+}
+
+// gitState reads root's code state in the background; the channel closes without a value
+// when root is not a git repository or git fails.
+func gitState(ctx context.Context, root string) <-chan model.GitState {
+	ch := make(chan model.GitState, 1)
+	go func() {
+		defer close(ch)
+		if st, err := tool.GitState(ctx, root); err == nil {
+			ch <- st
+		}
+	}()
+	return ch
 }
 
 // readLine returns context.Canceled when Ctrl+C arrives at the prompt.

@@ -14,6 +14,7 @@ type replState struct {
 	term  *ui.Prompter
 	cfg   config.Config
 	sig   <-chan os.Signal
+	git   <-chan model.GitState // code state to log before the first turn; nil when there is none
 }
 
 // setup is what a session pins at its start: replayed from the log on resume.
