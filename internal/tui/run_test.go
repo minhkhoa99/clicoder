@@ -130,3 +130,32 @@ func TestRunResizeRepaintsFully(t *testing.T) {
 		t.Fatal("full repaints:", n)
 	}
 }
+
+func TestRunLoadsCommands(t *testing.T) {
+	c, home := newFake(), t.TempDir()
+	writeCmd(t, home, "hi.md", "---\ndescription: greet\n---\nSay hello.")
+	writeCmd(t, home, "help.md", "mine")
+	c.send(typeEvents("/hi")...)
+	c.send(key(KeyEnter, 0))
+	close(c.evs)
+	_ = run(context.Background(), c, Options{Cwd: "/p", Home: home, Getenv: noEnv}, func() time.Time { return t0 })
+	out := c.output()
+	if !strings.Contains(out, "Say hello.") || !strings.Contains(out, "custom command /help is shadowed") {
+		t.Fatalf("%q", out)
+	}
+	h, _ := loadHistory(filepath.Join(home, ".clicoder", "history.jsonl"), "/p")
+	if !slices.Equal(h, []string{"/hi"}) {
+		t.Fatal(h)
+	}
+}
+
+func TestRunNeedFiles(t *testing.T) {
+	c, proj := newFake(), t.TempDir()
+	touch(t, proj, "zebra.go")
+	c.send(typeEvents("@")...)
+	close(c.evs)
+	_ = run(context.Background(), c, Options{Cwd: proj, Getenv: noEnv}, time.Now)
+	if !strings.Contains(c.output(), "@zebra.go") {
+		t.Fatalf("%q", c.output())
+	}
+}

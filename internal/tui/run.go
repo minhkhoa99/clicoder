@@ -1,11 +1,13 @@
 package tui
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 )
 
@@ -60,13 +62,19 @@ func (l *loop) start(o Options) (State, error) {
 	}
 	s := State{
 		W: w, H: h, Agent: "Build", Model: o.Model, Provider: o.Provider, Cwd: shortCwd(o.Cwd, o.Home),
-		Version: o.Version,
+		Version: o.Version, Commands: builtinCommands(),
 	}
 	l.paint(s)
 	if l.histPath != "" {
 		// History is a convenience: an unreadable file means an empty history, not a failed start.
 		hist, _ := loadHistory(l.histPath, o.Cwd)
 		s.Input = Editor{Hist: hist, HistPos: len(hist)}
+	}
+	var notes []string
+	s.Commands, notes = mergeCommands(s.Commands, loadCommands(o.Cwd, o.Home))
+	if len(notes) > 0 {
+		s.Notice = strings.Join(notes, "; ")
+		l.paint(s)
 	}
 	return s, nil
 }
@@ -88,7 +96,7 @@ func (l *loop) events(ctx context.Context, s State) error {
 				return r.err
 			}
 			var quit bool
-			if s, quit = l.apply(s, r.evs); quit {
+			if s, quit = l.apply(ctx, s, r.evs); quit {
 				return nil
 			}
 		case <-expire:
@@ -98,17 +106,20 @@ func (l *loop) events(ctx context.Context, s State) error {
 	}
 }
 
-// apply runs Update for each event and saves sent text to the history file.
-func (l *loop) apply(s State, evs []Event) (State, bool) {
+// apply runs Update for each event, carries out its effects and saves sent text to the history file.
+func (l *loop) apply(ctx context.Context, s State, evs []Event) (State, bool) {
 	for _, ev := range evs {
 		var ef Effect
 		s, ef = Update(s, ev, l.clock())
 		if ev.Key == KeyResize {
 			l.prev = nil // the terminal may have cut or reflowed the screen even at the same size
 		}
-		if ef.Submit != "" && l.histPath != "" {
+		if ef.NeedFiles {
+			s = withFiles(s, listFiles(ctx, l.cwd)) // once per run, bounded by git's 2 s timeout
+		}
+		if typed := cmp.Or(ef.Typed, ef.Submit); typed != "" && l.histPath != "" {
 			// A history write failure must not interrupt typing; the entry is only lost from ↑.
-			_ = appendHistory(l.histPath, l.cwd, ef.Submit)
+			_ = appendHistory(l.histPath, l.cwd, typed)
 		}
 		if ef.Quit {
 			return s, true
