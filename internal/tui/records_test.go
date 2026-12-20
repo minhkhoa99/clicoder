@@ -62,3 +62,30 @@ func TestToKeyRecord(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+func TestFromRecordsPasteTab(t *testing.T) {
+	recs := []keyRecord{{Down: true, Char: 'a'}, {Down: true, VK: 0x09, Char: '\t'}, {Down: true, Char: 'b'}}
+	got := fromRecords(recs, false)
+	if len(got) != 3 || got[1] != (Event{Key: KeyPaste, Text: "\t"}) {
+		t.Fatalf("%+v", got)
+	}
+	if one := fromRecords([]keyRecord{{Down: true, VK: 0x09, Char: '\t'}}, false); one[0].Key != KeyTab {
+		t.Fatal("typed Tab became paste", one)
+	}
+}
+
+func TestPasteMoreWaitsAfterEnter(t *testing.T) {
+	enter := []keyRecord{{Down: true, Char: 'a'}, {Down: true, VK: 0x0D, Char: '\r'}, {VK: 0x0D, Char: '\r'}}
+	calls, paused := 0, false
+	peek := func() bool { calls++; return calls > 1 }
+	if !pasteMore(enter, peek, func() { paused = true }) || !paused {
+		t.Fatal("rest of a paste arriving just after Enter not seen")
+	}
+	paused = false
+	if pasteMore([]keyRecord{{Down: true, Char: 'a'}}, func() bool { return false }, func() { paused = true }) || paused {
+		t.Fatal("waited although the last key is not Enter")
+	}
+	if pasteMore(enter, func() bool { return false }, func() {}) {
+		t.Fatal("a typed Enter counted as paste")
+	}
+}

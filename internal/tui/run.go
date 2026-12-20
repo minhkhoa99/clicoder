@@ -103,6 +103,9 @@ func (l *loop) apply(s State, evs []Event) (State, bool) {
 	for _, ev := range evs {
 		var ef Effect
 		s, ef = Update(s, ev, l.clock())
+		if ev.Key == KeyResize {
+			l.prev = nil // the terminal may have cut or reflowed the screen even at the same size
+		}
 		if ef.Submit != "" && l.histPath != "" {
 			// A history write failure must not interrupt typing; the entry is only lost from ↑.
 			_ = appendHistory(l.histPath, l.cwd, ef.Submit)

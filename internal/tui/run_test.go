@@ -120,3 +120,13 @@ func TestRunCtxCancel(t *testing.T) {
 		t.Fatal(err, c.restored)
 	}
 }
+
+func TestRunResizeRepaintsFully(t *testing.T) {
+	c := newFake()
+	c.send(Event{Key: KeyResize, W: 80, H: 24})
+	close(c.evs)
+	_ = run(context.Background(), c, Options{Getenv: noEnv}, time.Now)
+	if n := strings.Count(c.output(), "\x1b[2J"); n != 2 {
+		t.Fatal("full repaints:", n)
+	}
+}

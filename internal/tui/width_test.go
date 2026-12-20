@@ -17,3 +17,16 @@ func TestClusters(t *testing.T) {
 		t.Fatal(clusterEnd(rs, 1), prevCluster(rs, 4), strWidth(string(rs)))
 	}
 }
+
+func TestRuneWidthEmoji(t *testing.T) {
+	for _, r := range "✅❌⭐⚡⌚⏳☕♈⚽⛔✨❓➕⬛🀄🈚🉐😀" {
+		if runeWidth(r) != 2 {
+			t.Errorf("%U: %d", r, runeWidth(r))
+		}
+	}
+	for _, r := range "aă→✓★☺─┃▀é" {
+		if runeWidth(r) != 1 {
+			t.Errorf("%U: %d", r, runeWidth(r))
+		}
+	}
+}

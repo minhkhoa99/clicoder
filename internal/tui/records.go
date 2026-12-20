@@ -11,6 +11,9 @@ var vkKeys = map[uint16]Key{
 	0x23: KeyEnd, 0x24: KeyHome, 0x25: KeyLeft, 0x26: KeyUp, 0x27: KeyRight, 0x28: KeyDown, 0x2E: KeyDelete,
 }
 
+// pastedKeys are the unmodified keys that, with input queued after them, are pasted text.
+var pastedKeys = map[Event]string{{Key: KeyEnter}: "\n", {Key: KeyTab}: "\t"}
+
 // fromRecords decodes Windows key records. more says the console queue still had records after
 // these. An unmodified Enter with input after it is a pasted newline, so a pasted block is not sent.
 func fromRecords(recs []keyRecord, more bool) []Event {
@@ -33,8 +36,8 @@ func fromRecords(recs []keyRecord, more bool) []Event {
 		if !ok {
 			continue
 		}
-		if ev == (Event{Key: KeyEnter}) && (more || downAfter(recs, i)) {
-			ev = Event{Key: KeyPaste, Text: "\n"}
+		if text, ok := pastedKeys[ev]; ok && (more || downAfter(recs, i)) {
+			ev = Event{Key: KeyPaste, Text: text}
 		}
 		evs = append(evs, ev)
 	}
@@ -95,4 +98,22 @@ func toKeyRecord(d [16]byte) keyRecord {
 		Char: binary.LittleEndian.Uint16(d[10:]),
 		Ctrl: binary.LittleEndian.Uint32(d[12:]),
 	}
+}
+
+// pasteMore reports whether input follows keys. A paste reaches the console in chunks, so when keys
+// end on an Enter and nothing is queued yet, it pauses once and looks again before Enter can submit.
+func pasteMore(keys []keyRecord, peek func() bool, pause func()) bool {
+	if peek() {
+		return true
+	}
+	for i := len(keys) - 1; i >= 0; i-- {
+		if keys[i].Down {
+			if keys[i].VK != 0x0D || recordMod(keys[i].Ctrl) != 0 {
+				return false
+			}
+			pause()
+			return peek()
+		}
+	}
+	return false
 }

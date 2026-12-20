@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -15,6 +16,8 @@ const (
 	keyEvent       = 1
 	sizeEvent      = 4
 	utf8CodePage   = 65001
+	// pasteGrace is how long an Enter that ends a read waits for the rest of a paste.
+	pasteGrace = 15 * time.Millisecond
 )
 
 var (
@@ -69,14 +72,18 @@ func (c *winConsole) Read() ([]Event, error) {
 		return nil, err
 	}
 	var keys []keyRecord
+	resized := false
 	for _, rec := range recs[:n] {
-		if rec.Type == keyEvent {
+		switch rec.Type {
+		case keyEvent:
 			keys = append(keys, toKeyRecord(rec.Data))
+		case sizeEvent:
+			resized = true
 		}
 	}
-	evs := fromRecords(keys, c.keyPending())
+	evs := fromRecords(keys, pasteMore(keys, c.keyPending, func() { time.Sleep(pasteGrace) }))
 	// Some terminals send no size records, so the size is checked after every read too.
-	if w, h, err := c.Size(); err == nil && (w != c.w || h != c.h) {
+	if w, h, err := c.Size(); err == nil && (resized || w != c.w || h != c.h) {
 		c.w, c.h = w, h
 		evs = append(evs, Event{Key: KeyResize, W: w, H: h})
 	}
