@@ -3,6 +3,22 @@
 Work outside Plans 1–4, which are all merged (2026-12-20). Ordered by priority.
 Tick the box and note the commit when an item is done.
 
+## Next up (handoff, 2026-12-20)
+
+Where to pick up on another machine:
+
+1. `git pull` on `main`, then `go build ./... && go test ./...` (Go 1.25 toolchain; `golangci-lint`, `stringer`).
+2. Execute `docs/superpowers/plans/2026-12-20-plan-6-tui-phase-2.md` (TUI phase 2) on a new branch
+   (`plan-6-tui-2`), task by task with TDD. It is approved in outline, not started:
+   - slash popup (two columns, `#fab283` selection, 10 rows + scrollbar, fuzzy filter);
+   - the 12 built-ins (phase-3+ ones answer `/<name> is not available yet (phase N)`);
+   - custom `.md` commands with `$ARGUMENTS` (moved up from phase 5 at the user's request);
+   - Ctrl+P palette, Tab Build/Plan, `@` file popup, `/help`, `/clear`, `/new`, `/editor`, `/exit`.
+3. Stop after phase 2 so the user can try it in Windows Terminal and cmd.exe, as for phase 1.
+4. Then phases 3–5 (spec §13): AI + streaming + Markdown; tools + permissions + diff; sessions.
+
+Try the current state: `go install -trimpath -ldflags "-s -w" ./cmd/clicoder`, then `clicoder --tui`.
+
 ## Verify what exists
 
 - [ ] **Real-model run.** `evolve`, hooks and subagents are only tested against fake
