@@ -22,6 +22,8 @@ func update(s State, ev Event, now time.Time) (State, Effect) {
 	case ev.Key == KeyResize:
 		s.W, s.H = ev.W, ev.H
 		return s, Effect{}
+	case s.Ask != nil:
+		return askKey(s, ev)
 	case ev.Key == KeyRune && ev.Rune == 'c' && ev.Mod == ModCtrl:
 		return ctrlCKey(s, now)
 	}
@@ -44,6 +46,8 @@ func update(s State, ev Event, now time.Time) (State, Effect) {
 		return s, Effect{}
 	case ev.Key == KeyTab:
 		return s, Effect{} // no second agent to switch to
+	case ev.Key == KeyEsc && s.Busy:
+		return s, Effect{Cancel: true}
 	}
 	before := s.Input.Text()
 	in, act := s.Input.Apply(ev)
@@ -59,7 +63,7 @@ func update(s State, ev Event, now time.Time) (State, Effect) {
 	return syncPopup(s, before)
 }
 
-// submit runs "/command args", or sends the input. Phase 2: a sent message is only echoed.
+// submit runs "/command args", or sends the input: to the Backend, or only echoed without one.
 func submit(s State) (State, Effect) {
 	text := s.Input.Text()
 	it, args, unknown := slashCommand(text, s.Commands)
@@ -67,15 +71,19 @@ func submit(s State) (State, Effect) {
 	case unknown:
 		s.Notice = "unknown command " + strings.Fields(text)[0]
 		return s, Effect{}
+	case s.Busy && (it.Name == "" || startsTurn(it)):
+		s.Notice = busyNotice // one turn at a time; the input waits
+		return s, Effect{}
 	case it.Name != "":
 		if it.Kind == ItemCustom || it.Phase == 0 && args == "" {
 			s.Input = setInput(s.Input, "") // otherwise keep text the command would drop
 		}
 		return runCommand(s, it, args)
 	}
-	s.Msgs = append(slices.Clip(s.Msgs), text)
+	s.Log = append(slices.Clip(s.Log), Entry{Kind: EntryUser, Text: text, Mode: s.Mode})
 	s.Input = s.Input.Sent()
-	return s, Effect{Submit: text}
+	s.Busy, s.Follow = s.HasAI, true
+	return s, Effect{Submit: text, Turn: turnText(s, text)}
 }
 
 // nextMode cycles ask → auto-edit → plan, then bypass when --yes allowed it, then ask.
@@ -117,6 +125,8 @@ func ctrlC(s State, now time.Time) (State, Effect) {
 	case len(s.Input.Buf) > 0:
 		s.Input = setInput(s.Input, "")
 		s.QuitAt = time.Time{}
+	case s.Busy:
+		return s, Effect{Cancel: true}
 	case now.Before(s.QuitAt):
 		return s, Effect{Quit: true}
 	default:

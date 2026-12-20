@@ -58,7 +58,7 @@ func TestViewTinySizes(t *testing.T) {
 		s := st()
 		s.W, s.H = wh[0], wh[1]
 		f := View(s, t0)
-		s.Msgs = []string{"x"}
+		s.Log = entries("x")
 		g := View(s, t0)
 		for _, fr := range []*Frame{f, g} {
 			if fr.CX >= 0 && (fr.CX >= fr.W || fr.CY >= fr.H || fr.CY < 0) {
@@ -70,7 +70,7 @@ func TestViewTinySizes(t *testing.T) {
 
 func TestViewChat(t *testing.T) {
 	s := st()
-	s.Msgs = []string{"first", "second"}
+	s.Log = entries("first", "second")
 	s.Status = Status{Tokens: 12400, Ctx: 0.09, Cache: 0.81}
 	rows := strings.Split(View(s, t0).String(), "\n")
 	if !strings.Contains(rows[23], "12.4k tok · ctx 9% · cache 81%") {
@@ -88,7 +88,7 @@ func TestViewChat(t *testing.T) {
 func TestViewChatWrapsAndClips(t *testing.T) {
 	s := st()
 	s.W, s.H = 20, 8
-	s.Msgs = []string{"old", "a long message that wraps"}
+	s.Log = entries("old", "a long message that wraps")
 	out := View(s, t0).String()
 	if strings.Contains(out, "old") || !strings.Contains(out, "┃ that wraps") {
 		t.Fatal(out)
@@ -97,7 +97,7 @@ func TestViewChatWrapsAndClips(t *testing.T) {
 
 func TestViewQuitHint(t *testing.T) {
 	s := st()
-	s.Msgs = []string{"x"}
+	s.Log = entries("x")
 	s.QuitAt = t0.Add(time.Second)
 	if !strings.Contains(View(s, t0).String(), "ctrl+c again to exit") {
 		t.Fatal("hint missing")
@@ -109,7 +109,7 @@ func TestViewQuitHint(t *testing.T) {
 
 func TestInputGrowsToSixRows(t *testing.T) {
 	s := st()
-	s.Msgs = []string{"x"}
+	s.Log = entries("x")
 	s.Input = typeText(Editor{}, strings.Repeat("line\n", 20)+"end")
 	if n := inputRows(s, 78); n != 6 {
 		t.Fatal(n)
@@ -149,7 +149,7 @@ func TestViewLongCwdKeepsVersion(t *testing.T) {
 	if !strings.HasSuffix(last, "v1.2.3") || !strings.Contains(last, "…") || !strings.Contains(last, "to/app") {
 		t.Fatalf("%q", last)
 	}
-	s.Msgs, s.QuitAt, s.Status.Tokens = []string{"x"}, t0.Add(time.Second), 123456
+	s.Log, s.QuitAt, s.Status.Tokens = entries("x"), t0.Add(time.Second), 123456
 	last = strings.Split(View(s, t0).String(), "\n")[s.H-1]
 	if !strings.HasSuffix(last, " "+quitHint) || strings.Count(last, "ctrl+c") != 1 || !strings.HasPrefix(last, " 123") {
 		t.Fatalf("%q", last)

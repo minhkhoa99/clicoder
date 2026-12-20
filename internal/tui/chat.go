@@ -26,7 +26,8 @@ func chat(f *Frame, s State, now time.Time) {
 func drawMessages(f *Frame, s State, areaH int) {
 	var rows []string
 	var bar []bool
-	for i, m := range s.Msgs {
+	for i, e := range s.Log {
+		m := e.Text
 		if i > 0 {
 			rows, bar = append(rows, ""), append(bar, false)
 		}

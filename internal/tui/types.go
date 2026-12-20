@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"clicoder/internal/model"
 	"context"
+	"encoding/json"
 	"os"
 	"time"
 )
@@ -89,7 +90,7 @@ type Status struct {
 type State struct {
 	W, H                                 int
 	Input                                Editor
-	Msgs                                 []string // sent messages (phase 1: echoed only)
+	Log                                  []Entry // the transcript
 	Agent, Model, Provider, Cwd, Version string
 	Mode                                 model.PermMode // what the AI may do without asking
 	BypassOK                             bool           // --yes: shift+tab also reaches bypass
@@ -100,6 +101,12 @@ type State struct {
 	Pop                                  Popup
 	PopOff                               bool // Esc closed the slash or "@" popup; open again on a text change
 	Notice                               string
+	HasAI                                bool      // a Backend runs turns; without one a message is only echoed
+	Busy                                 bool      // a turn or a compaction is running
+	Ask                                  *Ask      // a tool call waiting for the user's yes or no
+	Follow                               bool      // the transcript shows its end, following new text
+	Top                                  int       // first transcript row shown when not following
+	NewBelow                             bool      // text arrived below the rows shown
 	NoticeAt                             time.Time // when Notice appeared: it hides noticeFor later
 	Help                                 bool
 }
@@ -109,9 +116,43 @@ type Effect struct {
 	Submit    string
 	Typed     string // what the user typed, for the history, when it differs from Submit
 	Quit      bool
-	NeedFiles bool // list the project files and pass them to withFiles
-	Editor    bool // edit the input in the external editor
+	NeedFiles bool   // list the project files and pass them to withFiles
+	Editor    bool   // edit the input in the external editor
+	Turn      string // text for the model: start a turn
+	Cancel    bool   // stop the running turn
+	Reply     bool   // answer the pending ask with Allow
+	Allow     bool
+	Compact   bool // summarize the conversation now
+	Reset     bool // the next turn starts a new session
 }
+
+// AgentEvent is one thing a turn reports to the UI.
+type AgentEvent struct {
+	Kind  AgentKind
+	Text  string          // AgentText: a streamed chunk; AgentWarn: the warning
+	Tool  string          // AgentTool, AgentAsk: the tool's name
+	Input json.RawMessage // AgentTool, AgentAsk: its input
+	End   TurnEnd         // AgentEnd
+	Reply chan<- bool     // AgentAsk: where the answer goes; buffered, so answering never blocks
+}
+
+// TurnEnd is how a turn or a compaction ended.
+type TurnEnd struct {
+	Status Status // the session's totals after it
+	Note   string // a line to show: "[cancelled]", "error: …", "conversation compacted", a warning
+	Err    bool   // Note is an error
+}
+
+// Entry is one item of the transcript.
+type Entry struct {
+	Kind      EntryKind
+	Text      string         // user text, the AI's Markdown, a note
+	Tool, Arg string         // EntryTool: display name and main argument
+	Mode      model.PermMode // EntryUser: the mode it was sent in
+}
+
+// Ask is a tool call waiting for the user's yes or no.
+type Ask struct{ Tool, Arg string }
 
 // recDecoder decodes Windows key records across reads: a surrogate pair can span two reads.
 type recDecoder struct {
@@ -141,8 +182,9 @@ type homeRects struct {
 // Options configure Run.
 type Options struct {
 	Model, Provider, Cwd, Version string
-	Yes                           bool   // start in bypass mode, and let shift+tab reach it
-	Home                          string // user home: history file and "~"; "" = no history
+	Yes                           bool    // start in bypass mode, and let shift+tab reach it
+	Backend                       Backend // runs turns; nil echoes messages (no AI)
+	Home                          string  // user home: history file and "~"; "" = no history
 	Getenv                        func(string) string
 	edit                          func(ctx context.Context, text string) (string, error) // test seam for /editor
 	interrupts                    <-chan os.Signal                                       // Ctrl+Break, kill -INT

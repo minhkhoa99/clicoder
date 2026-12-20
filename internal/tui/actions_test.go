@@ -33,14 +33,14 @@ func TestCommandAgents(t *testing.T) {
 
 func TestCommandClear(t *testing.T) {
 	s := st()
-	s.Msgs = []string{"a"}
+	s.Log = entries("a")
 	s.Status.Tokens = 5
-	if s, _ = enter(s, "/clear"); s.Msgs != nil || s.Input.Text() != "" || s.Status.Tokens != 5 {
-		t.Fatal(s.Msgs, s.Input.Text())
+	if s, _ = enter(s, "/clear"); s.Log != nil || s.Input.Text() != "" || s.Status.Tokens != 5 {
+		t.Fatal(s.Log, s.Input.Text())
 	}
-	s.Msgs = []string{"a"}
-	if s, _ = enter(s, "/new"); s.Msgs != nil || s.Status.Tokens != 0 {
-		t.Fatal(s.Msgs, s.Status)
+	s.Log = entries("a")
+	if s, _ = enter(s, "/new"); s.Log != nil || s.Status.Tokens != 0 {
+		t.Fatal(s.Log, s.Status)
 	}
 }
 
@@ -82,8 +82,8 @@ func TestSlashArgs(t *testing.T) {
 	if ef.Submit != "Review parser." || ef.Typed != "/review parser" || s.Input.Text() != "" {
 		t.Fatalf("%+v %q", ef, s.Input.Text())
 	}
-	if s.Msgs[len(s.Msgs)-1] != "Review parser." || s.Input.Hist[len(s.Input.Hist)-1] != "/review parser" {
-		t.Fatal(s.Msgs, s.Input.Hist)
+	if s.Log[len(s.Log)-1].Text != "Review parser." || s.Input.Hist[len(s.Input.Hist)-1] != "/review parser" {
+		t.Fatal(s.Log, s.Input.Hist)
 	}
 	if s, ef = enter(s, "/help me"); !s.Help || ef.Submit != "" {
 		t.Fatal("a built-in takes args too, and ignores them", ef)

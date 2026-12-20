@@ -15,7 +15,7 @@ func View(s State, now time.Time) *Frame {
 	for i := range f.Cells {
 		f.Cells[i].St = Style{BG: colBG}
 	}
-	if len(s.Msgs) == 0 {
+	if len(s.Log) == 0 {
 		welcome(f, s, now)
 	} else {
 		chat(f, s, now)

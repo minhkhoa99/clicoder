@@ -70,3 +70,25 @@ const (
 	PopFiles
 	PopAgents
 )
+
+// AgentKind is the kind of an AgentEvent.
+type AgentKind uint8
+
+const (
+	AgentText AgentKind = iota
+	AgentTool
+	AgentAsk
+	AgentWarn
+	AgentEnd
+)
+
+// EntryKind is the kind of a transcript Entry.
+type EntryKind uint8
+
+const (
+	EntryUser EntryKind = iota
+	EntryAI
+	EntryTool
+	EntryNote
+	EntryErr
+)

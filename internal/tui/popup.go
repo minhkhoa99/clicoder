@@ -70,6 +70,11 @@ func choose(s State) (State, Effect) {
 	}
 	it := p.Items[p.Sel]
 	s.Pop = Popup{}
+	waits := it.Kind == ItemCustom && strings.Contains(it.Prompt, "$ARGUMENTS")
+	if s.Busy && startsTurn(it) && !waits && p.Kind != PopFiles {
+		s.Notice = busyNotice // the input stays as typed
+		return s, Effect{}
+	}
 	switch p.Kind {
 	case PopFiles:
 		return fill(s, p), Effect{}
@@ -79,7 +84,7 @@ func choose(s State) (State, Effect) {
 	case PopSlash:
 		s.Input = setInput(s.Input, "")
 	}
-	if it.Kind == ItemCustom && strings.Contains(it.Prompt, "$ARGUMENTS") {
+	if waits {
 		if len(s.Input.Buf) > 0 {
 			s.Input = s.Input.Sent() // a palette draft stays reachable with ↑
 		}

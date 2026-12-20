@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"slices"
 	"testing"
 	"time"
 )
@@ -11,7 +10,7 @@ var t0 = time.Unix(1000, 0)
 func st() State {
 	return State{
 		W: 80, H: 24, Agent: "Build", Model: "claude-opus-5-5", Provider: "Anthropic", Cwd: "~/app",
-		Version: "v0.1.0", Commands: builtinCommands(),
+		Version: "v0.1.0", Commands: builtinCommands(), Follow: true,
 	}
 }
 
@@ -49,8 +48,8 @@ func TestSubmitEchoes(t *testing.T) {
 	s := st()
 	s.Input = typeText(Editor{}, "hello")
 	s, ef := Update(s, key(KeyEnter, 0), t0)
-	if ef.Submit != "hello" || !slices.Equal(s.Msgs, []string{"hello"}) || s.Input.Text() != "" {
-		t.Fatal(ef, s.Msgs)
+	if ef.Submit != "hello" || len(s.Log) != 1 || s.Log[0].Text != "hello" || s.Input.Text() != "" {
+		t.Fatal(ef, s.Log)
 	}
 }
 
@@ -72,4 +71,13 @@ func TestShortCwd(t *testing.T) {
 			t.Errorf("%v: %q", c, got)
 		}
 	}
+}
+
+// entries is a transcript of user messages.
+func entries(texts ...string) []Entry {
+	var es []Entry
+	for _, t := range texts {
+		es = append(es, Entry{Kind: EntryUser, Text: t})
+	}
+	return es
 }

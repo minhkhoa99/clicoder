@@ -26,7 +26,7 @@ func colOf(f *Frame, y int, s string) int {
 
 func chatWith(text string) State {
 	s := st()
-	s.Msgs = []string{"hi"}
+	s.Log = entries("hi")
 	s, _ = typeIn(s, text)
 	return s
 }
@@ -134,7 +134,7 @@ func TestNoticeDrawn(t *testing.T) {
 	if y := rowOf(f, "unknown command /zz"); y != 19 || cell(f, 1, y).St.FG != colGray {
 		t.Fatalf("chat: row above the box\n%s", f)
 	}
-	s.Msgs = nil
+	s.Log = nil
 	f = View(s, t0)
 	if rowOf(f, "unknown command /zz") < 0 || rowOf(f, "ctrl+p commands") >= 0 {
 		t.Fatalf("welcome: in place of the key hints\n%s", f)

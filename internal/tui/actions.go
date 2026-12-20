@@ -21,10 +21,12 @@ func runCommand(s State, it Item, args string) (State, Effect) {
 	case "agents":
 		s.Pop = agentsPopup(s.Agent)
 	case "new":
-		s.Status = Status{} // phase 2 has no session: a new one is an empty screen and status
-		s.Msgs = nil
+		s.Status, s.Log = Status{}, nil
+		return s, Effect{Reset: s.HasAI}
+	case "compact", "init":
+		return aiCommand(s, it.Name)
 	case "clear":
-		s.Msgs = nil
+		s.Log = nil
 	case "editor":
 		return s, Effect{Editor: true}
 	case "exit":
@@ -42,10 +44,33 @@ func runCustom(s State, it Item, args string) (State, Effect) {
 		return s, Effect{}
 	}
 	typed := strings.TrimSpace("/" + it.Name + " " + args)
-	s.Msgs = append(slices.Clip(s.Msgs), prompt)
+	s.Log = append(slices.Clip(s.Log), Entry{Kind: EntryUser, Text: prompt, Mode: s.Mode})
 	sent := setInput(s.Input, typed).Sent()
 	s.Input.Hist, s.Input.HistPos = sent.Hist, len(sent.Hist) // a palette pick keeps the draft
-	return s, Effect{Submit: prompt, Typed: typed}
+	s.Busy, s.Follow = s.HasAI, true
+	return s, Effect{Submit: prompt, Typed: typed, Turn: turnText(s, prompt)}
+}
+
+// aiCommand runs /compact or /init on the Backend; without one they wait for phase 3.
+func aiCommand(s State, name string) (State, Effect) {
+	if !s.HasAI {
+		s.Notice = "/" + name + " is not available yet (phase 3)"
+		return s, Effect{}
+	}
+	s.Busy, s.Follow = true, true
+	if name == "compact" {
+		return s, Effect{Compact: true}
+	}
+	s.Log = append(slices.Clip(s.Log), Entry{Kind: EntryUser, Text: "/init", Mode: s.Mode})
+	return s, Effect{Submit: initPrompt, Typed: "/init", Turn: initPrompt}
+}
+
+// turnText is text when a Backend will run it, else "".
+func turnText(s State, text string) string {
+	if s.HasAI {
+		return text
+	}
+	return ""
 }
 
 // agentsPopup lists the agents with the current one selected. Plan is a mode now (shift+tab).
