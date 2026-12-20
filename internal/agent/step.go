@@ -86,6 +86,9 @@ func (a *Agent) runOne(ctx context.Context, call model.Block) model.Block {
 	return res
 }
 
+// planRefusal is the tool result of an edit in plan mode.
+const planRefusal = "Plan mode is read-only; ask the user to switch modes (shift+tab)"
+
 // admit fires pre-tool, then applies the policy and asks the user, on the input as the
 // hooks left it. Hooks can block a call but never approve one. A non-empty refusal is
 // the error result to return instead of running.
@@ -105,6 +108,8 @@ func (a *Agent) admit(ctx context.Context, call model.Block) (model.Block, strin
 	switch Decide(a.Cfg, call.ToolName, call.Input) {
 	case DecideDeny:
 		return call, "denied by policy"
+	case DecideReadOnly:
+		return call, planRefusal
 	case DecideAsk:
 		ok, err := a.ask(ctx, call)
 		if err != nil || ctx.Err() != nil {

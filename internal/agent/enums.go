@@ -9,4 +9,5 @@ const (
 	DecideRun Decision = iota
 	DecideAsk
 	DecideDeny
+	DecideReadOnly // an edit in plan mode
 )

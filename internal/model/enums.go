@@ -1,6 +1,6 @@
 package model
 
-//go:generate stringer -type=Role,BlockKind,StopReason,TestStatus
+//go:generate stringer -type=Role,BlockKind,StopReason,TestStatus,PermMode
 
 // Values are persisted in session logs: append new ones at the end, never reorder.
 
@@ -41,4 +41,14 @@ const (
 	TestNone TestStatus = iota
 	TestPass
 	TestFail
+)
+
+// PermMode is which tool calls run without asking the user. Not persisted.
+type PermMode uint8
+
+const (
+	PermAutoEdit PermMode = iota // edits run, shell asks unless allowed: the zero value, the line REPL's mode
+	PermAsk                      // edits and shell ask
+	PermPlan                     // read-only: edits are refused, shell always asks
+	PermBypass                   // everything runs; the deny list still blocks
 )

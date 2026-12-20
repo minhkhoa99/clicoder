@@ -15,6 +15,7 @@ type Config struct {
 	Allow    []string
 	Deny     []string
 	Yes      bool
+	Mode     model.PermMode
 	MaxSteps int
 
 	TaskBudget int // 0 = off

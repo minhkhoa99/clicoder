@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"clicoder/internal/model"
 	"encoding/json"
 	"strings"
 )
@@ -43,12 +44,24 @@ func Match(pattern, cmd string) bool {
 	return s == ""
 }
 
-// Decide applies the policy: deny always wins; allow only covers plain commands made of
-// safe characters with no risky flags. Deny is a guard rail, not a sandbox.
+// Decide applies the policy of cfg.Mode: deny always wins; allow only covers plain commands made
+// of safe characters with no risky flags. Deny is a guard rail, not a sandbox.
 func Decide(cfg Config, name string, input json.RawMessage) Decision {
-	if name != "shell" {
+	switch {
+	case name == "shell":
+		return decideShell(cfg, input)
+	case name != "edit":
 		return DecideRun
+	case cfg.Mode == model.PermAsk:
+		return DecideAsk
+	case cfg.Mode == model.PermPlan:
+		return DecideReadOnly
 	}
+	return DecideRun
+}
+
+// decideShell: deny blocks; plan mode always asks; bypass or --yes runs; allow runs safe commands.
+func decideShell(cfg Config, input json.RawMessage) Decision {
 	var in shellArgs
 	if err := json.Unmarshal(input, &in); err != nil || in.Command == "" {
 		return DecideAsk
@@ -58,7 +71,10 @@ func Decide(cfg Config, name string, input json.RawMessage) Decision {
 			return DecideDeny
 		}
 	}
-	if cfg.Yes || (safeCommand(in.Command) && matchAny(cfg.Allow, in.Command)) {
+	switch {
+	case cfg.Mode == model.PermPlan:
+		return DecideAsk
+	case cfg.Yes || cfg.Mode == model.PermBypass || safeCommand(in.Command) && matchAny(cfg.Allow, in.Command):
 		return DecideRun
 	}
 	return DecideAsk

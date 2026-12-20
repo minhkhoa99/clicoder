@@ -11,14 +11,15 @@ func _() {
 	_ = x[DecideRun-0]
 	_ = x[DecideAsk-1]
 	_ = x[DecideDeny-2]
+	_ = x[DecideReadOnly-3]
 }
 
-const _Decision_name = "DecideRunDecideAskDecideDeny"
+const _Decision_name = "DecideRunDecideAskDecideDenyDecideReadOnly"
 
-var _Decision_index = [...]uint8{0, 9, 18, 28}
+var _Decision_index = [...]uint8{0, 9, 18, 28, 42}
 
 func (i Decision) String() string {
-	if i < 0 || i > 2 {
+	if i < 0 || i > 3 {
 		return "Decision(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
 	idx := uint64(i) - 0
