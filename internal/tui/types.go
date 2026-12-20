@@ -232,12 +232,3 @@ type Popup struct {
 	Sel, Top int
 	Query    string
 }
-
-// span is a run of text in one style.
-type span struct {
-	Text string
-	St   Style
-}
-
-// mdLine is one rendered row of Markdown.
-type mdLine []span

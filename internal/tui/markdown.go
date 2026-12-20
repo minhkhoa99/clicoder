@@ -119,15 +119,6 @@ func codeRow(sp []span, w int) mdLine {
 	return row
 }
 
-// highlightLines styles code lines; one plain span per line until the highlighter lands.
-func highlightLines(_ string, lines []string) [][]span {
-	out := make([][]span, len(lines))
-	for i, l := range lines {
-		out[i] = []span{{Text: l, St: stCode}}
-	}
-	return out
-}
-
 // mdList renders a list item: "•" for -, * and +, numbers kept, 2 columns per nesting level, wrapped
 // lines hanging under the text.
 func mdList(l string, w int) []mdLine {
