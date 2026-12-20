@@ -2,12 +2,14 @@ package config
 
 import (
 	"clicoder/internal/model"
+	"cmp"
 	"flag"
 	"fmt"
 	"os"
 )
 
-// Load parses args (without the program name). Flags beat environment; both beat harness.json.
+// Load parses args (without the program name). Flags beat environment; both beat config.json, which
+// beats harness.json.
 func Load(args []string, getenv func(string) string) (Config, error) {
 	wd, err := os.Getwd()
 	if err != nil {
@@ -35,5 +37,9 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 	if home, err := os.UserHomeDir(); err == nil {
 		c.Home = home // unknown home: no global harness layer
 	}
+	if c.File, err = ReadFile(c.Home); err != nil {
+		return Config{}, err
+	}
+	c.Model = cmp.Or(c.Model, c.File.Model) // not explicit: a resumed session keeps its own model
 	return c, nil
 }

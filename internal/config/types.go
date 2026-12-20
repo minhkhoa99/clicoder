@@ -18,6 +18,22 @@ type Config struct {
 
 	// Explicit holds the names of flags set on the command line or by environment.
 	Explicit map[string]bool
+
+	File File // ~/.clicoder/config.json
+}
+
+// File is ~/.clicoder/config.json. Keys never go in it: a provider names the env var that holds its key.
+type File struct {
+	Model     string              `json:"model,omitempty"`
+	Providers map[string]Provider `json:"providers,omitempty"`
+	Recent    []string            `json:"recent,omitempty"` // models picked, newest first
+}
+
+// Provider is an OpenAI-compatible API added in config.json. An empty KeyEnv means it needs no key.
+type Provider struct {
+	BaseURL string   `json:"baseURL"`
+	KeyEnv  string   `json:"keyEnv,omitempty"`
+	Models  []string `json:"models,omitempty"`
 }
 
 // Evolve is the configuration of `clicoder evolve`.
