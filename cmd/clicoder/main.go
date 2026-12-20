@@ -28,7 +28,7 @@ func main() {
 		os.Exit(2)
 	}
 	term := &ui.Prompter{In: bufio.NewReader(os.Stdin), Out: os.Stdout}
-	if err := run(context.Background(), cfg, term, llm.NewAnthropic()); err != nil {
+	if err := run(context.Background(), cfg, term, llm.NewRouter(os.Getenv)); err != nil {
 		fmt.Fprintln(os.Stderr, "clicoder:", err)
 		os.Exit(1)
 	}
@@ -46,7 +46,7 @@ func mainEvolve() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	term := &ui.Prompter{In: bufio.NewReader(os.Stdin), Out: os.Stdout}
-	err = runEvolve(ctx, ec, term, llm.NewAnthropic())
+	err = runEvolve(ctx, ec, term, llm.NewRouter(os.Getenv))
 	stop()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "clicoder evolve:", err)
