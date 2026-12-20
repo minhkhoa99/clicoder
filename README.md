@@ -1,6 +1,143 @@
 # clicoder
 
 Lightweight CLI coding agent in Go: fast startup, low RAM, few tokens, native Windows.
+Single static binary, standard library plus the official Anthropic SDK.
 
-Build: `go build -trimpath -ldflags "-s -w" -o bin/clicoder.exe ./cmd/clicoder`
-Run: `bin/clicoder.exe` (auth: `ant auth login` or `ANTHROPIC_API_KEY`)
+## Build and run
+
+```bash
+go build -trimpath -ldflags "-s -w" -o bin/clicoder.exe ./cmd/clicoder
+bin/clicoder.exe                 # REPL in the current directory
+```
+
+Release binaries for windows/linux/darwin × amd64/arm64 are attached to each `v*` tag.
+
+| Command | What it does |
+|---|---|
+| `clicoder [flags]` | start a new session |
+| `clicoder resume [id] [flags]` | continue a past session; without `id`, pick from the newest 20 |
+| `clicoder fork [id] [flags]` | copy a past session to a new id and continue the copy; the original stays as it was |
+| `clicoder evolve [flags]` | improve the harness from past sessions (see below) |
+
+| Flag | Meaning |
+|---|---|
+| `--model` / `CLICODER_MODEL` | model id (default from `harness.json`) |
+| `--effort` | `low`, `medium`, `high`, `xhigh`, `max` |
+| `--root` | project root (default: current directory) |
+| `--resume <id>` | same as `clicoder resume <id>` |
+| `--yes` | run shell commands without asking; the deny list still applies |
+| `--quiet` | hide the cost band after each turn; warnings still show |
+| `--trust-hooks` | trust the project's `.clicoder/hooks.json` as it is now, then run |
+
+Model and effort are fixed per session (changing them would throw away the prompt cache).
+
+## Providers
+
+| Model id | Provider | Key |
+|---|---|---|
+| `claude-opus-5-5`, `claude-…` | Anthropic | `ANTHROPIC_API_KEY` or `ant auth login` |
+| `openai/<model>` | OpenAI | `OPENAI_API_KEY` |
+| `deepseek/<model>` | DeepSeek | `DEEPSEEK_API_KEY` |
+| `gemini/<model>` | Google Gemini (OpenAI-compatible endpoint) | `GEMINI_API_KEY` |
+
+`OPENAI_BASE_URL`, `DEEPSEEK_BASE_URL` and `GEMINI_BASE_URL` point a provider at another
+OpenAI-compatible server (a proxy, OpenRouter, Ollama…).
+
+Non-Anthropic models get no prompt-cache breakpoints (the providers cache on their own), no
+`effort` or task budget, and no price in the cost band. Unknown models are assumed to have a
+200k context window; set `contextWindow` in `harness.json` when yours differs.
+
+## Harness
+
+Everything around the model is plain files, merged in three layers; a higher layer replaces a
+lower one file by file:
+
+1. embedded defaults (in the binary);
+2. `~/.clicoder/harness/` (yours, all projects);
+3. `<project>/.clicoder/harness/` (this project).
+
+| File | Role |
+|---|---|
+| `system.md`, `guardrails.md`, `tools.md` | system prompt, in that order (cached) |
+| `lessons.md` | lessons `clicoder evolve` adopted |
+| `skills/<name>.md` | skills the model loads on demand with the `skill` tool |
+| `profiles/<name>.json` | subagent profiles for the `task` tool |
+| `harness.json` | `model`, `effort`, `tools`, `allow`, `deny`, `test`, `taskBudget`, `contextWindow` |
+
+`allow` and `deny` are shell command patterns: matching `allow` runs without asking, matching `deny`
+never runs. Commands matching `test` report pass/fail in the cost band. A session keeps the prompt,
+tools and skills it started with; resuming after the harness changed prints a note.
+
+### Subagents
+
+The `task` tool runs a subagent in its own session log with a profile from `profiles/`:
+
+```json
+{ "tools": ["read", "grep", "skill"], "effort": "low", "maxSteps": 30, "prompt": "You are a subagent. …" }
+```
+
+`model` (default: the parent's), `taskBudget` and `maxSteps` (1–50) are optional. The `task`
+tool is offered only when at least one profile exists. The default profile `explore` is read-only.
+
+## Hooks
+
+`~/.clicoder/hooks.json` and `<project>/.clicoder/hooks.json` run commands on events:
+
+```json
+[
+  { "event": "post-tool", "match": "edit", "command": "go vet ./...", "timeout": 30 },
+  { "event": "pre-tool", "match": "shell", "command": "python check.py" }
+]
+```
+
+- Events: `pre-step`, `pre-request`, `pre-tool`, `post-tool`, `turn-end`.
+- `match` is a glob on the tool name, for `pre-tool` and `post-tool` only.
+- The event payload arrives as JSON on stdin, with Claude Code's key names
+  (`hook_event_name`, `session_id`, `tool_name`, `tool_input`, `tool_response`, …).
+- Exit 0 continues; exit 2 blocks, and stderr goes to the model; any other code warns and continues.
+  `timeout` is in seconds (default 10, max 600).
+- A project's hooks run only after you trust them: review the file, then run
+  `clicoder --trust-hooks`. Any change to the file needs trusting again.
+
+## `clicoder evolve`
+
+Learns from your sessions and proposes a better harness: **reflect** (the model reads a session
+and proposes up to `k` edits) → **probe** (each candidate replays the session's first task in a
+throwaway `git worktree`) → **compare** (deterministic score: done, tests, tokens) → **adopt**
+(asks first, then writes the project layer and saves the old one under `history/<hash>/`).
+
+| Flag | Meaning |
+|---|---|
+| `--session <id>` / `--last N` | which sessions to learn from (default: the newest one) |
+| `--k N` | most candidates to probe, 1–5 (default 2) |
+| `--budget 200k` | token budget for the whole run |
+| `--yes` | adopt the winner without asking |
+| `--global` | edit `~/.clicoder/harness` instead of the project's |
+| `--rollback <hash>` | restore the harness saved under that hash |
+
+Limits, by design:
+
+- Only sessions started at the repository root, whose first turn finished, with an uncommitted
+  diff ≤ 1 MiB, can be replayed. Untracked files are not replayed.
+- Probes run in a clean worktree: gitignored files (`node_modules`, `.venv`, `.env`, builds) are
+  missing, so tasks that need them never get a winner.
+- Probes never ask: shell commands outside `allow` and your own `test` patterns are denied.
+- Candidates replace whole files and edit only `system.md`, `tools.md` and `skills/<name>.md`,
+  never `guardrails.md`.
+
+## Sessions
+
+Each session is an append-only log, `.clicoder/sessions/<id>.jsonl` (the folder ignores itself in
+git). Everything the model saw can be rebuilt from it. Format: [docs/session-log.md](docs/session-log.md).
+
+## Develop
+
+```bash
+go vet ./... && go test ./... && golangci-lint run && go run ./tools/archcheck ./...
+```
+
+Rules for contributors (and agents) are in `CLAUDE.md` and `.claude/rules/`.
+
+## License
+
+MIT

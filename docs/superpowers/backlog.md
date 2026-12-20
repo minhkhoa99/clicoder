@@ -8,31 +8,40 @@ Tick the box and note the commit when an item is done.
 - [ ] **Real-model run.** `evolve`, hooks and subagents are only tested against fake
   providers. Do one run on a small git repo: a task, then `clicoder evolve`, then
   `--rollback`. Check the reflect prompt quality and the probe token cost.
-- [ ] **Re-measure targets.** Startup < 20 ms and idle RAM < 30 MB (CLAUDE.md). Plans 2–4 added
+- [x] **Re-measure targets.** Startup < 20 ms and idle RAM < 30 MB (CLAUDE.md). Plans 2–4 added
   code and nobody re-measured. The first task now runs `git` (a few tens of ms), but startup should not.
+  Measured 2026-12-20 on Windows 11, release build (10.7 MB): `--help` 12 ms, launch to EOF exit
+  (harness load + session open) 14 ms, median of 10 incl. process spawn; idle at the prompt
+  9 MB working set, 13 MB private.
 
 ## Project hygiene
 
-- [ ] **README.** It has only build/run. Add:
+- [x] **README.** It has only build/run. Add: (done 2026-12-20, plus providers and resume/fork)
   - harness layers;
   - `hooks.json` and `--trust-hooks`;
   - profiles and the task tool;
   - `clicoder evolve`, with `--rollback` and its limits;
   - the `--yes` and `--quiet` flags.
-- [ ] **CI** (GitHub Actions, no `.github/` yet): `go vet`, `go test`, `golangci-lint`,
-  `go run ./tools/archcheck ./...` on push and PR, on Windows and Linux.
-- [ ] **Release builds:** `CGO_ENABLED=0` static binaries for windows/linux/darwin × amd64/arm64,
-  built on tag.
-- [ ] **LICENSE:** the repo is public without one.
+- [x] **CI** (GitHub Actions, no `.github/` yet): `go vet`, `go test`, `golangci-lint`,
+  `go run ./tools/archcheck ./...` on push and PR, on Windows and Linux. `.github/workflows/ci.yml`;
+  the Linux test run was checked locally under WSL (one Windows-only path case now skips elsewhere).
+- [x] **Release builds:** `CGO_ENABLED=0` static binaries for windows/linux/darwin × amd64/arm64,
+  built on tag. `.github/workflows/release.yml`: on `v*` tags, binaries + `SHA256SUMS` on a GitHub release.
+- [x] **LICENSE:** the repo is public without one. MIT (2026-12-20).
 - [x] **Commit author email.** History rewritten to the GitHub noreply address and force-pushed
   (2026-12-20). This repo's `user.email` is set to that noreply address too.
 
 ## Features
 
-- [ ] **More providers** (OpenAI, DeepSeek, Gemini…) behind `agent.Provider`, one file each in
-  `internal/llm` (spec §12b).
-- [ ] **Subcommands** `clicoder resume` (pick a past session) and `clicoder fork` (spec §14).
-- [ ] **Exact JSON format of each session event**, documented (spec §14).
+- [x] **More providers** (OpenAI, DeepSeek, Gemini…) behind `agent.Provider`, one file each in
+  `internal/llm` (spec §12b). One OpenAI-compatible client (`openai.go`, `openai_stream.go`, stdlib)
+  covers all three; `llm.Router` picks it for `openai/…`, `deepseek/…`, `gemini/…` model ids.
+  Not sent to them yet: effort, max_tokens, task budget, thinking replay (DeepSeek reasoner); no
+  prices or context windows in `budget` for their models.
+- [x] **Subcommands** `clicoder resume` (pick a past session) and `clicoder fork` (spec §14).
+  `clicoder resume|fork [id] [flags]`; no id lists the newest 20 top-level sessions. A fork is a
+  byte copy of the log under a new id.
+- [x] **Exact JSON format of each session event**, documented (spec §14). `docs/session-log.md`.
 
 ## Known limits of `clicoder evolve`
 
