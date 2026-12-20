@@ -61,25 +61,37 @@ func cmpErr(a, b error) error {
 }
 
 // editInput leaves the full screen, edits the input in the external editor and comes back with a
-// full repaint. A failed edit keeps the input and says why.
+// full repaint at the terminal's size now. A failed edit keeps the input and says why.
 func (l *loop) editInput(ctx context.Context, s State) State {
-	if err := l.c.Suspend(); err != nil {
-		s.Notice = "editor: " + err.Error()
-		return s
+	err := l.c.Suspend()
+	if err == nil {
+		// An interrupt typed in the editor reaches us too (same console or process group): it must
+		// neither kill the editor, which handles it itself, nor quit the UI afterwards.
+		var text string
+		text, err = l.edit(context.WithoutCancel(ctx), s.Input.Text())
+		drain(l.sig)
+		if err == nil {
+			s.Input = setInput(s.Input, text)
+		}
 	}
-	// An interrupt typed in the editor reaches us too (same console or process group): it must not
-	// kill the editor, which handles it itself.
-	text, err := l.edit(context.WithoutCancel(ctx), s.Input.Text())
-	rerr := l.c.Resume()
+	err = cmpErr(err, l.c.Resume()) // also after a failed Suspend, which may have got half way
 	l.prev = nil
-	switch {
-	case err != nil:
+	if w, h, serr := l.c.Size(); serr == nil {
+		s.W, s.H = w, h
+	}
+	if err != nil {
 		s.Notice = "editor: " + err.Error()
-	case rerr != nil:
-		s.Notice = "editor: " + rerr.Error()
-		s.Input = setInput(s.Input, text)
-	default:
-		s.Input = setInput(s.Input, text)
 	}
 	return s
+}
+
+// drain drops the signals queued on c.
+func drain(c <-chan os.Signal) {
+	for {
+		select {
+		case <-c:
+		default:
+			return
+		}
+	}
 }

@@ -19,6 +19,7 @@ type unixConsole struct {
 	done    chan struct{}
 	stop    context.CancelFunc
 	stopped chan struct{}
+	reading bool // a reader goroutine is running
 }
 
 // winsize is the struct TIOCGWINSZ fills.

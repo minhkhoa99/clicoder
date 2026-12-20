@@ -16,13 +16,14 @@ import (
 )
 
 // mainTUI runs `clicoder --tui`. Ctrl+C reaches the UI as a key; a signal that would end the
-// process (Ctrl+Break, closing the window, kill) quits the UI instead, so the terminal is restored.
+// process (closing the window, kill) quits the UI instead, so the terminal is restored. The UI
+// handles os.Interrupt (Ctrl+Break) itself, because one typed in /editor's editor must not quit it.
 func mainTUI(sc subCmd, cfg config.Config) {
 	if msg := tuiConflict(sc, cfg); msg != "" {
 		fmt.Fprintln(os.Stderr, "clicoder:", msg)
 		os.Exit(2)
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	err := runTUI(ctx, cfg)
 	if errors.Is(err, tui.ErrNotTerminal) {

@@ -4,6 +4,7 @@ package tui
 import (
 	"bytes"
 	"context"
+	"os"
 	"time"
 )
 
@@ -122,6 +123,7 @@ type Options struct {
 	Home                          string // user home: history file and "~"; "" = no history
 	Getenv                        func(string) string
 	edit                          func(ctx context.Context, text string) (string, error) // test seam for /editor
+	interrupts                    <-chan os.Signal                                       // Ctrl+Break, kill -INT
 }
 
 // loop is the run loop's own state: the console, the color mode, the last frame painted.
@@ -133,6 +135,7 @@ type loop struct {
 	histPath string
 	cwd      string
 	edit     func(ctx context.Context, text string) (string, error)
+	sig      <-chan os.Signal // interrupts; nil never fires
 }
 
 // readResult is one console read, or a panic from the reader goroutine.

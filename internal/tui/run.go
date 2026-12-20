@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -22,6 +23,11 @@ func Run(ctx context.Context, o Options) error {
 	if err != nil {
 		return err
 	}
+	// Ctrl+C is a key in raw mode; an interrupt signal is Ctrl+Break or kill -INT, or one meant for /editor.
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, os.Interrupt)
+	defer signal.Stop(sig)
+	o.interrupts = sig
 	return run(ctx, c, o, time.Now)
 }
 
@@ -43,7 +49,7 @@ func run(ctx context.Context, c console, o Options, clock func() time.Time) (err
 	if o.Getenv == nil {
 		o.Getenv = os.Getenv
 	}
-	l := &loop{c: c, mode: colorMode(runtime.GOOS, o.Getenv), clock: clock, cwd: o.Cwd, edit: o.edit}
+	l := &loop{c: c, mode: colorMode(runtime.GOOS, o.Getenv), clock: clock, cwd: o.Cwd, edit: o.edit, sig: o.interrupts}
 	if l.edit == nil {
 		argv := editorCmd(o.Getenv, runtime.GOOS)
 		l.edit = func(ctx context.Context, text string) (string, error) { return editText(ctx, argv, text) }
@@ -91,6 +97,8 @@ func (l *loop) events(ctx context.Context, s State) error {
 	for {
 		select {
 		case <-ctx.Done():
+			return nil
+		case <-l.sig:
 			return nil
 		case r := <-in:
 			if r.panicked != nil {

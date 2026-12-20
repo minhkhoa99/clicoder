@@ -12,6 +12,7 @@ import (
 func vtEvents(ctx context.Context, in io.Reader, out chan<- Event, escWait time.Duration) {
 	chunks := make(chan []byte)
 	go readChunks(ctx, in, chunks)
+	defer drainChunks(chunks) // return only once the reader is out of Read, so nothing reads after us
 	var rest []byte
 	var esc <-chan time.Time
 	for {
@@ -63,6 +64,12 @@ func readChunks(ctx context.Context, in io.Reader, out chan<- []byte) {
 		if err != nil {
 			return
 		}
+	}
+}
+
+// drainChunks waits for readChunks to close chunks, dropping what it still sends.
+func drainChunks(chunks <-chan []byte) {
+	for range chunks {
 	}
 }
 

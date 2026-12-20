@@ -20,15 +20,24 @@ type fakeConsole struct {
 	restored    bool
 	panicOnRead bool
 	calls       []string
+	w, h        int   // 0: 80×24
+	suspendErr  error // returned by Suspend
 }
 
 func newFake() *fakeConsole { return &fakeConsole{evs: make(chan []Event, 64)} }
 
-func (c *fakeConsole) send(evs ...Event)           { c.evs <- evs }
-func (c *fakeConsole) Size() (w, h int, err error) { return 80, 24, nil }
-func (c *fakeConsole) Restore() error              { c.restored = true; return nil }
+func (c *fakeConsole) send(evs ...Event) { c.evs <- evs }
+func (c *fakeConsole) Size() (w, h int, err error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.w == 0 {
+		return 80, 24, nil
+	}
+	return c.w, c.h, nil
+}
+func (c *fakeConsole) Restore() error { c.restored = true; return nil }
 
-func (c *fakeConsole) Suspend() error { c.calls = append(c.calls, "suspend"); return nil }
+func (c *fakeConsole) Suspend() error { c.calls = append(c.calls, "suspend"); return c.suspendErr }
 
 func (c *fakeConsole) Resume() error {
 	c.calls = append(c.calls, "resume")

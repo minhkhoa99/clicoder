@@ -33,7 +33,7 @@ func openConsole() (console, error) {
 	c := &unixConsole{
 		fd: fd, old: old, keys: make(chan Event, 64), winch: make(chan os.Signal, 1), done: make(chan struct{}),
 	}
-	in, err := os.Open("/dev/tty")
+	in, err := os.OpenFile(ttyPath(fd), os.O_RDONLY|syscall.O_NOCTTY, 0)
 	if err != nil {
 		return nil, ErrNotTerminal
 	}
@@ -60,7 +60,7 @@ func (c *unixConsole) cooked() error { return ioctl(c.fd, ioctlSet, unsafe.Point
 func (c *unixConsole) startReader() {
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
-	c.stop, c.stopped = cancel, stopped
+	c.stop, c.stopped, c.reading = cancel, stopped, true
 	go func() {
 		vtEvents(ctx, c.in, c.keys, escWait)
 		if ctx.Err() == nil {
@@ -78,6 +78,7 @@ func (c *unixConsole) Suspend() error {
 	c.stop()                             // before the deadline, so the reader's end is not taken for the end of input
 	_ = c.in.SetReadDeadline(time.Now()) // pollable was checked just above
 	<-c.stopped
+	c.reading = false
 	_, werr := c.Write([]byte(leaveExtra + leaveAlt))
 	return errors.Join(werr, c.cooked())
 }
@@ -89,7 +90,9 @@ func (c *unixConsole) Resume() error {
 		_, err = c.Write([]byte(enterAlt + enterExtra))
 	}
 	err = errors.Join(err, c.in.SetReadDeadline(time.Time{}))
-	c.startReader()
+	if !c.reading { // a Suspend that failed early left the reader running
+		c.startReader()
+	}
 	return err
 }
 
