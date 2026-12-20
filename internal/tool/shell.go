@@ -4,7 +4,6 @@ import (
 	"clicoder/internal/model"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -55,31 +54,14 @@ func (s Shell) Run(ctx context.Context, input json.RawMessage) (string, error) {
 		return "", err
 	}
 	timeout := cmpOrDur(s.Timeout, defaultShellTimeout)
-	tctx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-	argv := ShellArgv(runtime.GOOS, exec.LookPath, a.Command)
-	cmd := exec.CommandContext(tctx, argv[0], argv[1:]...)
-	cmd.Dir = s.Root
-	cmd.WaitDelay = time.Second
-	cmd.Cancel = func() error { return killTree(cmd.Process) }
-	out := &capBuffer{max: maxShellOutput}
-	cmd.Stdout, cmd.Stderr = out, out
-	err := cmd.Run()
-	if ctx.Err() != nil {
-		return "", fmt.Errorf("shell: %w", context.Cause(ctx))
-	}
-	if tctx.Err() != nil {
-		return out.String() + "\n[timed out after " + timeout.String() + "]\n", nil
-	}
-	code := 0
-	var exitErr *exec.ExitError
+	r, err := Exec(ctx, model.Command{Dir: s.Root, Line: a.Command, Timeout: timeout})
 	switch {
-	case errors.As(err, &exitErr):
-		code = exitErr.ExitCode()
 	case err != nil:
 		return "", fmt.Errorf("shell: %w", err)
+	case r.TimedOut:
+		return r.Output + "\n[timed out after " + timeout.String() + "]\n", nil
 	}
-	return "exit " + strconv.Itoa(code) + "\n" + out.String(), nil
+	return "exit " + strconv.Itoa(r.Code) + "\n" + r.Output, nil
 }
 
 func cmpOrDur(v, def time.Duration) time.Duration {
