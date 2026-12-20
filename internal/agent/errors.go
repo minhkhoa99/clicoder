@@ -8,5 +8,8 @@ var ErrUnknownTool = errors.New("unknown tool")
 // ErrDuplicateTool means a tool list names one tool twice; the API rejects that.
 var ErrDuplicateTool = errors.New("tool listed twice")
 
+// ErrBlocked means a pre-step or pre-request hook stopped the turn.
+var ErrBlocked = errors.New("blocked by hook")
+
 // ErrMaxSteps means the model kept calling tools past Config.MaxSteps.
 var ErrMaxSteps = errors.New("agent: too many steps in one turn")

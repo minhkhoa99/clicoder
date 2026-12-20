@@ -59,24 +59,13 @@ func (a *Agent) runParallel(ctx context.Context, calls, results []model.Block) {
 	wg.Wait()
 }
 
-// runOne applies the policy, runs one tool and returns its tool_result block.
+// runOne runs one tool call through hooks and policy and returns its tool_result block.
 func (a *Agent) runOne(ctx context.Context, call model.Block) model.Block {
 	res := model.Block{Kind: model.BlockToolResult, ToolID: call.ToolID}
 	fail := func(text string) model.Block { res.Text, res.IsError = text, true; return res }
-	if ctx.Err() != nil {
-		return fail("cancelled")
-	}
-	switch Decide(a.Cfg, call.ToolName, call.Input) {
-	case DecideDeny:
-		return fail("denied by policy")
-	case DecideAsk:
-		ok, err := a.ask(ctx, call)
-		if err != nil || ctx.Err() != nil {
-			return fail("cancelled")
-		}
-		if !ok {
-			return fail("denied by user")
-		}
+	call, refusal := a.admit(ctx, call)
+	if refusal != "" {
+		return fail(refusal)
 	}
 	tool := a.find(call.ToolName)
 	if tool == nil {
@@ -84,14 +73,44 @@ func (a *Agent) runOne(ctx context.Context, call model.Block) model.Block {
 	}
 	a.Sink.OnTool(call.ToolName, call.Input)
 	out, err := tool.Run(ctx, call.Input)
-	switch {
-	case ctx.Err() != nil:
+	if ctx.Err() != nil {
 		return fail("cancelled")
-	case err != nil:
-		return fail(err.Error())
 	}
+	if err != nil {
+		out, res.IsError = err.Error(), true
+	} else {
+		a.noteTest(call, out)
+	}
+	out = a.postTool(ctx, call, out, res.IsError)
 	res.Text, _ = budget.Truncate(out, budget.DefaultLimits)
 	return res
+}
+
+// admit fires pre-tool, then applies the policy and asks the user, on the input as the
+// hooks left it. Hooks can block a call but never approve one. A non-empty refusal is
+// the error result to return instead of running.
+func (a *Agent) admit(ctx context.Context, call model.Block) (model.Block, string) {
+	if ctx.Err() != nil {
+		return call, "cancelled"
+	}
+	if in, reason, blocked := a.preTool(ctx, call); blocked {
+		return call, "blocked by hook: " + reason
+	} else if in != nil {
+		call.Input = in
+	}
+	switch Decide(a.Cfg, call.ToolName, call.Input) {
+	case DecideDeny:
+		return call, "denied by policy"
+	case DecideAsk:
+		ok, err := a.ask(ctx, call)
+		if err != nil || ctx.Err() != nil {
+			return call, "cancelled"
+		}
+		if !ok {
+			return call, "denied by user"
+		}
+	}
+	return call, ""
 }
 
 // ask serializes prompts so parallel calls never interleave on the terminal.

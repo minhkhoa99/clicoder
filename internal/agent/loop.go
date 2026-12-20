@@ -2,6 +2,7 @@ package agent
 
 import (
 	"clicoder/internal/budget"
+	"clicoder/internal/hook"
 	"clicoder/internal/model"
 	"clicoder/internal/session"
 	"context"
@@ -19,9 +20,10 @@ const (
 // Every model-visible message is logged before it is used.
 func (a *Agent) Turn(ctx context.Context, text string) (TurnResult, error) {
 	var res TurnResult
-	a.spent = 0
+	a.spent, a.lastTest, a.endFired = 0, model.TestNone, false
+	nudges := 0
 	if err := a.maybeCompact(ctx, &res); err != nil {
-		return res, a.endTurn(&res, err)
+		return res, a.endTurn(ctx, &res, err)
 	}
 	if err := a.record(session.KindUser, userText(text)); err != nil {
 		return res, err
@@ -30,33 +32,54 @@ func (a *Agent) Turn(ctx context.Context, text string) (TurnResult, error) {
 		return res, err
 	}
 	for res.Steps < cmpOr(a.Cfg.MaxSteps, defaultMaxSteps) {
-		res.Steps++
-		resp, err := a.step(ctx, &res)
-		if err != nil {
-			return res, a.endTurn(&res, err)
-		}
-		res.Usage, res.Stop = budget.Add(res.Usage, resp.Usage), resp.Stop
-		if resp.Stop != model.StopToolUse {
-			res.Text = finalText(resp)
-			return res, a.endTurn(&res, a.answerUnrun(resp))
-		}
-		n, err := a.runTools(ctx, resp.Message)
-		res.Tools += n
-		if err == nil {
-			// A long turn can fill the window between steps; every tool_use is answered here.
-			err = a.maybeCompact(ctx, &res)
-		}
-		if err != nil {
-			return res, a.endTurn(&res, err)
+		done, err := a.iterate(ctx, &res, &nudges)
+		if done {
+			return res, a.endTurn(ctx, &res, err)
 		}
 	}
-	return res, a.endTurn(&res, ErrMaxSteps)
+	return res, a.endTurn(ctx, &res, ErrMaxSteps)
+}
+
+// iterate runs one step: pre-step, the model call, then its tools or the turn's end.
+// done means the turn is over, with err as its cause (nil for a normal end).
+func (a *Agent) iterate(ctx context.Context, res *TurnResult, nudges *int) (bool, error) {
+	res.Steps++
+	p := a.payload(hook.PreStep)
+	p.Step = res.Steps
+	if err := a.gate(ctx, p, hook.PreStep); err != nil {
+		return true, err
+	}
+	resp, err := a.step(ctx, res)
+	if err != nil {
+		return true, err
+	}
+	res.Usage, res.Stop = budget.Add(res.Usage, resp.Usage), resp.Stop
+	if resp.Stop != model.StopToolUse {
+		res.Text = finalText(resp)
+		again, err := a.sendBack(ctx, res, resp, nudges)
+		if again && err == nil {
+			return false, nil
+		}
+		return true, errors.Join(err, a.answerUnrun(resp))
+	}
+	n, err := a.runTools(ctx, resp.Message)
+	res.Tools += n
+	if err == nil {
+		// A long turn can fill the window between steps; every tool_use is answered here.
+		err = a.maybeCompact(ctx, res)
+	}
+	return err != nil, err
 }
 
 // step makes one model call and logs the assistant message.
 func (a *Agent) step(ctx context.Context, res *TurnResult) (model.Response, error) {
 	req := a.request()
 	meta := prefixMeta(req, a.Series)
+	p := a.payload(hook.PreRequest)
+	p.Step, p.Model, p.Messages, p.PrefixHash = res.Steps, req.Model, len(req.Messages), meta.PrefixHash
+	if err := a.gate(ctx, p, hook.PreRequest); err != nil {
+		return model.Response{}, err
+	}
 	if a.lastPrefix != "" && meta.PrefixHash != a.lastPrefix {
 		res.Warn = "cache prefix changed"
 	}
@@ -133,7 +156,7 @@ func (a *Agent) appendMsg(ev session.Event, m model.Message) error {
 	return a.Log.Flush()
 }
 
-func (a *Agent) endTurn(res *TurnResult, cause error) error {
+func (a *Agent) endTurn(ctx context.Context, res *TurnResult, cause error) error {
 	status := "done"
 	switch {
 	case errors.Is(cause, context.Canceled):
@@ -141,10 +164,14 @@ func (a *Agent) endTurn(res *TurnResult, cause error) error {
 	case cause != nil:
 		status = "error: " + cause.Error()
 	}
+	res.Test = a.lastTest
+	if !a.endFired {
+		a.turnEnd(context.WithoutCancel(ctx), res, status) // only reports: a block is ignored here
+	}
 	if err := a.closeReply(noReplyReason(*res, cause)); err != nil {
 		cause = errors.Join(cause, err)
 	}
-	turn := session.TurnEnd{Status: status, Usage: res.Usage, Steps: res.Steps}
+	turn := session.TurnEnd{Status: status, Usage: res.Usage, Steps: res.Steps, Test: res.Test}
 	if err := a.Log.Append(session.Event{Kind: session.KindTurnEnd, At: time.Now().UTC(), Turn: &turn}); err != nil {
 		return errors.Join(cause, err)
 	}
@@ -176,4 +203,19 @@ func cmpOr(v, def int) int {
 		return v
 	}
 	return def
+}
+
+// sendBack fires turn-end after a finished reply. A block, at most maxTurnEndBlocks times a
+// turn, logs the hook's reason as a user message and reports that the turn goes on.
+func (a *Agent) sendBack(ctx context.Context, res *TurnResult, resp model.Response, nudges *int) (bool, error) {
+	if resp.Stop != model.StopEndTurn || *nudges >= maxTurnEndBlocks {
+		return false, nil
+	}
+	r := a.turnEnd(ctx, res, "done")
+	if !r.Block {
+		return false, nil
+	}
+	*nudges++
+	a.endFired = false
+	return true, a.record(session.KindUser, userText("[turn-end hook] "+r.Reason))
 }

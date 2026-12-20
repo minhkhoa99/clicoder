@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"clicoder/internal/hook"
 	"clicoder/internal/model"
 	"clicoder/internal/session"
 	"sync"
@@ -17,6 +18,8 @@ type Config struct {
 
 	TaskBudget int // 0 = off
 	Window     int // context window in tokens; 0 = never compact
+
+	Test []string // shell command patterns whose exit code is a test result
 }
 
 // Agent holds one session's state. History is append-only.
@@ -38,11 +41,17 @@ type Agent struct {
 	Used int
 	// Series counts compactions in this session (restored from the log on resume).
 	Series int
+	// Hooks fires the five hook events; nil fires none. SessionID and Cwd go in payloads.
+	Hooks     *hook.Bus
+	SessionID string
+	Cwd       string
 
 	askMu      sync.Mutex
 	lastPrefix string
 	retryAt    int // after a failed compaction, retry only once Used reaches this
 	spent      int // output tokens of this turn before a mid-turn compaction
+	lastTest   model.TestStatus
+	endFired   bool // turn-end already fired for this turn's ending
 }
 
 // TurnResult summarizes one user turn.
@@ -53,6 +62,7 @@ type TurnResult struct {
 	Steps int
 	Tools int
 	Warn  string // shown in the band: cache prefix changed, compaction failed
+	Test  model.TestStatus
 }
 
 // shellArgs is the part of shell tool input the policy reads.
