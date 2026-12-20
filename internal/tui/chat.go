@@ -1,6 +1,9 @@
 package tui
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // chat draws the conversation: messages above, the input box pinned to the bottom, the status line last.
 func chat(f *Frame, s State, now time.Time) {
@@ -11,36 +14,29 @@ func chat(f *Frame, s State, now time.Time) {
 	drawMessages(f, s, boxY-1)
 	drawInput(f, s, boxSpec{rect: rect{1, boxY, bw}, Rows: rows})
 	statusW := s.W - 2
-	if now.Before(s.QuitAt) {
-		statusW -= strWidth(quitHint) + 1
-		f.Right(s.W-1, statusY, quitHint, on(colGray))
+	if hint := statusHint(s, now); hint != "" {
+		statusW -= strWidth(hint) + 1
+		f.Right(s.W-1, statusY, hint, on(colGray))
 	}
 	f.Text(1, statusY, clip(statusText(s.Status), statusW), on(colGray))
-	if noticeShown(s, now) {
+	switch {
+	case s.Ask != nil:
+		f.Text(1, boxY-1, ellipsis("Allow "+strings.TrimSpace(s.Ask.Tool+" "+s.Ask.Arg)+"? y/n", bw), on(colOrange))
+	case noticeShown(s, now):
 		f.Text(1, boxY-1, ellipsis(s.Notice, bw), on(colGray))
+	case s.NewBelow && !s.Follow:
+		f.Right(s.W-1, boxY-1, "↓ new", on(colGray))
 	}
 	drawPopups(f, s, rect{1, boxY, bw}, boxY)
 }
 
-// drawMessages draws the sent messages into rows [0, areaH), bottom-anchored, oldest clipped.
-func drawMessages(f *Frame, s State, areaH int) {
-	var rows []string
-	var bar []bool
-	for i, e := range s.Log {
-		m := e.Text
-		if i > 0 {
-			rows, bar = append(rows, ""), append(bar, false)
-		}
-		for _, l := range wrapWords(m, s.W-4) {
-			rows, bar = append(rows, l), append(bar, true)
-		}
+// statusHint is the status line's right side: how to stop a running turn, or the armed quit.
+func statusHint(s State, now time.Time) string {
+	switch {
+	case s.Busy:
+		return "esc interrupt"
+	case now.Before(s.QuitAt):
+		return quitHint
 	}
-	start := max(0, len(rows)-areaH)
-	y := areaH - (len(rows) - start)
-	for i := start; i < len(rows); i, y = i+1, y+1 {
-		if bar[i] {
-			f.Text(1, y, "┃", on(colBlue))
-			f.Text(3, y, rows[i], on(colWhite))
-		}
-	}
+	return ""
 }

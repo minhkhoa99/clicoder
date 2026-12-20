@@ -20,6 +20,9 @@ func renderMarkdown(src string, w int, partial bool) []mdLine {
 	if partial {
 		tail, lines = lines[len(lines)-1], lines[:len(lines)-1]
 	}
+	for len(lines) > 0 && strings.TrimSpace(lines[len(lines)-1]) == "" {
+		lines = lines[:len(lines)-1] // a trailing blank row would only push the end up
+	}
 	var out []mdLine
 	for i := 0; i < len(lines); {
 		rows, next := mdBlock(lines, i, w)

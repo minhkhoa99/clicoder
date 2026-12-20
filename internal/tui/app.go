@@ -46,8 +46,9 @@ func update(s State, ev Event, now time.Time) (State, Effect) {
 		return s, Effect{}
 	case ev.Key == KeyTab:
 		return s, Effect{} // no second agent to switch to
-	case ev.Key == KeyEsc && s.Busy:
-		return s, Effect{Cancel: true}
+	}
+	if s2, ef, ok := chatKey(s, ev); ok {
+		return s2, ef
 	}
 	before := s.Input.Text()
 	in, act := s.Input.Apply(ev)

@@ -1,0 +1,114 @@
+package tui
+
+import "strings"
+
+// transcriptRows renders the transcript for a screen w wide, oldest row first; rows start at column 1.
+// The last AI entry is still streaming while a turn runs.
+func transcriptRows(s State, w int) []mdLine {
+	var rows []mdLine
+	for i, e := range s.Log {
+		if i > 0 {
+			rows = append(rows, nil)
+		}
+		rows = append(rows, entryRows(e, w-4, s.Busy && i == len(s.Log)-1)...)
+	}
+	return rows
+}
+
+// entryRows renders one entry: "┃ " and the text for the user, else two columns of indent and the content.
+func entryRows(e Entry, tw int, partial bool) []mdLine {
+	tw = max(tw, 1)
+	indent := span{Text: "  ", St: stText}
+	var body []mdLine
+	switch e.Kind {
+	case EntryUser:
+		bar := span{Text: "┃ ", St: Style{FG: barColor(e.Mode)}}
+		for _, l := range wrapWords(e.Text, tw) {
+			body = append(body, mdLine{bar, {Text: l, St: stText}})
+		}
+		return body
+	case EntryAI:
+		body = renderMarkdown(e.Text, tw, partial)
+	case EntryTool:
+		body = []mdLine{{{Text: ellipsis(strings.TrimSpace("▸ "+e.Tool+" "+e.Arg), tw), St: stGray}}}
+	case EntryNote, EntryErr:
+		st := stGray
+		if e.Kind == EntryErr {
+			st = Style{FG: colRed}
+		}
+		for _, l := range wrapWords(e.Text, tw) {
+			body = append(body, mdLine{{Text: l, St: st}})
+		}
+	}
+	for i, l := range body {
+		body[i] = append(mdLine{indent}, l...)
+	}
+	return body
+}
+
+// chatAreaH is the number of transcript rows: above the row over the input box.
+func chatAreaH(s State) int {
+	return max(s.H-1-inputRows(s, s.W-2)-2-1, 0)
+}
+
+// chatKey handles Esc while a turn runs (stop it) and the scroll keys.
+func chatKey(s State, ev Event) (State, Effect, bool) {
+	if ev.Key == KeyEsc && s.Busy {
+		return s, Effect{Cancel: true}, true
+	}
+	s, ok := scrollKey(s, ev)
+	return s, Effect{}, ok
+}
+
+// scrollKey moves the transcript: PgUp/PgDn by a page less two rows, Ctrl+Home to the top, Ctrl+End back to
+// following the end. ok is false for other keys.
+func scrollKey(s State, ev Event) (State, bool) {
+	areaH := chatAreaH(s)
+	total := len(transcriptRows(s, s.W))
+	bottom := max(total-areaH, 0)
+	if s.Follow {
+		s.Top = bottom
+	}
+	switch {
+	case ev.Key == KeyPgUp && ev.Mod == 0:
+		s.Top, s.Follow = max(s.Top-max(areaH-2, 1), 0), false
+	case ev.Key == KeyPgDn && ev.Mod == 0:
+		s.Top += max(areaH-2, 1)
+	case ev.Key == KeyHome && ev.Mod == ModCtrl:
+		s.Top, s.Follow = 0, false
+	case ev.Key == KeyEnd && ev.Mod == ModCtrl:
+		s.Top = bottom
+	default:
+		return s, false
+	}
+	if s.Top >= bottom && (ev.Key == KeyPgDn || ev.Key == KeyEnd) {
+		s.Top, s.Follow, s.NewBelow = bottom, true, false
+	}
+	return s, true
+}
+
+// drawMessages draws transcript rows [Top, Top+areaH), or the last areaH when following, bottom-anchored
+// when they do not fill the area.
+func drawMessages(f *Frame, s State, areaH int) {
+	if areaH <= 0 {
+		return
+	}
+	rows := transcriptRows(s, s.W)
+	start := max(len(rows)-areaH, 0)
+	if !s.Follow {
+		start = min(s.Top, start)
+	}
+	end := min(start+areaH, len(rows))
+	y := max(areaH-(end-start), 0)
+	for _, row := range rows[start:end] {
+		x := 1
+		for _, sp := range row {
+			st := sp.St
+			if st.BG == 0 {
+				st.BG = colBG
+			}
+			x = f.Text(x, y, sp.Text, st)
+		}
+		y++
+	}
+}
