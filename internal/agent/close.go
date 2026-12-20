@@ -53,6 +53,8 @@ func noReplyReason(res TurnResult, cause error) string {
 		return "cancelled by user"
 	case errors.Is(cause, ErrMaxSteps):
 		return "step limit reached"
+	case errors.Is(cause, ErrBlocked): // the hook's reason reaches the model through this note
+		return cause.Error()
 	case cause != nil:
 		return "error"
 	case res.Stop == model.StopRefusal:

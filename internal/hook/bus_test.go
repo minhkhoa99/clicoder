@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -82,5 +83,15 @@ func TestPayloadJSON(t *testing.T) {
 	slices.Sort(keys)
 	if want := []string{"cwd", "hook_event_name", "session_id", "tool_input", "tool_name"}; !slices.Equal(keys, want) {
 		t.Fatalf("keys %v, want %v", keys, want)
+	}
+}
+
+// post-tool always carries the result, even an empty, successful one.
+func TestPostToolPayloadKeys(t *testing.T) {
+	out, isErr := "", false
+	b, err := json.Marshal(Payload{Event: "post-tool", Tool: "edit", Output: &out, IsError: &isErr})
+	js := string(b)
+	if err != nil || !strings.Contains(js, `"tool_response":""`) || !strings.Contains(js, `"is_error":false`) {
+		t.Fatalf("payload %s, %v", b, err)
 	}
 }

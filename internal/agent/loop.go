@@ -5,6 +5,7 @@ import (
 	"clicoder/internal/hook"
 	"clicoder/internal/model"
 	"clicoder/internal/session"
+	"cmp"
 	"context"
 	"errors"
 	"strings"
@@ -21,6 +22,7 @@ const (
 func (a *Agent) Turn(ctx context.Context, text string) (TurnResult, error) {
 	var res TurnResult
 	a.spent, a.lastTest, a.endFired, a.subCost = 0, model.TestNone, false, 0
+	a.turnOut, a.subWarn = 0, ""
 	nudges := 0
 	if err := a.maybeCompact(ctx, &res); err != nil {
 		return res, a.endTurn(ctx, &res, err)
@@ -54,6 +56,7 @@ func (a *Agent) iterate(ctx context.Context, res *TurnResult, nudges *int) (bool
 		return true, err
 	}
 	res.Usage, res.Stop = budget.Add(res.Usage, resp.Usage), resp.Stop
+	a.turnOut = res.Usage.Output
 	if resp.Stop != model.StopToolUse {
 		res.Text = finalText(resp)
 		again, err := a.sendBack(ctx, res, resp, nudges)
@@ -164,7 +167,7 @@ func (a *Agent) endTurn(ctx context.Context, res *TurnResult, cause error) error
 	case cause != nil:
 		status = "error: " + cause.Error()
 	}
-	res.Test, res.SubCost = a.lastTest, a.subCost
+	res.Test, res.SubCost, res.Warn = a.lastTest, a.subCost, cmp.Or(res.Warn, a.subWarn)
 	if !a.endFired {
 		a.turnEnd(context.WithoutCancel(ctx), res, status) // only reports: a block is ignored here
 	}

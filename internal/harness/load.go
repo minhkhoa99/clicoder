@@ -62,7 +62,7 @@ func Assemble(layers []Layer) (Harness, error) {
 	if h.Profiles, warns, err = loadProfiles(layers); err != nil {
 		return Harness{}, err
 	}
-	h.Warnings = append(h.Warnings, warns...)
+	h.Warnings = append(append(h.Warnings, warns...), usableProfiles(h.Profiles, h.Settings.Tools)...)
 	h.lessons, h.index = lessonsSection(lessons), skillsSection(skills)
 	for _, s := range []string{h.lessons, h.index} {
 		if s != "" {

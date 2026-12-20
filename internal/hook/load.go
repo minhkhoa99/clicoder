@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 )
@@ -95,6 +96,9 @@ func parse(p string, data []byte) ([]Spec, error) {
 		}
 		if strings.TrimSpace(s.Command) == "" {
 			return nil, fmt.Errorf("%w: %s: hook %d: empty command", ErrBadHooks, p, i)
+		}
+		if _, err := path.Match(s.Match, ""); err != nil {
+			return nil, fmt.Errorf("%w: %s: hook %d: bad match %q: %w", ErrBadHooks, p, i, s.Match, err)
 		}
 		if s.Timeout < 0 || s.Timeout > maxTimeout {
 			return nil, fmt.Errorf("%w: %s: hook %d: timeout must be 0..%d seconds", ErrBadHooks, p, i, maxTimeout)

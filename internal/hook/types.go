@@ -19,8 +19,8 @@ type Payload struct {
 	PrefixHash string          `json:"prefix_hash,omitempty"`
 	Tool       string          `json:"tool_name,omitempty"`
 	Input      json.RawMessage `json:"tool_input,omitempty"`
-	Output     string          `json:"tool_response,omitempty"`
-	IsError    bool            `json:"is_error,omitempty"`
+	Output     *string         `json:"tool_response,omitempty"` // set on post-tool, even when empty
+	IsError    *bool           `json:"is_error,omitempty"`      // set on post-tool, even when false
 	Status     string          `json:"status,omitempty"`
 	Steps      int             `json:"steps,omitempty"`
 	Test       string          `json:"test,omitempty"`

@@ -7,12 +7,15 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
+	"slices"
 	"strings"
 )
 
 const (
 	defaultProfileEffort = "low"
 	defaultProfileSteps  = 30
+	maxProfileSteps      = 50 // the main agent's own step limit
 )
 
 // ProfilePrefix is the prefix a subagent with profile p starts from: the harness prefix
@@ -95,8 +98,21 @@ func readProfile(l Layer, file string) (Profile, error) {
 		return Profile{}, fmt.Errorf("%s: %w: effort %q is not low|medium|high|xhigh|max", where, ErrBadProfile, p.Effort)
 	case p.TaskBudget != 0 && p.TaskBudget < minTaskBudget:
 		return Profile{}, fmt.Errorf("%s: %w: taskBudget: use 0 or at least %d", where, ErrBadProfile, minTaskBudget)
-	case p.MaxSteps < 0:
-		return Profile{}, fmt.Errorf("%s: %w: maxSteps is negative", where, ErrBadProfile)
+	case p.MaxSteps < 0 || p.MaxSteps > maxProfileSteps:
+		return Profile{}, fmt.Errorf("%s: %w: maxSteps must be 0..%d", where, ErrBadProfile, maxProfileSteps)
 	}
 	return p, nil
+}
+
+// usableProfiles drops profiles with no tool among enabled, so the task tool never offers a
+// profile whose every call would fail.
+func usableProfiles(ps map[string]Profile, enabled []string) []string {
+	var warns []string
+	for _, name := range slices.Sorted(maps.Keys(ps)) {
+		if !slices.ContainsFunc(ps[name].Tools, func(t string) bool { return t != "task" && slices.Contains(enabled, t) }) {
+			delete(ps, name)
+			warns = append(warns, "profile "+name+": none of its tools are enabled in harness.json; skipped")
+		}
+	}
+	return warns
 }

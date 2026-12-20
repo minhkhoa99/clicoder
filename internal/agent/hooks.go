@@ -10,6 +10,9 @@ import (
 	"strings"
 )
 
+// minTaskBudget is the API's minimum task_budget total.
+const minTaskBudget = 20000
+
 // maxTurnEndBlocks caps how often a turn-end hook can send the model back to work.
 const maxTurnEndBlocks = 3
 
@@ -37,7 +40,7 @@ func (a *Agent) preTool(ctx context.Context, call model.Block) (json.RawMessage,
 // postTool fires post-tool; a block's reason is appended to the output the model sees.
 func (a *Agent) postTool(ctx context.Context, call model.Block, out string, isErr bool) string {
 	p := a.payload(hook.PostTool)
-	p.Tool, p.Input, p.Output, p.IsError = call.ToolName, call.Input, out, isErr
+	p.Tool, p.Input, p.Output, p.IsError = call.ToolName, call.Input, &out, &isErr
 	if r := a.Hooks.Fire(ctx, hook.PostTool, p); r.Block {
 		return out + "\n[hook] " + r.Reason
 	}

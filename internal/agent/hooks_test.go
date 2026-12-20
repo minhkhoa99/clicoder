@@ -97,7 +97,7 @@ func TestPreToolInputThenPolicy(t *testing.T) {
 
 func TestPostToolBlockAppends(t *testing.T) {
 	block := func(_ context.Context, p hook.Payload) hook.Result {
-		if p.Output != "exit 0\nout" || p.Tool != "shell" {
+		if p.Output == nil || *p.Output != "exit 0\nout" || p.Tool != "shell" {
 			return hook.Result{}
 		}
 		return hook.Result{Block: true, Reason: "check failed"}

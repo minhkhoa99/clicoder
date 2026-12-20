@@ -87,3 +87,11 @@ func TestHomeAsRootLoadsOnce(t *testing.T) {
 		t.Fatalf("specs %+v, warns %q, err %v", specs, warns, err)
 	}
 }
+
+func TestBadMatchRejected(t *testing.T) {
+	home := t.TempDir()
+	writeHooks(t, home, `{"hooks":[{"event":"pre-tool","match":"[shell","command":"exit 2"}]}`)
+	if _, _, err := Load(home, t.TempDir()); !errors.Is(err, ErrBadHooks) || !strings.Contains(err.Error(), "match") {
+		t.Fatalf("err = %v", err)
+	}
+}

@@ -2,6 +2,7 @@ package agent
 
 import (
 	"clicoder/internal/budget"
+	"clicoder/internal/harness"
 	"clicoder/internal/model"
 	"clicoder/internal/session"
 	"cmp"
@@ -45,7 +46,7 @@ func (t *Task) Run(ctx context.Context, input json.RawMessage) (string, error) {
 		return "", err
 	}
 	res, err := child.Turn(ctx, in.Prompt)
-	t.Parent.addSub(child.Cfg.Model, res.Usage)
+	t.Parent.addSub(child.Cfg.Model, res)
 	if err != nil {
 		return "", fmt.Errorf("subagent %s: %w", child.SessionID, err)
 	}
@@ -69,14 +70,15 @@ func (t *Task) child(name string) (*Agent, error) {
 	if len(names) == 0 {
 		return nil, fmt.Errorf("%w: profile %s has no tool this session has", ErrBadTask, name)
 	}
-	tools, err := Select(parent.Tools, names)
+	tools, err := t.childTools(names)
 	if err != nil {
 		return nil, err
 	}
-	cfg := parent.Cfg
-	cfg.Model, cfg.Effort = cmp.Or(p.Model, cfg.Model), cmp.Or(p.Effort, cfg.Effort)
-	cfg.TaskBudget, cfg.MaxSteps = cmp.Or(p.TaskBudget, cfg.TaskBudget), cmp.Or(p.MaxSteps, cfg.MaxSteps)
+	cfg := t.childConfig(p)
 	prefix := t.Harness.ProfilePrefix(p, Specs(tools))
+	if slices.Contains(names, "skill") {
+		prefix.Skills = t.Harness.Skills // the bodies its index lists, as a session pins them
+	}
 	w, id, err := t.Open(session.Start{
 		Model: cfg.Model, Effort: cfg.Effort, HarnessHash: t.Harness.Hash, Cwd: parent.Cwd, Prefix: &prefix,
 		TaskBudget: cfg.TaskBudget, Parent: parent.SessionID, Profile: name,
@@ -91,11 +93,55 @@ func (t *Task) child(name string) (*Agent, error) {
 	}, nil
 }
 
-// addSub charges a subagent's cost to this turn. Its tokens do not lower the parent's
-// task_budget remaining: that value is part of the cached prompt, and changing it mid-
-// conversation would miss the cache for the whole history.
-func (a *Agent) addSub(modelID string, u model.Usage) {
-	a.subCost += budget.Cost(u, budget.Prices[modelID])
+// childTools selects names from the parent's tools; the skill tool is the one built from
+// the harness the child's prompt comes from, so its skills match the index it lists.
+func (t *Task) childTools(names []string) ([]Tool, error) {
+	tools, err := Select(t.Parent.Tools, names)
+	if err != nil || t.Skill == nil {
+		return tools, err
+	}
+	for i, tl := range tools {
+		if tl.Spec().Name == "skill" {
+			tools[i] = t.Skill
+		}
+	}
+	return tools, nil
+}
+
+// childConfig is the parent's config with the profile's settings. A different model gets
+// its own context window; the task budget defaults to what is left of the parent's turn.
+func (t *Task) childConfig(p harness.Profile) Config {
+	parent := t.Parent
+	cfg := parent.Cfg
+	cfg.Model, cfg.Effort = cmp.Or(p.Model, cfg.Model), cmp.Or(p.Effort, cfg.Effort)
+	cfg.MaxSteps = cmp.Or(p.MaxSteps, cfg.MaxSteps)
+	if cfg.Model != parent.Cfg.Model {
+		cfg.Window = budget.Window(cfg.Model, 0)
+	}
+	switch {
+	case p.TaskBudget > 0:
+		cfg.TaskBudget = p.TaskBudget
+	case cfg.TaskBudget > 0:
+		cfg.TaskBudget = max(cfg.TaskBudget-parent.turnOut, minTaskBudget)
+	}
+	return cfg
+}
+
+// addSub charges a subagent's cost to this turn and carries its test status and warnings
+// to this turn's band. Its tokens do not lower the parent's task_budget remaining: that
+// value is part of the cached prompt, and changing it mid-conversation would miss the cache.
+func (a *Agent) addSub(modelID string, res TurnResult) {
+	price, ok := budget.Prices[modelID]
+	if !ok {
+		a.subWarn = "no price for " + modelID + "; its subagent cost is not counted"
+	}
+	a.subCost += budget.Cost(res.Usage, price)
+	if res.Test != model.TestNone {
+		a.lastTest = res.Test
+	}
+	if res.Warn != "" {
+		a.subWarn = "subagent: " + res.Warn
+	}
 }
 
 // OnText hides the subagent's text: the parent sees only its final reply.

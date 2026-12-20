@@ -14,7 +14,7 @@ import (
 // changed prompt, tool list or skill body would be a history edit, else from today's harness.
 func pin(root string, h harness.Harness, evs []session.Event, out io.Writer) (setup, error) {
 	set := tool.NewSet(root)
-	task := &agent.Task{Harness: h}
+	task := &agent.Task{Harness: h, Skill: tool.Skill{Skills: h.Skills}}
 	all := func(skills map[string]string) []agent.Tool {
 		return []agent.Tool{set.Read, set.Grep, set.Edit, set.Shell, tool.Skill{Skills: skills}, task}
 	}

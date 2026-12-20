@@ -54,6 +54,8 @@ type Agent struct {
 	retryAt    int     // after a failed compaction, retry only once Used reaches this
 	spent      int     // output tokens of this turn before a mid-turn compaction
 	subCost    float64 // this turn's subagent cost, priced at each child's model
+	turnOut    int     // output tokens of this turn so far, for a subagent's task budget
+	subWarn    string  // a subagent warning for this turn's band
 	lastTest   model.TestStatus
 	endFired   bool // turn-end already fired for this turn's ending
 }
@@ -79,6 +81,9 @@ type Task struct {
 	// Open creates a child session log, logs st in it and returns the writer and its id.
 	Open func(st session.Start) (*session.Writer, string, error)
 	Sink Sink // shows the child's tool calls; nil uses the parent's sink
+	// Skill is the skill tool built from Harness, so a child's skills match its index.
+	// Nil uses the parent's skill tool.
+	Skill Tool
 }
 
 // taskArgs is the task tool's input.
