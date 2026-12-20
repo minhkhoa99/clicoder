@@ -10,14 +10,15 @@ func _() {
 	var x [1]struct{}
 	_ = x[RoleUser-0]
 	_ = x[RoleAssistant-1]
+	_ = x[RoleSystem-2]
 }
 
-const _Role_name = "RoleUserRoleAssistant"
+const _Role_name = "RoleUserRoleAssistantRoleSystem"
 
-var _Role_index = [...]uint8{0, 8, 21}
+var _Role_index = [...]uint8{0, 8, 21, 31}
 
 func (i Role) String() string {
-	if i < 0 || i > 1 {
+	if i < 0 || i > 2 {
 		return "Role(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
 	idx := uint64(i) - 0

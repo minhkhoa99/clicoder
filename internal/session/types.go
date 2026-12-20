@@ -19,6 +19,15 @@ type Event struct {
 	Stop  model.StopReason `json:"stop,omitempty"`
 	Meta  *RequestMeta     `json:"meta,omitempty"`
 	Turn  *TurnEnd         `json:"turn,omitempty"`
+
+	Compact *Compaction `json:"compact,omitempty"`
+}
+
+// Compaction records the summary request that started a fresh conversation.
+// The summary itself is the event's Msg, the first message of the new history.
+type Compaction struct {
+	Prompt string      `json:"prompt"`
+	Usage  model.Usage `json:"usage"`
 }
 
 // Start opens a session.
@@ -27,6 +36,9 @@ type Start struct {
 	Effort      string `json:"effort"`
 	HarnessHash string `json:"harnessHash"`
 	Cwd         string `json:"cwd"`
+
+	Prefix     *model.Prefix `json:"prefix,omitempty"`
+	TaskBudget int           `json:"taskBudget,omitempty"`
 }
 
 // RequestMeta fingerprints the cached prefix of one request.

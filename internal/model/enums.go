@@ -10,6 +10,7 @@ type Role uint8
 const (
 	RoleUser Role = iota
 	RoleAssistant
+	RoleSystem // mid-conversation operator message (env facts)
 )
 
 // BlockKind is the kind of a content block.

@@ -28,6 +28,14 @@ type ToolSpec struct {
 	Schema      json.RawMessage `json:"schema"`
 }
 
+// Prefix is a session's fixed request prefix: system sections, the cache split after
+// StaticCount sections, and tool specs. Logged at session start and replayed on resume.
+type Prefix struct {
+	System      []string   `json:"system"`
+	StaticCount int        `json:"staticCount"`
+	Tools       []ToolSpec `json:"tools"`
+}
+
 // Request is one model call. The first StaticCount System sections never change within a session.
 type Request struct {
 	Model       string     `json:"model"`
@@ -37,6 +45,7 @@ type Request struct {
 	Tools       []ToolSpec `json:"tools"`
 	Messages    []Message  `json:"messages"`
 	MaxTokens   int        `json:"maxTokens"`
+	TaskBudget  int        `json:"taskBudget,omitempty"`
 }
 
 // Usage counts tokens of one or more requests.

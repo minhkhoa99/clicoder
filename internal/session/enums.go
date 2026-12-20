@@ -14,4 +14,6 @@ const (
 	KindRequestMeta
 	KindTurnEnd
 	KindDiscarded // model output that is logged but never replayed (refusal, empty)
+	KindSystem    // mid-conversation system message (env facts)
+	KindCompaction
 )
