@@ -75,7 +75,7 @@ func token(rs []rune, i int, spec *langSpec) (int, Style) {
 	switch {
 	case slices.ContainsFunc(spec.Line, func(p string) bool { return hasAt(rs, i, p) }):
 		return len(rs), stComment
-	case strings.ContainsRune(spec.Quotes, r):
+	case strings.ContainsRune(spec.Quotes, r) && (r != '\'' || i == 0 || !isWordRune(rs[i-1])): // "don't" is text
 		return stringEnd(rs, i), stString
 	case unicode.IsDigit(r) && (i == 0 || !isIdent(rs[i-1])):
 		return identEnd(rs, i+1), stNumber

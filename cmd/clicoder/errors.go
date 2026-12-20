@@ -11,4 +11,7 @@ var (
 
 	// errBadPick means the answer to the session picker is not one of the listed numbers.
 	errBadPick = errors.New("not a listed session number")
+
+	// errTurnRunning means a turn did not stop in time on quit, so its session log was left to it.
+	errTurnRunning = errors.New("a turn was still running; its session log was not closed")
 )

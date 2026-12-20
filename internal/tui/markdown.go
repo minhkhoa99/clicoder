@@ -52,7 +52,7 @@ func mdKind(lines []string, i int) byte {
 		return 'q'
 	case listMarker(t) != "":
 		return 'l'
-	case strings.HasPrefix(t, "|") && i+1 < len(lines) && isTableSep(lines[i+1]):
+	case strings.Contains(t, "|") && i+1 < len(lines) && isTableSep(lines[i+1]):
 		return 't'
 	}
 	return 'p'

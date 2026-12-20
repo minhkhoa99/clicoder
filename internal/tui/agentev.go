@@ -62,10 +62,13 @@ func endTurn(s State, end TurnEnd) State {
 	return s
 }
 
-// askKey answers a pending ask: y allows, n or Esc denies, Ctrl+C denies and stops the turn. Keys in the
-// first askGrace were typed for the next message, so they, like Enter and other keys, do nothing; the input
-// under the prompt is kept.
+// askKey answers a pending ask: y allows, n or Esc denies, Ctrl+C denies and stops the turn. The scroll keys
+// still scroll. Keys in the first askGrace were typed for the next message, so they, like Enter and other keys,
+// do nothing; the input under the prompt is kept.
 func askKey(s State, ev Event, now time.Time) (State, Effect) {
+	if s2, ok := scrollKey(s, ev); ok { // reading the transcript helps answer
+		return s2, Effect{}
+	}
 	plain := ev.Key == KeyRune && ev.Mod == 0
 	switch {
 	case ev.Key == KeyRune && ev.Rune == 'c' && ev.Mod == ModCtrl:

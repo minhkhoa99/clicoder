@@ -47,7 +47,7 @@ func runCustom(s State, it Item, args string) (State, Effect) {
 	s.Log = append(slices.Clip(s.Log), Entry{Kind: EntryUser, Text: prompt, Mode: s.Mode})
 	sent := setInput(s.Input, typed).Sent()
 	s.Input.Hist, s.Input.HistPos = sent.Hist, len(sent.Hist) // a palette pick keeps the draft
-	s.Busy, s.Follow = s.HasAI, true
+	s.Busy, s.Follow, s.NewBelow = s.HasAI, true, false
 	return s, Effect{Submit: prompt, Typed: typed, Turn: turnText(s, prompt)}
 }
 
@@ -57,7 +57,7 @@ func aiCommand(s State, name string) (State, Effect) {
 		s.Notice = "/" + name + " is not available yet (phase 3)"
 		return s, Effect{}
 	}
-	s.Busy, s.Follow = true, true
+	s.Busy, s.Follow, s.NewBelow = true, true, false
 	if name == "compact" {
 		return s, Effect{Compact: true}
 	}

@@ -9,26 +9,35 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 )
+
+const closeWait = 5 * time.Second // on quit, how long the log waits for a turn that is still stopping
 
 // Turn runs one turn in mode. The model learns of a switch into or out of plan mode from a line put
 // before the text.
 func (b *tuiBackend) Turn(
 	ctx context.Context, text string, mode model.PermMode, emit func(tui.AgentEvent),
 ) tui.TurnEnd {
+	b.mu.Lock()
+	defer b.mu.Unlock()
 	b.emit = emit
 	if err := b.open(ctx); err != nil {
 		return b.end(agent.TurnResult{}, err)
 	}
 	b.a.Cfg.Mode = mode
-	note := agent.ModeNote(b.last, mode, b.turns == 0)
-	b.last, b.turns = mode, b.turns+1
-	res, err := b.a.Turn(ctx, note+text)
+	msg := agent.ModeNote(b.last, mode, b.turns == 0) + text
+	res, err := b.a.Turn(ctx, msg)
+	if logged(b.a.History, msg) { // else the model never saw the note: send it again next turn
+		b.last, b.turns = mode, b.turns+1
+	}
 	return b.end(res, err)
 }
 
 // Compact summarizes the session now; before the first turn there is nothing to summarize.
 func (b *tuiBackend) Compact(ctx context.Context, emit func(tui.AgentEvent)) tui.TurnEnd {
+	b.mu.Lock()
+	defer b.mu.Unlock()
 	b.emit = emit
 	if b.a == nil {
 		return tui.TurnEnd{Note: agent.ErrNothingToCompact.Error()}
@@ -44,20 +53,49 @@ func (b *tuiBackend) Compact(ctx context.Context, emit func(tui.AgentEvent)) tui
 	return end
 }
 
-// Reset ends the session: the next turn starts a new one.
+// Reset ends the session: the next turn starts a new one. The UI calls it only between turns.
 func (b *tuiBackend) Reset() {
-	b.closeErr = errors.Join(b.closeErr, b.close())
-	b.a, b.w, b.turns, b.total, b.cost = nil, nil, 0, model.Usage{}, 0
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.closeErr = errors.Join(b.closeErr, b.closeLog())
+	b.a, b.turns, b.total, b.cost = nil, 0, model.Usage{}, 0
 }
 
-// close closes the session log, if one is open, and reports earlier close errors too.
-func (b *tuiBackend) close() error {
-	var err error
-	if b.w != nil {
-		err = b.w.Close()
-		b.w = nil
+// close closes the session log on quit, waiting a little for a turn that is still stopping.
+func (b *tuiBackend) close() error { return b.closeWithin(closeWait) }
+
+// closeWithin closes the log, unless a turn still holds it after d: then it is the turn's to finish, and
+// closing it now would race its last writes. Earlier close errors are reported once.
+func (b *tuiBackend) closeWithin(d time.Duration) error {
+	for end := time.Now().Add(d); !b.mu.TryLock(); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(end) {
+			return errTurnRunning
+		}
 	}
-	return errors.Join(b.closeErr, err)
+	defer b.mu.Unlock()
+	err := errors.Join(b.closeErr, b.closeLog())
+	b.closeErr = nil
+	return err
+}
+
+// closeLog closes the session log, if one is open.
+func (b *tuiBackend) closeLog() error {
+	if b.w == nil {
+		return nil
+	}
+	err := b.w.Close()
+	b.w = nil
+	return err
+}
+
+// logged reports whether the user message msg is in the history: a turn can end before logging it.
+func logged(h []model.Message, msg string) bool {
+	for i := len(h) - 1; i >= 0; i-- {
+		if m := h[i]; m.Role == model.RoleUser && len(m.Blocks) > 0 && m.Blocks[0].Text == msg {
+			return true
+		}
+	}
+	return false
 }
 
 // open builds the agent and its session on the first turn, and logs the code state it starts on.

@@ -9,6 +9,7 @@ import (
 	"clicoder/internal/ui"
 	"io"
 	"os"
+	"sync"
 )
 
 // wiring is where an agent's warnings, approvals and progress go: the terminal for the REPL, the
@@ -22,6 +23,7 @@ type wiring struct {
 // tuiBackend runs the full-screen UI's turns on an agent, one session at a time. The session starts
 // with the first turn, so opening and closing clicoder leaves no file.
 type tuiBackend struct {
+	mu       sync.Mutex // held by a running Turn or Compact: close waits for it
 	cfg      config.Config
 	p        agent.Provider
 	a        *agent.Agent // nil until the session's first turn

@@ -83,7 +83,7 @@ func submit(s State) (State, Effect) {
 	}
 	s.Log = append(slices.Clip(s.Log), Entry{Kind: EntryUser, Text: text, Mode: s.Mode})
 	s.Input = s.Input.Sent()
-	s.Busy, s.Follow = s.HasAI, true
+	s.Busy, s.Follow, s.NewBelow = s.HasAI, true, false
 	return s, Effect{Submit: text, Turn: turnText(s, text)}
 }
 

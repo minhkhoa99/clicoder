@@ -2,7 +2,6 @@ package tui
 
 import (
 	"slices"
-	"strings"
 	"unicode"
 )
 
@@ -36,8 +35,8 @@ func inlineMark(rs []rune, i int, st Style) ([]span, int) {
 		if j := indexRunes(rs, i+1, "`"); j > i+1 {
 			return []span{{Text: string(rs[i+1 : j]), St: Style{FG: colWhite, BG: colInlineCode}}}, j + 1
 		}
-	case rs[i] == '*' && i+1 < len(rs) && rs[i+1] == '*':
-		if j := indexRunes(rs, i+2, "**"); j > i+2 {
+	case (rs[i] == '*' || rs[i] == '_') && i+1 < len(rs) && rs[i+1] == rs[i] && opensEmphasis(rs, i):
+		if j := closeStrong(rs, i); j > 0 {
 			bold := st
 			bold.Bold = true
 			return inline(string(rs[i+2:j]), bold), j + 2
@@ -54,10 +53,11 @@ func inlineMark(rs []rune, i int, st Style) ([]span, int) {
 	return nil, 0
 }
 
-// link renders [text](url) at i: the text underlined, then the url in gray.
+// link renders [text](url) at i: the text underlined, then the url in gray. The text's brackets must
+// balance, so "list[0] … [a](u)" links only "a".
 func link(rs []rune, i int, st Style) ([]span, int) {
-	j := indexRunes(rs, i+1, "](")
-	if j < 0 {
+	j := closeBracket(rs, i)
+	if j < 0 || j+1 >= len(rs) || rs[j+1] != '(' {
 		return nil, 0
 	}
 	k := indexRunes(rs, j+2, ")")
@@ -74,28 +74,57 @@ func opensEmphasis(rs []rune, i int) bool {
 	return (i == 0 || !isWordRune(rs[i-1])) && i+1 < len(rs) && !unicode.IsSpace(rs[i+1])
 }
 
-// closeEmphasis is the index of the mark that closes the emphasis opened at i, or 0.
+// closeEmphasis is the index of the mark that closes the emphasis opened at i, or 0. A doubled mark is
+// strong emphasis inside it, not its end.
 func closeEmphasis(rs []rune, i int) int {
 	for j := i + 2; j < len(rs); j++ {
-		if rs[j] == rs[i] && !unicode.IsSpace(rs[j-1]) && (j+1 == len(rs) || !isWordRune(rs[j+1])) {
+		switch {
+		case rs[j] != rs[i]:
+		case j+1 < len(rs) && rs[j+1] == rs[i]:
+			j++
+		case !unicode.IsSpace(rs[j-1]) && (j+1 == len(rs) || !isWordRune(rs[j+1])):
 			return j
 		}
 	}
 	return 0
 }
 
+// closeStrong is the index of the "**" or "__" that closes the one opened at i, or 0.
+func closeStrong(rs []rune, i int) int {
+	for j := i + 3; j+1 < len(rs); j++ {
+		if rs[j] == rs[i] && rs[j+1] == rs[i] && !unicode.IsSpace(rs[j-1]) && (j+2 == len(rs) || !isWordRune(rs[j+2])) {
+			return j
+		}
+	}
+	return 0
+}
+
+// closeBracket is the index of the "]" that closes the "[" at i, or -1.
+func closeBracket(rs []rune, i int) int {
+	depth := 0
+	for j := i; j < len(rs); j++ {
+		switch rs[j] {
+		case '[':
+			depth++
+		case ']':
+			if depth--; depth == 0 {
+				return j
+			}
+		}
+	}
+	return -1
+}
+
 func isWordRune(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
 
 // indexRunes is the index of sub in rs at or after from, or -1.
 func indexRunes(rs []rune, from int, sub string) int {
-	if from > len(rs) {
-		return -1
+	for j := max(from, 0); j < len(rs); j++ {
+		if hasAt(rs, j, sub) {
+			return j
+		}
 	}
-	j := strings.Index(string(rs[from:]), sub)
-	if j < 0 {
-		return -1
-	}
-	return from + len([]rune(string(rs[from:])[:j]))
+	return -1
 }
 
 // wrapSpans wraps styled text at spaces into rows at most w wide. first starts the first row, rest the

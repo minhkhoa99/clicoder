@@ -112,7 +112,7 @@ func scrollKey(s State, ev Event) (State, bool) {
 	default:
 		return s, false
 	}
-	if s.Top >= bottom && (ev.Key == KeyPgDn || ev.Key == KeyEnd) {
+	if bottom == 0 || s.Top >= bottom && (ev.Key == KeyPgDn || ev.Key == KeyEnd) { // all of it fits: follow
 		s.Top, s.Follow, s.NewBelow = bottom, true, false
 	}
 	return s, true
