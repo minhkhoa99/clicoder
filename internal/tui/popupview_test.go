@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"clicoder/internal/model"
 	"strings"
 	"testing"
 )
@@ -115,14 +116,14 @@ func TestHelpDraw(t *testing.T) {
 	}
 }
 
-func TestPlanAgentColor(t *testing.T) {
+func TestPlanModeColor(t *testing.T) {
 	s := st()
-	s.Agent = "Plan"
+	s.Mode = model.PermPlan
 	f := View(s, t0)
-	y := rowOf(f, "Plan  claude")
-	x := colOf(f, y, "Plan")
+	y := rowOf(f, "Build  claude")
+	x := colOf(f, y, "Build")
 	if cell(f, x, y).St.FG != colOrange || cell(f, x-2, y).St.FG != colOrange || cell(f, x-2, y).Ch != "┃" {
-		t.Fatalf("Plan text and border must be orange\n%s", f)
+		t.Fatalf("plan mode: agent name and border are orange\n%s", f)
 	}
 }
 

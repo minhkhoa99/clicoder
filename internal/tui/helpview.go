@@ -4,7 +4,7 @@ package tui
 var helpKeys = [][2]string{
 	{"enter", "send (popup open: pick)"},
 	{"shift+enter", "new line; also ctrl+j, or \\ before enter"},
-	{"tab / shift+tab", "switch agent Build / Plan"},
+	{"shift+tab", "mode: ask → auto-edit → plan (bypass with --yes)"},
 	{"ctrl+p", "commands"},
 	{"@", "pick a file"},
 	{"esc", "close a popup or dialog"},

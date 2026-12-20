@@ -23,15 +23,11 @@ func TestCommandHelp(t *testing.T) {
 
 func TestCommandAgents(t *testing.T) {
 	s, _ := enter(st(), "/agents")
-	if s.Pop.Kind != PopAgents || len(s.Pop.Items) != 2 || s.Pop.Sel != 0 {
-		t.Fatalf("%+v", s.Pop)
+	if s.Pop.Kind != PopAgents || len(s.Pop.Items) != 1 || s.Pop.Items[0].Name != "Build" {
+		t.Fatalf("plan is a mode now, not an agent: %+v", s.Pop)
 	}
-	s, _ = press(s, KeyDown, 0)
-	if s, _ = press(s, KeyEnter, 0); s.Agent != "Plan" || s.Pop.Kind != PopNone {
+	if s, _ = press(s, KeyEnter, 0); s.Agent != "Build" || s.Pop.Kind != PopNone {
 		t.Fatal(s.Agent, s.Pop.Kind)
-	}
-	if s, _ = enter(s, "/agents"); s.Pop.Sel != 1 {
-		t.Fatal("the current agent is selected", s.Pop.Sel)
 	}
 }
 

@@ -13,6 +13,7 @@ var (
 	colWhite    = rgb(0xeeeeee)
 	colBlue     = rgb(0x5c9cf5)
 	colOrange   = rgb(0xf5a742)
+	colPurple   = rgb(0x9d7cd8)
 	colSelBG    = rgb(0xfab283)
 	colBlack    = rgb(0x000000)
 	colBackdrop = rgb(0x3a3a3a) // the screen behind a dialog

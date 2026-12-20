@@ -98,18 +98,6 @@ func TestPaletteCtrlP(t *testing.T) {
 	}
 }
 
-func TestTabSwitchesAgent(t *testing.T) {
-	s := st()
-	for _, want := range []string{"Plan", "Build"} {
-		if s, _ = press(s, KeyTab, 0); s.Agent != want {
-			t.Fatal(s.Agent)
-		}
-	}
-	if s, _ = press(s, KeyTab, ModShift); s.Agent != "Plan" {
-		t.Fatal("shift+tab", s.Agent)
-	}
-}
-
 func TestAtOpensFiles(t *testing.T) {
 	s, need := typeIn(st(), "see @")
 	if need != 1 || s.Files == nil {

@@ -45,12 +45,12 @@ func welcome(f *Frame, s State, now time.Time) {
 	drawPopups(f, s, rect{boxX, y, boxW}, y)
 }
 
-// keyHints draws "tab agents   ctrl+p commands" ending at column end, keys in bold.
+// keyHints draws "shift+tab mode   ctrl+p commands" ending at column end, keys in bold.
 func keyHints(f *Frame, end, y int) {
 	keyStyle := Style{FG: colWhite, BG: colBG, Bold: true}
-	x := end - strWidth("tab agents   ctrl+p commands")
-	x = f.Text(x, y, "tab", keyStyle)
-	x = f.Text(x, y, " agents   ", on(colGray))
+	x := end - strWidth("shift+tab mode   ctrl+p commands")
+	x = f.Text(x, y, "shift+tab", keyStyle)
+	x = f.Text(x, y, " mode   ", on(colGray))
 	x = f.Text(x, y, "ctrl+p", keyStyle)
 	f.Text(x, y, " commands", on(colGray))
 }

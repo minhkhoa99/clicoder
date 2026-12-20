@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"clicoder/internal/model"
 	"os"
 	"slices"
 	"strings"
@@ -33,9 +34,11 @@ func Update(s State, ev Event, now time.Time) (State, Effect) {
 	case ev.Key == KeyRune && ev.Rune == 'p' && ev.Mod == ModCtrl:
 		s.Pop = Popup{Kind: PopPalette, Items: s.Commands}
 		return s, Effect{}
-	case ev.Key == KeyTab:
-		s.Agent = otherAgent(s.Agent)
+	case ev.Key == KeyTab && ev.Mod == ModShift:
+		s.Mode = nextMode(s.Mode, s.BypassOK)
 		return s, Effect{}
+	case ev.Key == KeyTab:
+		return s, Effect{} // no second agent to switch to
 	}
 	before := s.Input.Text()
 	in, act := s.Input.Apply(ev)
@@ -70,12 +73,19 @@ func submit(s State) (State, Effect) {
 	return s, Effect{Submit: text}
 }
 
-// otherAgent is Plan for Build and Build for Plan.
-func otherAgent(a string) string {
-	if a == "Build" {
-		return "Plan"
+// nextMode cycles ask → auto-edit → plan, then bypass when --yes allowed it, then ask.
+func nextMode(m model.PermMode, bypassOK bool) model.PermMode {
+	switch m {
+	case model.PermAsk:
+		return model.PermAutoEdit
+	case model.PermAutoEdit:
+		return model.PermPlan
+	case model.PermPlan:
+		if bypassOK {
+			return model.PermBypass
+		}
 	}
-	return "Build"
+	return model.PermAsk
 }
 
 // setInput replaces the input text, cursor at the end, leaving history browsing.

@@ -1,5 +1,7 @@
 package tui
 
+import "clicoder/internal/model"
+
 const (
 	maxInputRows = 8
 	placeholder  = `Ask anything... "What is the tech stack of this project?"`
@@ -20,7 +22,7 @@ func drawInput(f *Frame, s State, r rect) {
 	first := max(0, crow-(rows-1))
 	for i := range rows + 2 {
 		f.Fill(x, y+i, w, box(0))
-		f.Text(x, y+i, "┃", box(agentColor(s.Agent)))
+		f.Text(x, y+i, "┃", box(barColor(s.Mode)))
 	}
 	if len(buf) == 0 {
 		f.Text(x+2, y, clip(placeholder, w-3), box(colGray))
@@ -33,20 +35,43 @@ func drawInput(f *Frame, s State, r rect) {
 	f.CX, f.CY = x+2+ccol, y+crow-first
 }
 
-// agentRow draws "<Agent>  <model>  <provider>" clipped to the row r.
+// agentRow draws "<Agent>  <model>  <provider>" and the mode label at the right of the row r. The
+// agent and the mode are never cut: the provider goes first, then the model is cut with "…".
 func agentRow(f *Frame, s State, r rect) {
 	x, y := r.X, r.Y
-	agent := Style{FG: agentColor(s.Agent), BG: colInputBG, Bold: true}
-	end := x + r.W
-	x = f.Text(x, y, clip(s.Agent, end-x), agent)
-	x = f.Text(x, y, clip("  "+s.Model, end-x), box(colWhite))
-	f.Text(x, y, clip("  "+s.Provider, end-x), box(colGray))
+	label, fg := modeLabel(s.Mode)
+	end := r.X + r.W - strWidth(label)
+	f.Text(end, y, label, box(fg))
+	x = f.Text(x, y, s.Agent, Style{FG: barColor(s.Mode), BG: colInputBG, Bold: true})
+	room := end - 2 - (x + 2) // two spaces before the model and before the label
+	if strWidth(s.Model)+2+strWidth(s.Provider) <= room {
+		x = f.Text(x, y, "  "+s.Model, box(colWhite))
+		f.Text(x, y, "  "+s.Provider, box(colGray))
+		return
+	}
+	f.Text(x, y, "  "+ellipsis(s.Model, room), box(colWhite))
 }
 
-// agentColor is orange for Plan, blue otherwise.
-func agentColor(agent string) Color {
-	if agent == "Plan" {
+// modeLabel is the mode's name and color.
+func modeLabel(m model.PermMode) (string, Color) {
+	switch m {
+	case model.PermAsk:
+		return "ask", colGray
+	case model.PermPlan:
+		return "plan", colOrange
+	case model.PermBypass:
+		return "bypass", colRed
+	}
+	return "auto-edit", colPurple
+}
+
+// barColor colors the box border and the agent name: plan orange, bypass red, else blue.
+func barColor(m model.PermMode) Color {
+	switch m {
+	case model.PermPlan:
 		return colOrange
+	case model.PermBypass:
+		return colRed
 	}
 	return colBlue
 }

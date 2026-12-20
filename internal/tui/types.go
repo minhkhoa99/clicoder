@@ -3,6 +3,7 @@ package tui
 
 import (
 	"bytes"
+	"clicoder/internal/model"
 	"context"
 	"os"
 	"time"
@@ -90,6 +91,8 @@ type State struct {
 	Input                                Editor
 	Msgs                                 []string // sent messages (phase 1: echoed only)
 	Agent, Model, Provider, Cwd, Version string
+	Mode                                 model.PermMode // what the AI may do without asking
+	BypassOK                             bool           // --yes: shift+tab also reaches bypass
 	Status                               Status
 	QuitAt                               time.Time // armed by the first Ctrl+C on empty input
 	Commands                             []Item    // built-in, then custom commands
@@ -120,6 +123,7 @@ type rect struct{ X, Y, W int }
 // Options configure Run.
 type Options struct {
 	Model, Provider, Cwd, Version string
+	Yes                           bool   // start in bypass mode, and let shift+tab reach it
 	Home                          string // user home: history file and "~"; "" = no history
 	Getenv                        func(string) string
 	edit                          func(ctx context.Context, text string) (string, error) // test seam for /editor

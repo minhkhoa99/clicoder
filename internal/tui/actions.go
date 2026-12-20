@@ -48,15 +48,10 @@ func runCustom(s State, it Item, args string) (State, Effect) {
 	return s, Effect{Submit: prompt, Typed: typed}
 }
 
-// agentsPopup lists Build and Plan with the current agent selected.
+// agentsPopup lists the agents with the current one selected. Plan is a mode now (shift+tab).
 func agentsPopup(agent string) Popup {
-	p := Popup{Kind: PopAgents, Items: []Item{
-		{Name: "Build", Desc: "edit files and run commands", Kind: ItemAgent},
-		{Name: "Plan", Desc: "read-only: explore and plan", Kind: ItemAgent},
-	}}
-	if agent == "Plan" {
-		p.Sel = 1
-	}
+	p := Popup{Kind: PopAgents, Items: []Item{{Name: "Build", Desc: "the coding agent", Kind: ItemAgent}}}
+	p.Sel = max(slices.IndexFunc(p.Items, func(it Item) bool { return it.Name == agent }), 0)
 	return p
 }
 

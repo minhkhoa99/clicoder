@@ -12,7 +12,7 @@ func TestViewWelcome(t *testing.T) {
 	out := f.String()
 	for _, want := range []string{
 		`Ask anything... "What is the tech stack of this project?"`,
-		"Build  claude-opus-5-5  Anthropic", "tab agents   ctrl+p commands", "~/app", "v0.1.0", "▄▀▀ █   ▀█▀",
+		"Build  claude-opus-5-5  Anthropic", "shift+tab mode   ctrl+p commands", "~/app", "v0.1.0", "▄▀▀ █   ▀█▀",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in\n%s", want, out)

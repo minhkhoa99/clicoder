@@ -8,7 +8,7 @@ import (
 func TestBuiltinCommands(t *testing.T) {
 	want := []Item{
 		{Name: "help", Desc: "Show shortcuts and commands"},
-		{Name: "agents", Desc: "Switch agent (Build / Plan)"},
+		{Name: "agents", Desc: "Switch agent"},
 		{Name: "models", Desc: "Choose a model", Phase: 3},
 		{Name: "connect", Desc: "Add a provider API key", Phase: 3},
 		{Name: "new", Desc: "Start a new session"},
