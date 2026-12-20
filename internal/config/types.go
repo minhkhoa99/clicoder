@@ -16,3 +16,16 @@ type Config struct {
 	// Explicit holds the names of flags set on the command line or by environment.
 	Explicit map[string]bool
 }
+
+// Evolve is the configuration of `clicoder evolve`.
+type Evolve struct {
+	Root     string
+	Home     string // user home; "" when unknown
+	Session  string // one session id to learn from; "" uses the newest Last sessions
+	Rollback string // a harness hash to restore instead of evolving
+	Last     int
+	K        int // most candidates to probe
+	Budget   int // weighted tokens for reflect and all probes together
+	Yes      bool
+	Global   bool // write ~/.clicoder/harness instead of the project's layer
+}
