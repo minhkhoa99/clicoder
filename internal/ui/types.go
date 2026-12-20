@@ -15,6 +15,7 @@ type BandData struct {
 	Tools      int
 	Harness    string
 	Warn       string // shown last, after ⚠, when set
+	Test       model.TestStatus
 }
 
 // Printer streams model text and tool calls.

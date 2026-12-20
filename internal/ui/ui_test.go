@@ -109,3 +109,15 @@ func TestPrompterShowsControlChars(t *testing.T) {
 		t.Fatalf("prompt %q", s)
 	}
 }
+
+func TestBandTest(t *testing.T) {
+	if got := Band(BandData{Test: model.TestPass, Harness: "abc"}); !strings.Contains(got, "· test ✓ · harness") {
+		t.Fatalf("pass: %q", got)
+	}
+	if got := Band(BandData{Test: model.TestFail}); !strings.Contains(got, "test ✗") {
+		t.Fatalf("fail: %q", got)
+	}
+	if got := Band(BandData{}); strings.Contains(got, "test") {
+		t.Fatalf("none: %q", got)
+	}
+}

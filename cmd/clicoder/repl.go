@@ -81,8 +81,8 @@ func report(out io.Writer, res agent.TurnResult, err error) {
 
 func band(res agent.TurnResult, modelID, harnessHash string) string {
 	return ui.Band(ui.BandData{
-		Cost: budget.Cost(res.Usage, budget.Prices[modelID]), CacheRatio: budget.CacheRatio(res.Usage),
-		Usage: res.Usage, Tools: res.Tools, Harness: harnessHash, Warn: res.Warn,
+		Cost: budget.Cost(res.Usage, budget.Prices[modelID]) + res.SubCost, CacheRatio: budget.CacheRatio(res.Usage),
+		Usage: res.Usage, Tools: res.Tools, Harness: harnessHash, Warn: res.Warn, Test: res.Test,
 	})
 }
 

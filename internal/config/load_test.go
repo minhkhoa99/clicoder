@@ -42,3 +42,10 @@ func TestConfigEnvModel(t *testing.T) {
 		t.Fatalf("flag must beat env, got %q", c.Model)
 	}
 }
+
+func TestTrustHooksFlag(t *testing.T) {
+	c, err := Load([]string{"--trust-hooks"}, func(string) string { return "" })
+	if err != nil || !c.TrustHooks {
+		t.Fatalf("TrustHooks %v, err %v", c.TrustHooks, err)
+	}
+}

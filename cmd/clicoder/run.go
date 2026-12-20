@@ -51,20 +51,29 @@ func build(cfg config.Config, pr *ui.Prompter, p agent.Provider) (*agent.Agent, 
 	if err != nil {
 		return nil, nil, err
 	}
-	w, hist, err := openSession(cfg, evs, s)
+	bus, err := hooks(cfg, pr.Out)
 	if err != nil {
 		return nil, nil, err
 	}
-	return &agent.Agent{
+	id := cmp.Or(cfg.Resume, session.NewID())
+	w, hist, err := openSession(cfg, evs, s, id)
+	if err != nil {
+		return nil, nil, err
+	}
+	a := &agent.Agent{
 		Cfg: agent.Config{
 			Model: cfg.Model, Effort: cfg.Effort, Allow: h.Settings.Allow, Deny: h.Settings.Deny, Yes: cfg.Yes,
-			TaskBudget: s.TaskBudget, Window: budget.Window(cfg.Model, h.Settings.ContextWindow),
+			TaskBudget: s.TaskBudget, Window: budget.Window(cfg.Model, h.Settings.ContextWindow), Test: h.Settings.Test,
 		},
 		Provider: p, Tools: s.Tools, Approver: pr, Sink: ui.Printer{Out: pr.Out}, Log: w, History: hist,
-		Prefix: s.Prefix, HarnessHash: s.Hash, Used: session.LastInput(evs),
-		Series: session.Series(evs),
-		Env:    func() string { return harness.Env(cfg.Root, time.Now()) },
-	}, w, nil
+		Prefix: s.Prefix, HarnessHash: s.Hash, Used: session.LastInput(evs), Series: session.Series(evs),
+		Env:   func() string { return harness.Env(cfg.Root, time.Now()) },
+		Hooks: bus, SessionID: id, Cwd: cfg.Root,
+	}
+	if s.Task != nil {
+		s.Task.Parent, s.Task.Open = a, childOpener(cfg)
+	}
+	return a, w, nil
 }
 
 // resumeLog reads --resume's log and adopts the session's model and effort.
@@ -104,11 +113,7 @@ func sessionSettings(cfg config.Config, evs []session.Event) (config.Config, err
 }
 
 // openSession opens the log and rebuilds history from evs (nil for a new session).
-func openSession(cfg config.Config, evs []session.Event, s setup) (*session.Writer, []model.Message, error) {
-	id := cfg.Resume
-	if id == "" {
-		id = session.NewID()
-	}
+func openSession(cfg config.Config, evs []session.Event, s setup, id string) (*session.Writer, []model.Message, error) {
 	hist, logged := session.Derive(evs), session.LoggedCount(evs)
 	w, err := session.Open(sessionDir(cfg), id)
 	if err != nil {

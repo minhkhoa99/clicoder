@@ -22,4 +22,5 @@ type setup struct {
 	Tools      []agent.Tool
 	TaskBudget int
 	Hash       string
+	Task       *agent.Task // the task tool when the session has it; wired once the agent exists
 }

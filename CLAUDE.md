@@ -3,7 +3,8 @@
 Lightweight CLI coding agent in Go (like opencode, lighter).
 Targets: startup < 20ms, idle RAM < 30MB, minimal AI tokens, native Windows + cross-build.
 
-Status: design approved, no Go code yet. Designs in `docs/superpowers/specs/`:
+Status: Plans 1–3 built (base agent; layered harness + cache; hooks, subagents, test status); Plan 4 (evolve) next.
+Designs in `docs/superpowers/specs/`:
 `2026-12-19-architecture-style-design.md` (layout, style) and `2026-12-19-harness-design.md`
 (harness, session log, hooks, cache, evolve, Anthropic details).
 

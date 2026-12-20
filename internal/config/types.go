@@ -10,6 +10,8 @@ type Config struct {
 	Resume string
 	Yes    bool
 	Quiet  bool
+	// TrustHooks records the project's .clicoder/hooks.json, as it is now, as trusted.
+	TrustHooks bool
 
 	// Explicit holds the names of flags set on the command line or by environment.
 	Explicit map[string]bool
