@@ -21,6 +21,13 @@ const (
 	escWait = 50 * time.Millisecond
 )
 
+// IsTerminal reports whether stdin and stdout are both a terminal.
+func IsTerminal() bool {
+	var t syscall.Termios
+	return ioctl(os.Stdin.Fd(), ioctlGet, unsafe.Pointer(&t)) == nil &&
+		ioctl(os.Stdout.Fd(), ioctlGet, unsafe.Pointer(&t)) == nil
+}
+
 // openConsole puts the tty in raw mode and starts reading keys and resize signals. Keys are read
 // from a new open of /dev/tty: Go makes it non-blocking, so a read deadline can stop the reader for
 // Suspend, while stdin and stdout, which share their open file description, stay blocking.

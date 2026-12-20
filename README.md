@@ -7,14 +7,15 @@ Single static binary, standard library plus the official Anthropic SDK.
 
 ```bash
 go build -trimpath -ldflags "-s -w" -o bin/clicoder.exe ./cmd/clicoder
-bin/clicoder.exe                 # REPL in the current directory
+bin/clicoder.exe                 # full-screen UI in the current directory (no AI until TUI phase 3)
+bin/clicoder.exe --repl          # line REPL with the AI
 ```
 
 Release binaries for windows/linux/darwin × amd64/arm64 are attached to each `v*` tag.
 
 | Command | What it does |
 |---|---|
-| `clicoder [flags]` | start a new session |
+| `clicoder [flags]` | start a new session: the full-screen UI in a terminal, else the line REPL |
 | `clicoder resume [id] [flags]` | continue a past session; without `id`, pick from the newest 20 |
 | `clicoder fork [id] [flags]` | copy a past session to a new id and continue the copy; the original stays as it was |
 | `clicoder evolve [flags]` | improve the harness from past sessions (see below) |
@@ -25,10 +26,15 @@ Release binaries for windows/linux/darwin × amd64/arm64 are attached to each `v
 | `--effort` | `low`, `medium`, `high`, `xhigh`, `max` |
 | `--root` | project root (default: current directory) |
 | `--resume <id>` | same as `clicoder resume <id>` |
-| `--yes` | run shell commands without asking; the deny list still applies |
+| `--yes` | run shell commands without asking; the deny list still applies. In the UI: start in `bypass` mode |
 | `--quiet` | hide the cost band after each turn; warnings still show |
 | `--trust-hooks` | trust the project's `.clicoder/hooks.json` as it is now, then run |
-| `--tui` | full-screen UI (preview, phase 2: input box, `/` commands and Ctrl+P palette, Tab agent switch, `@` file popup, `/editor`, custom commands in `.clicoder/commands/*.md`; no AI yet) |
+| `--repl` | line REPL instead of the full-screen UI (`resume`, `fork`, `--resume`, `--trust-hooks` use it too, for now) |
+| `--tui` | insist on the full-screen UI (preview, phase 2: input box, `/` commands and Ctrl+P palette, Shift+Tab permission mode, `@` file popup, `/editor`, custom commands in `.clicoder/commands/*.md`; no AI yet) |
+
+Permission modes (Shift+Tab in the UI; the AI uses them from TUI phase 3): `ask` asks before edits and shell
+commands, `auto-edit` edits without asking, `plan` is read-only, `bypass` (only with `--yes`) asks for nothing.
+The deny list blocks in every mode. The line REPL works as `auto-edit`.
 
 Model and effort are fixed per session (changing them would throw away the prompt cache).
 

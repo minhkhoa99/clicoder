@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"clicoder/internal/config"
 	"clicoder/internal/llm"
+	"clicoder/internal/tui"
 	"clicoder/internal/ui"
 	"context"
 	"errors"
@@ -31,7 +32,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	if cfg.TUI {
+	if wantTUI(sc, cfg, tui.IsTerminal()) {
 		mainTUI(sc, cfg)
 		return
 	}

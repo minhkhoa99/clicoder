@@ -36,6 +36,12 @@ func mainTUI(sc subCmd, cfg config.Config) {
 	}
 }
 
+// wantTUI: --tui insists; otherwise the UI opens in a terminal unless --repl or a choice it cannot
+// take yet (resume, fork, --resume, --trust-hooks) asks for the line REPL.
+func wantTUI(sc subCmd, cfg config.Config, isTerm bool) bool {
+	return cfg.TUI || !cfg.REPL && isTerm && tuiConflict(sc, cfg) == ""
+}
+
 // tuiConflict is why --tui cannot run with the other choices made, or "" when it can.
 func tuiConflict(sc subCmd, cfg config.Config) string {
 	if sc.Name != "" || cfg.Resume != "" || cfg.TrustHooks {
@@ -66,5 +72,6 @@ func tuiOptions(cfg config.Config) (tui.Options, error) {
 	m := cmp.Or(cfg.Model, h.Settings.Model)
 	return tui.Options{
 		Model: m, Provider: llm.ProviderName(m), Cwd: cwd, Version: version, Home: cfg.Home, Getenv: os.Getenv,
+		Yes: cfg.Yes,
 	}, nil
 }

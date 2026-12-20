@@ -34,6 +34,15 @@ var (
 	procWaitMulti   = kernel32.NewProc("WaitForMultipleObjects")
 )
 
+// IsTerminal reports whether stdin and stdout are both a console.
+func IsTerminal() bool {
+	var m uint32
+	in, err1 := syscall.GetStdHandle(syscall.STD_INPUT_HANDLE)
+	out, err2 := syscall.GetStdHandle(syscall.STD_OUTPUT_HANDLE)
+	return err1 == nil && err2 == nil && syscall.GetConsoleMode(in, &m) == nil &&
+		syscall.GetConsoleMode(out, &m) == nil
+}
+
 // openConsole switches the console to raw key records and VT output. Input stays in record
 // mode (no VT input) so Shift+Enter keeps its Shift state.
 func openConsole() (console, error) {

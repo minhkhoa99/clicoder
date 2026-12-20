@@ -12,8 +12,9 @@ type Config struct {
 	Quiet  bool
 	// TrustHooks records the project's .clicoder/hooks.json, as it is now, as trusted.
 	TrustHooks bool
-	// TUI starts the full-screen UI (preview until it is connected to the agent).
-	TUI bool
+	// TUI insists on the full-screen UI, which `clicoder` opens anyway in a terminal; REPL insists on
+	// the line REPL.
+	TUI, REPL bool
 
 	// Explicit holds the names of flags set on the command line or by environment.
 	Explicit map[string]bool

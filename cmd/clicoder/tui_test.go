@@ -41,3 +41,25 @@ func TestTUIConflict(t *testing.T) {
 		}
 	}
 }
+
+func TestWantTUI(t *testing.T) {
+	for _, c := range []struct {
+		sc     subCmd
+		cfg    config.Config
+		isTerm bool
+		want   bool
+	}{
+		{subCmd{}, config.Config{}, true, true},                       // plain `clicoder` in a terminal
+		{subCmd{}, config.Config{}, false, false},                     // piped: the line REPL
+		{subCmd{}, config.Config{REPL: true}, true, false},            // --repl
+		{subCmd{Name: "resume"}, config.Config{}, true, false},        // not in the UI yet
+		{subCmd{}, config.Config{Resume: "x"}, true, false},           // ditto
+		{subCmd{}, config.Config{TrustHooks: true}, true, false},      // ditto
+		{subCmd{}, config.Config{TUI: true}, false, true},             // --tui insists, and reports the error
+		{subCmd{}, config.Config{TUI: true, Resume: "x"}, true, true}, // --tui reports the conflict
+	} {
+		if got := wantTUI(c.sc, c.cfg, c.isTerm); got != c.want {
+			t.Errorf("%+v %+v term=%v: %v", c.sc, c.cfg, c.isTerm, got)
+		}
+	}
+}

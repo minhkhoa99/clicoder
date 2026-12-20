@@ -56,3 +56,10 @@ func TestLoadTUIFlag(t *testing.T) {
 		t.Fatal(c.TUI, err)
 	}
 }
+
+func TestLoadREPLFlag(t *testing.T) {
+	c, err := Load([]string{"--repl"}, func(string) string { return "" })
+	if err != nil || !c.REPL || c.TUI {
+		t.Fatal(c.REPL, c.TUI, err)
+	}
+}
