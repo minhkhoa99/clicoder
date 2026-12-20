@@ -10,7 +10,8 @@ type Harness struct {
 	Static   []string
 	Dynamic  []string
 	Settings Settings
-	Skills   map[string]string // name -> body, returned by the skill tool
+	Skills   map[string]string  // name -> body, returned by the skill tool
+	Profiles map[string]Profile // name -> subagent profile, for the task tool
 	Warnings []string
 	Hash     string
 
@@ -27,6 +28,18 @@ type Settings struct {
 	Deny          []string `json:"deny"`
 	TaskBudget    int      `json:"taskBudget"`
 	ContextWindow int      `json:"contextWindow"`
+	Test          []string `json:"test"` // shell command patterns whose exit code is a test result
+}
+
+// Profile is one profiles/<name>.json: how a subagent started by the task tool runs.
+// Empty Model means the parent's; Effort defaults to low and MaxSteps to 30.
+type Profile struct {
+	Tools      []string `json:"tools"`
+	Prompt     string   `json:"prompt"`
+	Model      string   `json:"model"`
+	Effort     string   `json:"effort"`
+	TaskBudget int      `json:"taskBudget"`
+	MaxSteps   int      `json:"maxSteps"`
 }
 
 // settingsLayer is one harness.json; nil fields were not set by that layer.
@@ -38,6 +51,7 @@ type settingsLayer struct {
 	Deny          *[]string `json:"deny"`
 	TaskBudget    *int      `json:"taskBudget"`
 	ContextWindow *int      `json:"contextWindow"`
+	Test          *[]string `json:"test"`
 }
 
 // localFS serves files under root/rel and refuses any path through a link, so a project's

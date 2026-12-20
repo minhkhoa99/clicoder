@@ -1,0 +1,10 @@
+{
+  "tools": [
+    "read",
+    "grep",
+    "skill"
+  ],
+  "effort": "low",
+  "maxSteps": 30,
+  "prompt": "You are a subagent. Do only the task you are given, with the tools you have. Reply with what the caller needs: facts with file:line, no preamble, under 200 words unless asked for more."
+}

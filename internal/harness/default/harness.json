@@ -6,7 +6,8 @@
     "grep",
     "read",
     "shell",
-    "skill"
+    "skill",
+    "task"
   ],
   "allow": [
     "git status*",
@@ -29,5 +30,20 @@
     "format*"
   ],
   "taskBudget": 0,
-  "contextWindow": 0
+  "contextWindow": 0,
+  "test": [
+    "go test*",
+    "go vet*",
+    "npm test*",
+    "npm run test*",
+    "pnpm test*",
+    "yarn test*",
+    "cargo test*",
+    "pytest*",
+    "python -m pytest*",
+    "dotnet test*",
+    "mvn test*",
+    "gradle test*",
+    "make test*"
+  ]
 }

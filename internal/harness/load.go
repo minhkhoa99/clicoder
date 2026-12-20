@@ -59,6 +59,10 @@ func Assemble(layers []Layer) (Harness, error) {
 		return Harness{}, err
 	}
 	h.Skills, h.Warnings = skills, append(h.Warnings, warns...)
+	if h.Profiles, warns, err = loadProfiles(layers); err != nil {
+		return Harness{}, err
+	}
+	h.Warnings = append(h.Warnings, warns...)
 	h.lessons, h.index = lessonsSection(lessons), skillsSection(skills)
 	for _, s := range []string{h.lessons, h.index} {
 		if s != "" {
@@ -125,6 +129,10 @@ func hashOf(h Harness) string {
 	parts := append(append(slices.Clone(h.Static), h.Dynamic...), string(settings))
 	for _, name := range slices.Sorted(maps.Keys(h.Skills)) {
 		parts = append(parts, name, h.Skills[name])
+	}
+	for _, name := range slices.Sorted(maps.Keys(h.Profiles)) {
+		p, _ := json.Marshal(h.Profiles[name]) // plain struct: cannot fail
+		parts = append(parts, name, string(p))
 	}
 	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
 	return hex.EncodeToString(sum[:])

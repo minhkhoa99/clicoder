@@ -80,6 +80,7 @@ func apply(s Settings, l settingsLayer) Settings {
 	set(&s.Allow, l.Allow)
 	set(&s.TaskBudget, l.TaskBudget)
 	set(&s.ContextWindow, l.ContextWindow)
+	set(&s.Test, l.Test)
 	if l.Deny != nil {
 		for _, d := range *l.Deny {
 			if !slices.Contains(s.Deny, d) {
