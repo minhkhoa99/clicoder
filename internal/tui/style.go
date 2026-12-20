@@ -14,6 +14,7 @@ var (
 	colBlue    = rgb(0x5c9cf5)
 	colOrange  = rgb(0xf5a742)
 	colSelBG   = rgb(0xfab283)
+	colBlack   = rgb(0x000000)
 	colGreen   = rgb(0x7fd88f)
 	colRed     = rgb(0xe06c75)
 )

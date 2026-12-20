@@ -12,7 +12,7 @@ func welcome(f *Frame, s State, now time.Time) {
 	if s.W < logoWidth+4 {
 		logo = 1
 	}
-	if logo+1+boxH+1+2 > s.H {
+	if logo+1+boxH+1+2 > s.H || s.Pop.Kind != PopNone && s.Pop.Kind != PopPalette {
 		logo = 0
 	}
 	block := boxH + 1
@@ -26,9 +26,12 @@ func welcome(f *Frame, s State, now time.Time) {
 		y += logo + 1
 	}
 	drawInput(f, s, rect{boxX, y, boxW})
-	if now.Before(s.QuitAt) {
+	switch {
+	case now.Before(s.QuitAt):
 		f.Right(boxX+boxW, y+boxH, quitHint, on(colGray))
-	} else {
+	case s.Notice != "":
+		f.Text(boxX, y+boxH, ellipsis(s.Notice, boxW), on(colGray))
+	default:
 		keyHints(f, boxX+boxW, y+boxH)
 	}
 	cwdW := s.W - 2
@@ -37,6 +40,7 @@ func welcome(f *Frame, s State, now time.Time) {
 	}
 	f.Text(1, s.H-1, clipLeft(s.Cwd, cwdW), on(colGray))
 	f.Right(s.W-1, s.H-1, s.Version, on(colGray))
+	drawPopups(f, s, rect{boxX, y, boxW}, y)
 }
 
 // keyHints draws "tab agents   ctrl+p commands" ending at column end, keys in bold.

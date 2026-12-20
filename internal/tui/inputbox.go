@@ -20,7 +20,7 @@ func drawInput(f *Frame, s State, r rect) {
 	first := max(0, crow-(rows-1))
 	for i := range rows + 2 {
 		f.Fill(x, y+i, w, box(0))
-		f.Text(x, y+i, "┃", box(colBlue))
+		f.Text(x, y+i, "┃", box(agentColor(s.Agent)))
 	}
 	if len(buf) == 0 {
 		f.Text(x+2, y, clip(placeholder, w-3), box(colGray))
@@ -36,14 +36,19 @@ func drawInput(f *Frame, s State, r rect) {
 // agentRow draws "<Agent>  <model>  <provider>" clipped to the row r.
 func agentRow(f *Frame, s State, r rect) {
 	x, y := r.X, r.Y
-	agent := Style{FG: colBlue, BG: colInputBG, Bold: true}
-	if s.Agent == "Plan" {
-		agent.FG = colOrange
-	}
+	agent := Style{FG: agentColor(s.Agent), BG: colInputBG, Bold: true}
 	end := x + r.W
 	x = f.Text(x, y, clip(s.Agent, end-x), agent)
 	x = f.Text(x, y, clip("  "+s.Model, end-x), box(colWhite))
 	f.Text(x, y, clip("  "+s.Provider, end-x), box(colGray))
+}
+
+// agentColor is orange for Plan, blue otherwise.
+func agentColor(agent string) Color {
+	if agent == "Plan" {
+		return colOrange
+	}
+	return colBlue
 }
 
 // box is the input box style with foreground fg.

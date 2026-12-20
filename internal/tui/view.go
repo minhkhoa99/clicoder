@@ -20,6 +20,9 @@ func View(s State, now time.Time) *Frame {
 	} else {
 		chat(f, s, now)
 	}
+	if s.Help {
+		drawHelp(f, s)
+	}
 	if f.CX < 0 || f.CY < 0 || f.CX >= f.W || f.CY >= f.H {
 		f.CX = -1
 	}

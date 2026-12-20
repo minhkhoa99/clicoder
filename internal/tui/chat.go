@@ -15,6 +15,8 @@ func chat(f *Frame, s State, now time.Time) {
 		f.Right(s.W-1, statusY, quitHint, on(colGray))
 	}
 	f.Text(1, statusY, clip(statusText(s.Status), statusW), on(colGray))
+	f.Text(1, boxY-1, ellipsis(s.Notice, bw), on(colGray))
+	drawPopups(f, s, rect{1, boxY, bw}, boxY)
 }
 
 // drawMessages draws the sent messages into rows [0, areaH), bottom-anchored, oldest clipped.
