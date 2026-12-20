@@ -3,6 +3,7 @@ package agent
 import (
 	"clicoder/internal/model"
 	"fmt"
+	"slices"
 )
 
 // Specs returns the tools' specs in order.
@@ -17,7 +18,10 @@ func Specs(tools []Tool) []model.ToolSpec {
 // Select returns the tools named in names, in that order.
 func Select(all []Tool, names []string) ([]Tool, error) {
 	out := make([]Tool, 0, len(names))
-	for _, n := range names {
+	for i, n := range names {
+		if slices.Contains(names[:i], n) {
+			return nil, fmt.Errorf("%w %q", ErrDuplicateTool, n)
+		}
 		t := findIn(all, n)
 		if t == nil {
 			return nil, fmt.Errorf("%w %q", ErrUnknownTool, n)

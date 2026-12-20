@@ -36,9 +36,8 @@ func mergeSettings(layers []Layer) (Settings, []string, error) {
 		if err := json.Unmarshal(b, &sl); err != nil {
 			return Settings{}, nil, fmt.Errorf("%s harness.json: %w: %v", l.Name, ErrBadSettings, err)
 		}
-		if l.Project && sl.Allow != nil {
-			sl.Allow = nil
-			warns = append(warns, "project harness.json: allow ignored; put allow patterns in ~/.clicoder/harness/harness.json")
+		if l.Project {
+			warns = append(warns, narrowProject(&sl, s)...)
 		}
 		s = apply(s, sl)
 		if err := validate(s); err != nil {
@@ -46,6 +45,32 @@ func mergeSettings(layers []Layer) (Settings, []string, error) {
 		}
 	}
 	return s, warns, nil
+}
+
+// narrowProject drops what a project layer may not widen: allow, and tools the layers
+// below did not enable. A cloned repo must not turn on what the user turned off.
+func narrowProject(sl *settingsLayer, below Settings) []string {
+	var warns []string
+	if sl.Allow != nil {
+		sl.Allow = nil
+		warns = append(warns, "project harness.json: allow ignored; put allow patterns in ~/.clicoder/harness/harness.json")
+	}
+	if sl.Tools == nil {
+		return warns
+	}
+	var kept, dropped []string
+	for _, t := range *sl.Tools {
+		if slices.Contains(below.Tools, t) {
+			kept = append(kept, t)
+		} else {
+			dropped = append(dropped, t)
+		}
+	}
+	sl.Tools = &kept
+	if len(dropped) > 0 {
+		warns = append(warns, "project harness.json: tools not enabled globally ignored: "+strings.Join(dropped, ", "))
+	}
+	return warns
 }
 
 func apply(s Settings, l settingsLayer) Settings {
@@ -140,7 +165,12 @@ func layerSkills(l Layer, skills map[string]string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		skills[name] = strings.TrimSpace(string(b))
+		body := strings.TrimSpace(string(b))
+		if body == "" {
+			warns = append(warns, l.Name+" skills/"+e.Name()+": empty; skipped")
+			continue
+		}
+		skills[name] = body
 	}
 	return warns, nil
 }

@@ -19,6 +19,7 @@ const (
 // Every model-visible message is logged before it is used.
 func (a *Agent) Turn(ctx context.Context, text string) (TurnResult, error) {
 	var res TurnResult
+	a.spent = 0
 	if err := a.maybeCompact(ctx, &res); err != nil {
 		return res, a.endTurn(&res, err)
 	}
@@ -55,7 +56,7 @@ func (a *Agent) Turn(ctx context.Context, text string) (TurnResult, error) {
 // step makes one model call and logs the assistant message.
 func (a *Agent) step(ctx context.Context, res *TurnResult) (model.Response, error) {
 	req := a.request()
-	meta := prefixMeta(req, a.series)
+	meta := prefixMeta(req, a.Series)
 	if a.lastPrefix != "" && meta.PrefixHash != a.lastPrefix {
 		res.Warn = "cache prefix changed"
 	}
@@ -82,8 +83,17 @@ func (a *Agent) request() model.Request {
 	return model.Request{
 		Model: a.Cfg.Model, Effort: a.Cfg.Effort, MaxTokens: maxTokens,
 		System: a.Prefix.System, StaticCount: a.Prefix.StaticCount, Tools: a.Prefix.Tools,
-		Messages: a.History, TaskBudget: a.Cfg.TaskBudget,
+		Messages: a.History, TaskBudget: a.Cfg.TaskBudget, TaskRemaining: a.taskRemaining(),
 	}
+}
+
+// taskRemaining is the budget left after a compaction in this turn, so the fresh
+// conversation does not get the whole budget again; 0 sends none.
+func (a *Agent) taskRemaining() int {
+	if a.Cfg.TaskBudget <= 0 || a.spent <= 0 {
+		return 0
+	}
+	return max(a.Cfg.TaskBudget-a.spent, 1)
 }
 
 // sendEnv logs the env block as a system message when it changed since the last one.

@@ -36,10 +36,13 @@ type Agent struct {
 	Env func() string
 	// Used is the input size of the last request: it decides compaction.
 	Used int
+	// Series counts compactions in this session (restored from the log on resume).
+	Series int
 
 	askMu      sync.Mutex
 	lastPrefix string
-	series     int
+	retryAt    int // after a failed compaction, retry only once Used reaches this
+	spent      int // output tokens of this turn before a mid-turn compaction
 }
 
 // TurnResult summarizes one user turn.

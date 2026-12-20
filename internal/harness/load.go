@@ -28,7 +28,9 @@ func Load(home, root string) (Harness, error) {
 	if home != "" {
 		ls = append(ls, Layer{Name: "global", FS: os.DirFS(filepath.Join(home, ".clicoder", "harness"))})
 	}
-	ls = append(ls, Layer{Name: "project", FS: localFS{root: root, rel: ".clicoder/harness"}, Project: true})
+	if !sameDir(home, root) { // run from home: the project layer is the global one
+		ls = append(ls, Layer{Name: "project", FS: localFS{root: root, rel: ".clicoder/harness"}, Project: true})
+	}
 	return Assemble(ls)
 }
 
@@ -57,7 +59,8 @@ func Assemble(layers []Layer) (Harness, error) {
 		return Harness{}, err
 	}
 	h.Skills, h.Warnings = skills, append(h.Warnings, warns...)
-	for _, s := range []string{lessonsSection(lessons), skillsSection(skills)} {
+	h.lessons, h.index = lessonsSection(lessons), skillsSection(skills)
+	for _, s := range []string{h.lessons, h.index} {
 		if s != "" {
 			h.Dynamic = append(h.Dynamic, s)
 		}
@@ -66,11 +69,17 @@ func Assemble(layers []Layer) (Harness, error) {
 	return h, nil
 }
 
-// Prefix is the request prefix a new session pins: these sections plus tools.
+// Prefix is the request prefix a new session pins: these sections plus tools. The skills
+// index is left out when the skill tool is not among tools: it would name skills nothing loads.
 func (h Harness) Prefix(tools []model.ToolSpec) model.Prefix {
-	return model.Prefix{
-		System: append(slices.Clone(h.Static), h.Dynamic...), StaticCount: len(h.Static), Tools: tools,
+	sys := slices.Clone(h.Static)
+	if h.lessons != "" {
+		sys = append(sys, h.lessons)
 	}
+	if h.index != "" && slices.ContainsFunc(tools, func(t model.ToolSpec) bool { return t.Name == "skill" }) {
+		sys = append(sys, h.index)
+	}
+	return model.Prefix{System: sys, StaticCount: len(h.Static), Tools: tools}
 }
 
 func embedded() fs.FS {
@@ -119,4 +128,13 @@ func hashOf(h Harness) string {
 	}
 	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
 	return hex.EncodeToString(sum[:])
+}
+
+func sameDir(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	fa, errA := os.Stat(a)
+	fb, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(fa, fb)
 }

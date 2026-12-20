@@ -119,3 +119,12 @@ func TestTaskBudgetOnlyWhereSupported(t *testing.T) {
 		}
 	}
 }
+
+func TestTaskBudgetRemaining(t *testing.T) {
+	r := req()
+	r.TaskBudget, r.TaskRemaining = 50000, 12000
+	tb, _ := send(t, r).body["output_config"].(map[string]any)["task_budget"].(map[string]any)
+	if tb["remaining"] != float64(12000) || tb["total"] != float64(50000) {
+		t.Fatalf("task_budget = %v", tb)
+	}
+}

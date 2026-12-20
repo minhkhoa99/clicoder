@@ -90,3 +90,14 @@ func interrupted(m model.Message) model.Message {
 	}
 	return res
 }
+
+// Series is the number of compactions in the log: the request series the next request is in.
+func Series(evs []Event) int {
+	n := 0
+	for _, e := range evs {
+		if e.Kind == KindCompaction {
+			n++
+		}
+	}
+	return n
+}

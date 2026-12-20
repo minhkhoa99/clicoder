@@ -13,6 +13,9 @@ type Harness struct {
 	Skills   map[string]string // name -> body, returned by the skill tool
 	Warnings []string
 	Hash     string
+
+	lessons string // the lessons section of Dynamic, or ""
+	index   string // the skills section of Dynamic, or ""
 }
 
 // Settings is harness.json after all layers are merged.

@@ -34,6 +34,8 @@ type Prefix struct {
 	System      []string   `json:"system"`
 	StaticCount int        `json:"staticCount"`
 	Tools       []ToolSpec `json:"tools"`
+	// Skills are the bodies the skill tool serves, pinned with the index System lists.
+	Skills map[string]string `json:"skills,omitempty"`
 }
 
 // Request is one model call. The first StaticCount System sections never change within a session.
@@ -46,6 +48,8 @@ type Request struct {
 	Messages    []Message  `json:"messages"`
 	MaxTokens   int        `json:"maxTokens"`
 	TaskBudget  int        `json:"taskBudget,omitempty"`
+	// TaskRemaining carries the budget left into a conversation restarted by compaction; 0 = total.
+	TaskRemaining int `json:"taskRemaining,omitempty"`
 }
 
 // Usage counts tokens of one or more requests.

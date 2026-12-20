@@ -27,7 +27,9 @@ func (r replState) loop(ctx context.Context) error {
 		}
 		res, err := r.turn(ctx, line)
 		report(r.term.Out, res, err)
-		if !r.cfg.Quiet {
+		if r.cfg.Quiet {
+			quietWarn(r.term.Out, res)
+		} else {
 			fmt.Fprintln(r.term.Out, band(res, r.cfg.Model, r.agent.HarnessHash))
 		}
 	}
@@ -82,4 +84,11 @@ func band(res agent.TurnResult, modelID, harnessHash string) string {
 		Cost: budget.Cost(res.Usage, budget.Prices[modelID]), CacheRatio: budget.CacheRatio(res.Usage),
 		Usage: res.Usage, Tools: res.Tools, Harness: harnessHash, Warn: res.Warn,
 	})
+}
+
+// quietWarn prints a turn's warning when --quiet hides the band that carries it.
+func quietWarn(out io.Writer, res agent.TurnResult) {
+	if res.Warn != "" {
+		fmt.Fprintln(out, "warning: "+res.Warn)
+	}
 }

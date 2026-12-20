@@ -38,6 +38,9 @@ func buildParams(req model.Request) (anthropic.BetaMessageNewParams, error) {
 		p.OutputConfig = anthropic.BetaOutputConfigParam{Effort: anthropic.BetaOutputConfigEffort(req.Effort)}
 		if req.TaskBudget > 0 && taskBudget(req.Model) {
 			p.OutputConfig.TaskBudget = anthropic.BetaTokenTaskBudgetParam{Total: int64(req.TaskBudget)}
+			if req.TaskRemaining > 0 {
+				p.OutputConfig.TaskBudget.Remaining = anthropic.Int(int64(req.TaskRemaining))
+			}
 			p.Betas = append(p.Betas, anthropic.AnthropicBetaTaskBudgets2026_03_13)
 		}
 	}

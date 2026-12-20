@@ -62,7 +62,8 @@ func build(cfg config.Config, pr *ui.Prompter, p agent.Provider) (*agent.Agent, 
 		},
 		Provider: p, Tools: s.Tools, Approver: pr, Sink: ui.Printer{Out: pr.Out}, Log: w, History: hist,
 		Prefix: s.Prefix, HarnessHash: s.Hash, Used: session.LastInput(evs),
-		Env: func() string { return harness.Env(cfg.Root, time.Now()) },
+		Series: session.Series(evs),
+		Env:    func() string { return harness.Env(cfg.Root, time.Now()) },
 	}, w, nil
 }
 

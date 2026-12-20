@@ -18,15 +18,15 @@ const (
 
 // maybeCompact starts a fresh conversation from a summary when the last request passed 70%
 // of the context window. The old history stays in the log, unedited. A failed summary only
-// warns: the turn goes on with the full history. Only cancellation and log errors stop it.
+// warns, and is not retried until the context grows by another 5% of the window.
+// Only cancellation and log errors stop the turn.
 func (a *Agent) maybeCompact(ctx context.Context, res *TurnResult) error {
-	if a.Cfg.Window <= 0 || len(a.History) == 0 || !budget.ShouldCompact(a.Used, a.Cfg.Window) {
+	if a.Cfg.Window <= 0 || len(a.History) == 0 || !budget.ShouldCompact(a.Used, a.Cfg.Window) || a.Used < a.retryAt {
 		return nil
 	}
-	a.series++
 	req := a.request()
 	req.Messages = append(slices.Clone(a.History), userText(compactPrompt))
-	meta := prefixMeta(req, a.series)
+	meta := prefixMeta(req, a.Series+1)
 	a.lastPrefix = meta.PrefixHash
 	if err := a.Log.Append(session.Event{Kind: session.KindRequestMeta, At: time.Now().UTC(), Meta: &meta}); err != nil {
 		return err
@@ -35,22 +35,25 @@ func (a *Agent) maybeCompact(ctx context.Context, res *TurnResult) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	if err != nil {
-		res.Warn = "compaction failed: " + err.Error()
-		return nil
+	ev := session.Event{
+		Kind: session.KindDiscarded, At: time.Now().UTC(), Compact: &session.Compaction{Prompt: compactPrompt},
 	}
-	res.Usage = budget.Add(res.Usage, resp.Usage)
-	summary := textOf(resp.Message)
-	if resp.Stop != model.StopEndTurn || summary == "" || hasToolUse(resp.Message) {
-		res.Warn = "compaction failed: no summary (" + resp.Stop.String() + ")"
-		ev := session.Event{Kind: session.KindDiscarded, At: time.Now().UTC(), Usage: &resp.Usage, Msg: &resp.Message}
-		return errors.Join(a.Log.Append(ev), a.Log.Flush())
+	if err == nil {
+		res.Usage = budget.Add(res.Usage, resp.Usage)
+		summary := textOf(resp.Message)
+		if resp.Stop == model.StopEndTurn && summary != "" && !hasToolUse(resp.Message) {
+			return a.startFresh(summary, resp.Usage, res)
+		}
+		err = errors.New("no summary (" + resp.Stop.String() + ")")
+		ev.Msg, ev.Usage, ev.Compact.Usage = &resp.Message, &resp.Usage, resp.Usage
 	}
-	return a.startFresh(summary, resp.Usage)
+	res.Warn = "compaction failed: " + err.Error()
+	a.retryAt = a.Used + a.Cfg.Window/20
+	return errors.Join(a.Log.Append(ev), a.Log.Flush())
 }
 
 // startFresh logs the compaction and replaces History with the summary message.
-func (a *Agent) startFresh(summary string, u model.Usage) error {
+func (a *Agent) startFresh(summary string, u model.Usage, res *TurnResult) error {
 	msg := userText(summaryLead + summary)
 	ev := session.Event{
 		Kind: session.KindCompaction, At: time.Now().UTC(), Msg: &msg,
@@ -59,7 +62,9 @@ func (a *Agent) startFresh(summary string, u model.Usage) error {
 	if err := errors.Join(a.Log.Append(ev), a.Log.Flush()); err != nil {
 		return err
 	}
-	a.History, a.Used = []model.Message{msg}, 0
+	a.History, a.Used, a.retryAt = []model.Message{msg}, 0, 0
+	a.Series++
+	a.spent = res.Usage.Output // the task budget continues in the fresh conversation
 	return nil
 }
 
