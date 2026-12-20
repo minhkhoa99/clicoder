@@ -80,6 +80,14 @@ type Command struct {
 	SplitStderr bool // false: stderr goes into Output with stdout
 }
 
+// GitState is the code a session ran on: HEAD plus the uncommitted diff of tracked files,
+// so `clicoder evolve` can replay the session's task on the same code.
+type GitState struct {
+	Head     string `json:"head"`
+	Patch    []byte `json:"patch,omitempty"`
+	TooLarge bool   `json:"tooLarge,omitempty"` // the diff was over the cap and is not kept
+}
+
 // CommandResult is how a Command ended.
 type CommandResult struct {
 	Code     int

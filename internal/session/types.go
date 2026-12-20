@@ -22,6 +22,8 @@ type Event struct {
 
 	Compact *Compaction `json:"compact,omitempty"`
 	Link    *Link       `json:"link,omitempty"`
+
+	Git *model.GitState `json:"git,omitempty"`
 }
 
 // Link names a child session the task tool started.

@@ -17,4 +17,5 @@ const (
 	KindSystem    // mid-conversation system message (env facts)
 	KindCompaction
 	KindSubagent // link to a child session started by the task tool; never replayed
+	KindGit      // the code state the session started on; never replayed
 )

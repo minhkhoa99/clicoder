@@ -10,5 +10,8 @@ var (
 	ErrExists      = errors.New("file already exists; pass the current text as old")
 )
 
+// ErrNotRepo means the directory is not the top of a git repository.
+var ErrNotRepo = errors.New("not a git repository")
+
 // ErrProtected means the path is inside a directory the agent may not write (.git).
 var ErrProtected = errors.New("path is protected")

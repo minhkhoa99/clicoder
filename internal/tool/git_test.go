@@ -1,0 +1,111 @@
+package tool
+
+import (
+	"context"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+// gitRepo makes a repo with one commit of a.txt = "one".
+func gitRepo(t *testing.T) string {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not on PATH")
+	}
+	dir := t.TempDir()
+	for _, args := range [][]string{
+		{"init", "-q"},
+		{"config", "user.email", "t@x"},
+		{"config", "user.name", "t"},
+		{"config", "core.autocrlf", "false"},
+	} {
+		runGit(t, dir, args...)
+	}
+	writeFile(t, filepath.Join(dir, "a.txt"), "one\n")
+	runGit(t, dir, "add", "a.txt")
+	runGit(t, dir, "commit", "-q", "-m", "init")
+	return dir
+}
+
+func runGit(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+	return string(out)
+}
+
+func writeFile(t *testing.T, path, s string) {
+	t.Helper()
+	if err := os.WriteFile(path, []byte(s), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestGitStateClean(t *testing.T) {
+	st, err := GitState(context.Background(), gitRepo(t))
+	if err != nil || !regexp.MustCompile(`^[0-9a-f]{40}$`).MatchString(st.Head) || len(st.Patch) != 0 || st.TooLarge {
+		t.Fatalf("state %+v, err %v", st, err)
+	}
+}
+
+func TestGitStateDirty(t *testing.T) {
+	dir := gitRepo(t)
+	writeFile(t, filepath.Join(dir, "a.txt"), "two\n")
+	st, err := GitState(context.Background(), dir)
+	if err != nil || !strings.Contains(string(st.Patch), "+two") {
+		t.Fatalf("patch %q, err %v", st.Patch, err)
+	}
+}
+
+func TestGitStateTooLarge(t *testing.T) {
+	dir := gitRepo(t)
+	writeFile(t, filepath.Join(dir, "a.txt"), strings.Repeat("x\n", 600_000))
+	st, err := GitState(context.Background(), dir)
+	if err != nil || !st.TooLarge || st.Patch != nil {
+		t.Fatalf("tooLarge %v, patch %d bytes, err %v", st.TooLarge, len(st.Patch), err)
+	}
+}
+
+func TestGitStateNotRepo(t *testing.T) {
+	if _, err := GitState(context.Background(), t.TempDir()); !errors.Is(err, ErrNotRepo) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestWorktreeRoundTrip(t *testing.T) {
+	ctx, repo := context.Background(), gitRepo(t)
+	writeFile(t, filepath.Join(repo, "a.txt"), "two\n")
+	st, err := GitState(ctx, repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runGit(t, repo, "checkout", "--", "a.txt")
+	dir := filepath.Join(t.TempDir(), "wt")
+	if err := WorktreeAdd(ctx, repo, dir, st.Head); err != nil {
+		t.Fatal(err)
+	}
+	if err := ApplyPatch(ctx, dir, st.Patch); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(filepath.Join(dir, "a.txt"))
+	orig, _ := os.ReadFile(filepath.Join(repo, "a.txt"))
+	if string(got) != "two\n" || string(orig) != "one\n" {
+		t.Fatalf("worktree %q, repo %q", got, orig)
+	}
+	if err := WorktreeRemove(ctx, repo, dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatalf("worktree dir still there: %v", err)
+	}
+	if n := strings.Count(strings.TrimSpace(runGit(t, repo, "worktree", "list")), "\n"); n != 0 {
+		t.Fatalf("worktrees left: %d", n+1)
+	}
+}
