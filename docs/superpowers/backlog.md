@@ -5,19 +5,17 @@ Tick the box and note the commit when an item is done.
 
 ## Next up (handoff, 2026-12-20)
 
-TUI phase 2 (plan 6) is built on branch `plan-6-tui-2`, not merged yet.
+TUI phase 3a (plan 7: the AI in the UI) is built on branch `plan-7-tui-3a`, not merged yet. Phase 2 is on `main`.
 
-1. Try it by hand in Windows Terminal and cmd.exe (conhost): `go install -trimpath -ldflags "-s -w" ./cmd/clicoder`
-   (GOBIN must be on PATH: `go env -w GOBIN=%USERPROFILE%\go\bin` here), then `clicoder`. Check: `/`, filter, ↑↓,
-   Enter, Tab, Esc; Ctrl+P; Shift+Tab modes (and `clicoder --yes` reaching bypass); `@`; `/help`, `/clear`,
-   `/editor`, `/exit`; a custom command with `$ARGUMENTS`; resizing the window (welcome layout, 6 sizes have
-   snapshots in `internal/tui/testdata/`). A scripted conhost run on 2026-12-20 passed all of these but the colors.
-   `/editor` on Windows is only unit-tested with a fake console: the real console suspend needs this check.
-   Windows 11's new Notepad may return at once (its `notepad.exe` can hand off to the Store app); if so the input
-   comes back unchanged, and `$EDITOR` (e.g. `code -w`) is the way.
-2. Then merge `plan-6-tui-2` and write plan 7, phase 3 (spec §13): AI + streaming + Markdown. Phase 3 sets
-   `agent.Config.Mode` from the UI's mode for each turn (`agent.Decide` already applies it, tested).
-3. Phases 4–5 after that: tools + permissions + diff; sessions.
+1. Try it by hand with a real key (`ANTHROPIC_API_KEY`), in Windows Terminal and conhost: a real turn and its
+   streaming; an answer with a fenced code block (colors) and a table; Shift+Tab to `plan`, then ask for an edit
+   (it must be refused); in `ask`, a shell command (`Allow Bash …? y/n`, both answers); Esc in the middle of an
+   answer; `/compact`, `/new`, `/init` (writes `AGENTS.md`); a long answer scrolled with PgUp/PgDn/Ctrl+Home/Ctrl+End
+   and `↓ new` while scrolled up. A scripted conhost run on 2026-12-20 without a key checked the error path, the
+   lazy session file, `/compact` and `/new`, and a clean exit.
+2. Then merge `plan-7-tui-3a` and write plan 8, phase 3b: `~/.clicoder/config.json`, more providers, `/connect`,
+   `/models`.
+3. Phases 4–5 after that: tools + permissions + diff (the full ask dialog replaces the y/n row); sessions.
 
 ## Verify what exists
 
@@ -41,6 +39,11 @@ TUI phase 2 (plan 6) is built on branch `plan-6-tui-2`, not merged yet.
   (scripted keys could not focus the console window); expect ~+2 MB for 20 000 paths.
   `/editor` on Unix checked in a real pty (WSL, python `pty` driver, fake editor): keys reach the editor,
   the input comes back, clean exit.
+
+- [x] **TUI phase 3a measured** (2026-12-20, Windows 11, release build 10.5 MB): idle 9.9 MB working set /
+  13.8 MB private in conhost at 100×30. First frame at 200×50 0.24 ms (`BenchmarkFirstFrame`), 0.26 ms with 30
+  custom commands. Not measured: RAM after a long transcript (no key here); the transcript is re-rendered each
+  paint, at most every 16 ms while streaming.
 
 ## TUI phase 2: review minors deferred (2026-12-20)
 

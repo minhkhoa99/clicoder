@@ -7,10 +7,11 @@ Status: Plans 1–4 built (base agent; layered harness + cache; hooks, subagents
 Also built: OpenAI-compatible provider (`openai/`, `deepseek/`, `gemini/` model ids), `resume`/`fork`,
 CI + release workflows. Session log format: `docs/session-log.md`.
 TUI (`clicoder` in a terminal; `--repl` for the line REPL; design `docs/superpowers/specs/2026-12-20-tui-design.md`
-and `2026-12-20-tui-modes-layout-design.md`): phases 1–2 of 5 built (input box, status line, `/` popup + Ctrl+P
-palette, Shift+Tab permission modes ask/auto-edit/plan/bypass, `@` files, `/editor`, custom commands; no AI yet).
-Phase 2 is on branch `plan-6-tui-2` awaiting the user's manual check. **Next: phase 3** (AI, streaming,
-Markdown). See "Next up" in the backlog.
+and `2026-12-20-tui-modes-layout-design.md`): phases 1–2 and 3a of 5 built (input box, status line, `/` popup +
+Ctrl+P palette, Shift+Tab permission modes ask/auto-edit/plan/bypass, `@` files, `/editor`, custom commands; the AI
+with streaming Markdown, highlighted code, scrolling, y/n asks, `/new` `/compact` `/init`, `AGENTS.md`).
+Phase 3a (plan 7) is on branch `plan-7-tui-3a`. **Next: plan 8** (phase 3b: config.json, providers, `/connect`,
+`/models`). See "Next up" in the backlog.
 Open work: `docs/superpowers/backlog.md`. Designs in `docs/superpowers/specs/`:
 `2026-12-19-architecture-style-design.md` (layout, style) and `2026-12-19-harness-design.md`
 (harness, session log, hooks, cache, evolve, Anthropic details).

@@ -7,7 +7,7 @@ Single static binary, standard library plus the official Anthropic SDK.
 
 ```bash
 go build -trimpath -ldflags "-s -w" -o bin/clicoder.exe ./cmd/clicoder
-bin/clicoder.exe                 # full-screen UI in the current directory (no AI until TUI phase 3)
+bin/clicoder.exe                 # full-screen UI in the current directory
 bin/clicoder.exe --repl          # line REPL with the AI
 ```
 
@@ -30,11 +30,17 @@ Release binaries for windows/linux/darwin × amd64/arm64 are attached to each `v
 | `--quiet` | hide the cost band after each turn; warnings still show |
 | `--trust-hooks` | trust the project's `.clicoder/hooks.json` as it is now, then run |
 | `--repl` | line REPL instead of the full-screen UI (`resume`, `fork`, `--resume`, `--trust-hooks` use it too, for now) |
-| `--tui` | insist on the full-screen UI (preview, phase 2: input box, `/` commands and Ctrl+P palette, Shift+Tab permission mode, `@` file popup, `/editor`, custom commands in `.clicoder/commands/*.md`; no AI yet) |
+| `--tui` | insist on the full-screen UI |
 
-Permission modes (Shift+Tab in the UI; the AI uses them from TUI phase 3): `ask` asks before edits and shell
-commands, `auto-edit` edits without asking, `plan` is read-only, `bypass` (only with `--yes`) asks for nothing.
-The deny list blocks in every mode. The line REPL works as `auto-edit`.
+The full-screen UI streams the AI's answer as Markdown with highlighted code; each tool call is one line.
+Keys: Enter sends, Esc (or Ctrl+C) stops a running answer, PgUp/PgDn scroll, Ctrl+Home/Ctrl+End jump to the top or
+back to the end, `/` and Ctrl+P open the commands (`/new`, `/compact`, `/init` writes `AGENTS.md`, `/editor`, …),
+`@` picks a file. Custom commands live in `.clicoder/commands/*.md`. An `AGENTS.md` at the project root is part of
+the prompt. The session file is created with the first message.
+
+Permission modes (Shift+Tab in the UI): `ask` asks before edits and shell commands (answer `y`/`n`), `auto-edit`
+edits without asking, `plan` is read-only, `bypass` (only with `--yes`) asks for nothing. The deny list blocks in
+every mode. The line REPL works as `auto-edit`.
 
 Model and effort are fixed per session (changing them would throw away the prompt cache).
 

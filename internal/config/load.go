@@ -21,7 +21,7 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 	fs.StringVar(&c.Resume, "resume", "", "session id to resume")
 	fs.BoolVar(&c.Yes, "yes", false, "run shell commands without asking (deny list still applies)")
 	fs.BoolVar(&c.Quiet, "quiet", false, "hide the cost band")
-	fs.BoolVar(&c.TUI, "tui", false, "full-screen UI, the default in a terminal (preview: no AI until phase 3)")
+	fs.BoolVar(&c.TUI, "tui", false, "full-screen UI, the default in a terminal")
 	fs.BoolVar(&c.REPL, "repl", false, "line REPL instead of the full-screen UI")
 	fs.BoolVar(&c.TrustHooks, "trust-hooks", false, "trust the project's .clicoder/hooks.json as it is now, then run")
 	if err := fs.Parse(args); err != nil {
