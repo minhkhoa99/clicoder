@@ -24,7 +24,10 @@ func GitState(ctx context.Context, root string) (model.GitState, error) {
 	if err != nil {
 		return model.GitState{}, err
 	}
-	patch, err := git(ctx, root, nil, "diff", "HEAD", "--binary")
+	// Explicit flags: user config (color, external diff, textconv, prefixes) must not
+	// change a patch that git apply reads later.
+	patch, err := git(ctx, root, nil, "diff", "HEAD", "--binary", "--no-color", "--no-ext-diff", "--no-textconv",
+		"--src-prefix=a/", "--dst-prefix=b/")
 	if err != nil {
 		return model.GitState{}, err
 	}
@@ -54,13 +57,13 @@ func WorktreeAdd(ctx context.Context, repo, dir, head string) error {
 	return err
 }
 
-// WorktreeRemove removes the worktree at dir, deleting what is left and pruning git's
-// record of it. Every step runs even when one fails; the first error is returned.
+// WorktreeRemove deletes the worktree at dir, then prunes git's record of it. The files go
+// first, with os.RemoveAll, which removes links without following them; `git worktree
+// remove` on Windows follows junctions and would delete what they point at.
 func WorktreeRemove(ctx context.Context, repo, dir string) error {
-	_, err := git(ctx, repo, nil, "worktree", "remove", "--force", dir)
-	errs := []error{err, os.RemoveAll(dir)}
-	_, err = git(ctx, repo, nil, "worktree", "prune")
-	return errors.Join(append(errs, err)...)
+	err := os.RemoveAll(dir)
+	_, perr := git(ctx, repo, nil, "worktree", "prune")
+	return errors.Join(err, perr)
 }
 
 // ApplyPatch applies a diff from GitState in dir. An empty patch does nothing.

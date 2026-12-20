@@ -104,3 +104,25 @@ func TestProbeDeniesAsk(t *testing.T) {
 		t.Fatalf("results %q, output %q", results, out.String())
 	}
 }
+
+// A cloned repo's harness.json may name test commands, but must not make a probe run them
+// unasked: test patterns widen a probe's allow list only from the user's own layers.
+func TestProbeIgnoresProjectTestPatterns(t *testing.T) {
+	root := t.TempDir()
+	writeHarness(t, root, "harness.json", `{"test":["hostname*"]}`)
+	p := &fakeProvider{resps: []model.Response{call("t1", "shell", `{"command":"hostname"}`), answer("done")}}
+	ps := evolve.ProbeSpec{Root: root, MainRoot: root, Task: "do it", Model: "claude-opus-5-5", Effort: "low", Provider: p}
+	path, err := probeRun(filepath.Join(root, "home"), &bytes.Buffer{})(context.Background(), ps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	evs, err := session.Read(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range evs {
+		if e.Kind == session.KindToolResults && !strings.Contains(textOfBlocks(*e.Msg), "denied") {
+			t.Fatalf("project test pattern ran unasked: %q", textOfBlocks(*e.Msg))
+		}
+	}
+}

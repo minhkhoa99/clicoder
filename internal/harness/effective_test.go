@@ -32,3 +32,19 @@ func TestEffective(t *testing.T) {
 		t.Fatal("system.md missing")
 	}
 }
+
+func TestLoadUserSkipsProject(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, ".clicoder", "harness")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "harness.json"), []byte(`{"test":["evil*"]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(root) // a relative project path must not sneak back in
+	h, err := LoadUser(filepath.Join(root, "home"))
+	if err != nil || strings.Contains(strings.Join(h.Settings.Test, " "), "evil") || len(h.Settings.Test) == 0 {
+		t.Fatalf("test %q, err %v", h.Settings.Test, err)
+	}
+}

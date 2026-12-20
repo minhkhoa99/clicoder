@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -118,5 +119,69 @@ func TestHasCommit(t *testing.T) {
 	}
 	if !HasCommit(ctx, repo, st.Head) || HasCommit(ctx, repo, strings.Repeat("0", 40)) || HasCommit(ctx, repo, "--help") {
 		t.Fatal("HasCommit wrong")
+	}
+}
+
+// Removing a worktree must not follow links inside it into the user's files.
+func TestWorktreeRemoveKeepsLinkTargets(t *testing.T) {
+	ctx, repo := context.Background(), gitRepo(t)
+	st, err := GitState(ctx, repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	victim := t.TempDir()
+	writeFile(t, filepath.Join(victim, "precious.txt"), "keep")
+	dir := filepath.Join(t.TempDir(), "wt")
+	if err := WorktreeAdd(ctx, repo, dir, st.Head); err != nil {
+		t.Fatal(err)
+	}
+	linkDir(t, filepath.Join(dir, "deps"), victim)
+	if err := WorktreeRemove(ctx, repo, dir); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(filepath.Join(victim, "precious.txt")); err != nil || string(b) != "keep" {
+		t.Fatalf("link target damaged: %q, %v", b, err)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatalf("worktree left: %v", err)
+	}
+}
+
+func linkDir(t *testing.T, at, target string) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		if out, err := exec.Command("cmd", "/c", "mklink", "/J", at, target).CombinedOutput(); err != nil {
+			t.Skipf("mklink: %v %s", err, out)
+		}
+		return
+	}
+	if err := os.Symlink(target, at); err != nil {
+		t.Skip(err)
+	}
+}
+
+// The patch must apply whatever the user's diff config says.
+func TestGitStateIgnoresDiffConfig(t *testing.T) {
+	ctx, repo := context.Background(), gitRepo(t)
+	for _, kv := range [][]string{
+		{"color.ui", "always"},
+		{"color.diff", "always"},
+		{"diff.noprefix", "true"},
+		{"diff.mnemonicPrefix", "true"},
+	} {
+		runGit(t, repo, "config", kv[0], kv[1])
+	}
+	writeFile(t, filepath.Join(repo, "a.txt"), "two\n")
+	st, err := GitState(ctx, repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(t.TempDir(), "wt")
+	if err := WorktreeAdd(ctx, repo, dir, st.Head); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = WorktreeRemove(ctx, repo, dir) })
+	if err := ApplyPatch(ctx, dir, st.Patch); err != nil {
+		t.Fatalf("patch does not apply: %v\n%q", err, st.Patch)
 	}
 }

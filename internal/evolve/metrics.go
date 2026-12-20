@@ -28,7 +28,7 @@ func Collect(id string, evs []session.Event) Metrics {
 		case e.Kind == session.KindToolResults && e.Msg != nil:
 			addErrors(&m, *e.Msg, names)
 		case e.Kind == session.KindTurnEnd && e.Turn != nil:
-			m.Steps, m.Usage = m.Steps+e.Turn.Steps, budget.Add(m.Usage, e.Turn.Usage)
+			m.Steps, m.Usage = m.Steps+e.Turn.Steps, budget.Add(m.Usage, turnUsage(e.Turn))
 			if e.Turn.Test != model.TestNone {
 				m.Tests = append(m.Tests, e.Turn.Test)
 			}
@@ -62,7 +62,7 @@ func FirstTurn(evs []session.Event) (task string, st TurnStats, ok bool) {
 			task = text(*e.Msg)
 		case task != "" && e.Kind == session.KindTurnEnd && e.Turn != nil:
 			t := e.Turn
-			return task, TurnStats{Status: t.Status, Usage: t.Usage, Steps: t.Steps, Test: t.Test}, true
+			return task, TurnStats{Status: t.Status, Usage: turnUsage(t), Steps: t.Steps, Test: t.Test}, true
 		}
 	}
 	return "", TurnStats{}, false
@@ -93,3 +93,11 @@ func clip(s string, n int) string {
 }
 
 func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
+
+// turnUsage is a turn's tokens, its subagents' included.
+func turnUsage(t *session.TurnEnd) model.Usage {
+	if t.Sub == nil {
+		return t.Usage
+	}
+	return budget.Add(t.Usage, *t.Sub)
+}

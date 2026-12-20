@@ -27,13 +27,19 @@ func Load(home, root string) (Harness, error) {
 	return Assemble(stack(home, root))
 }
 
-// stack is the layers Load reads, lowest first.
+// LoadUser assembles only the layers the user owns: embedded and ~/.clicoder/harness.
+// Settings from it are safe to act on without asking, unlike a cloned project's.
+func LoadUser(home string) (Harness, error) {
+	return Assemble(stack(home, ""))
+}
+
+// stack is the layers Load reads, lowest first; an empty root has no project layer.
 func stack(home, root string) []Layer {
 	ls := []Layer{{Name: "embedded", FS: embedded()}}
 	if home != "" {
 		ls = append(ls, Layer{Name: "global", FS: os.DirFS(filepath.Join(home, ".clicoder", "harness"))})
 	}
-	if !sameDir(home, root) { // run from home: the project layer is the global one
+	if root != "" && !sameDir(home, root) { // run from home: the project layer is the global one
 		ls = append(ls, Layer{Name: "project", FS: localFS{root: root, rel: ".clicoder/harness"}, Project: true})
 	}
 	return ls

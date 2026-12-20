@@ -64,3 +64,21 @@ func noReplyReason(res TurnResult, cause error) string {
 	}
 	return "empty reply"
 }
+
+// turnStatus names how a turn ended. "done" means a usable reply; a turn that ended
+// without one says why, so `clicoder evolve` never counts it as finished work. Pure.
+func turnStatus(res TurnResult, cause error) string {
+	switch {
+	case errors.Is(cause, context.Canceled):
+		return "cancelled"
+	case cause != nil:
+		return "error: " + cause.Error()
+	case res.Stop == model.StopRefusal:
+		return "refused"
+	case res.Stop == model.StopMaxTokens:
+		return "max_tokens"
+	case res.Text == "":
+		return "empty"
+	}
+	return "done"
+}

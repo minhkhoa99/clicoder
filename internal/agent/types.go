@@ -51,8 +51,9 @@ type Agent struct {
 
 	askMu      sync.Mutex
 	lastPrefix string
-	retryAt    int     // after a failed compaction, retry only once Used reaches this
-	spent      int     // output tokens of this turn before a mid-turn compaction
+	retryAt    int // after a failed compaction, retry only once Used reaches this
+	spent      int // output tokens of this turn before a mid-turn compaction
+	subUsage   model.Usage
 	subCost    float64 // this turn's subagent cost, priced at each child's model
 	turnOut    int     // output tokens of this turn so far, for a subagent's task budget
 	subWarn    string  // a subagent warning for this turn's band
@@ -70,7 +71,8 @@ type TurnResult struct {
 	Warn  string // shown in the band: cache prefix changed, compaction failed
 	Test  model.TestStatus
 	// SubCost is what this turn's subagents cost; their tokens are not in Usage.
-	SubCost float64
+	SubCost  float64
+	SubUsage model.Usage // this turn's subagent tokens
 }
 
 // Task is the task tool: it runs a subagent with a harness profile and returns only the

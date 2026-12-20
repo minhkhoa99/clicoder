@@ -136,6 +136,7 @@ func (a *Agent) addSub(modelID string, res TurnResult) {
 		a.subWarn = "no price for " + modelID + "; its subagent cost is not counted"
 	}
 	a.subCost += budget.Cost(res.Usage, price)
+	a.subUsage = budget.Add(a.subUsage, res.Usage)
 	if res.Test != model.TestNone {
 		a.lastTest = res.Test
 	}

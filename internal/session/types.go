@@ -66,6 +66,7 @@ type TurnEnd struct {
 	Usage  model.Usage      `json:"usage"`
 	Steps  int              `json:"steps"`
 	Test   model.TestStatus `json:"test,omitempty"`
+	Sub    *model.Usage     `json:"sub,omitempty"` // this turn's subagent tokens; not in Usage
 }
 
 // Writer appends events to one session file.

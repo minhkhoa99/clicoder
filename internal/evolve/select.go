@@ -28,8 +28,8 @@ func selectSessions(o Options) ([]sessionLog, error) {
 	var logs []sessionLog
 	for _, p := range paths {
 		evs, err := session.Read(p)
-		if err != nil || len(evs) == 0 || evs[0].Start == nil || evs[0].Start.Parent != "" {
-			continue // unreadable, or a subagent's log
+		if err != nil || len(evs) == 0 || evs[0].Start == nil || evs[0].Start.Parent != "" || !hasTurn(evs) {
+			continue // unreadable, a subagent's log, or left before any task
 		}
 		logs = append(logs, sessionLog{ID: strings.TrimSuffix(filepath.Base(p), ".jsonl"), Events: evs})
 	}
@@ -48,8 +48,9 @@ func replayable(ctx context.Context, root string, logs []sessionLog) (baseline, 
 			return b, nil
 		}
 	}
-	return baseline{}, fmt.Errorf("%w: the chosen sessions have no code state to replay on "+
-		"(started before evolve existed, a diff over 1 MiB, or a commit no longer in the repo)", ErrNotReplayable)
+	return baseline{}, fmt.Errorf("%w: the chosen sessions have no finished first turn with code state to replay "+
+		"(started before evolve existed, first turn cancelled or failed, a diff over 1 MiB, or a commit no longer "+
+		"in the repo)", ErrNotReplayable)
 }
 
 // baselineOf reads a session's code state, first task and how it ended. Pure.
@@ -66,5 +67,10 @@ func baselineOf(evs []session.Event) (baseline, bool) {
 	}
 	task, st, ok := FirstTurn(evs)
 	b.Task, b.Stats = task, st
-	return b, found && ok && cmp.Or(b.Git.Head, "") != ""
+	// a cancelled or failed first turn is no fair baseline: nothing finished could beat it
+	return b, found && ok && b.Stats.Status == "done" && cmp.Or(b.Git.Head, "") != ""
+}
+
+func hasTurn(evs []session.Event) bool {
+	return slices.ContainsFunc(evs, func(e session.Event) bool { return e.Kind == session.KindTurnEnd })
 }

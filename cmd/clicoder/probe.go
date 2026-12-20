@@ -42,7 +42,13 @@ func probeRun(home string, out io.Writer) func(context.Context, evolve.ProbeSpec
 		if err != nil {
 			return "", err
 		}
+		user, err := harness.LoadUser(home)
+		if err != nil {
+			return "", err
+		}
 		a := probeAgent(cfg, h, s, ps)
+		// test patterns run unasked in a probe, so only the user's own layers may add them
+		a.Cfg.Allow = append(slices.Clone(h.Settings.Allow), user.Settings.Test...)
 		a.Log, a.History, a.Hooks, a.SessionID, a.Sink = w, hist, bus, id, probeSink{Out: out}
 		if s.Task != nil {
 			s.Task.Parent, s.Task.Open = a, childOpener(cfg)
@@ -52,12 +58,11 @@ func probeRun(home string, out io.Writer) func(context.Context, evolve.ProbeSpec
 	}
 }
 
-// probeAgent is a session agent that never asks: allow and test patterns run, the rest is denied.
+// probeAgent is a session agent that never asks: what the policy allows runs, the rest is denied.
 func probeAgent(cfg config.Config, h harness.Harness, s setup, ps evolve.ProbeSpec) *agent.Agent {
-	allow := append(slices.Clone(h.Settings.Allow), h.Settings.Test...)
 	return &agent.Agent{
 		Cfg: agent.Config{
-			Model: cfg.Model, Effort: cfg.Effort, Allow: allow, Deny: h.Settings.Deny,
+			Model: cfg.Model, Effort: cfg.Effort, Allow: h.Settings.Allow, Deny: h.Settings.Deny,
 			Window: budget.Window(cfg.Model, h.Settings.ContextWindow), Test: h.Settings.Test,
 		},
 		Provider: ps.Provider, Tools: s.Tools, Approver: noAsk{}, Prefix: s.Prefix, HarnessHash: s.Hash,

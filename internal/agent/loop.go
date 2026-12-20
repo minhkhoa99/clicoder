@@ -22,7 +22,7 @@ const (
 func (a *Agent) Turn(ctx context.Context, text string) (TurnResult, error) {
 	var res TurnResult
 	a.spent, a.lastTest, a.endFired, a.subCost = 0, model.TestNone, false, 0
-	a.turnOut, a.subWarn = 0, ""
+	a.turnOut, a.subWarn, a.subUsage = 0, "", model.Usage{}
 	nudges := 0
 	if err := a.maybeCompact(ctx, &res); err != nil {
 		return res, a.endTurn(ctx, &res, err)
@@ -160,14 +160,9 @@ func (a *Agent) appendMsg(ev session.Event, m model.Message) error {
 }
 
 func (a *Agent) endTurn(ctx context.Context, res *TurnResult, cause error) error {
-	status := "done"
-	switch {
-	case errors.Is(cause, context.Canceled):
-		status = "cancelled"
-	case cause != nil:
-		status = "error: " + cause.Error()
-	}
-	res.Test, res.SubCost, res.Warn = a.lastTest, a.subCost, cmp.Or(res.Warn, a.subWarn)
+	status := turnStatus(*res, cause)
+	res.Test, res.SubCost, res.SubUsage = a.lastTest, a.subCost, a.subUsage
+	res.Warn = cmp.Or(res.Warn, a.subWarn)
 	if !a.endFired {
 		a.turnEnd(context.WithoutCancel(ctx), res, status) // only reports: a block is ignored here
 	}
@@ -175,6 +170,9 @@ func (a *Agent) endTurn(ctx context.Context, res *TurnResult, cause error) error
 		cause = errors.Join(cause, err)
 	}
 	turn := session.TurnEnd{Status: status, Usage: res.Usage, Steps: res.Steps, Test: res.Test}
+	if res.SubUsage != (model.Usage{}) {
+		turn.Sub = &res.SubUsage
+	}
 	if err := a.Log.Append(session.Event{Kind: session.KindTurnEnd, At: time.Now().UTC(), Turn: &turn}); err != nil {
 		return errors.Join(cause, err)
 	}
