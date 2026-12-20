@@ -1,0 +1,85 @@
+package tui
+
+import "unicode/utf16"
+
+// vkKeys are the Windows virtual-key codes of the keys we use.
+var vkKeys = map[uint16]Key{
+	0x08: KeyBackspace, 0x09: KeyTab, 0x0D: KeyEnter, 0x1B: KeyEsc, 0x21: KeyPgUp, 0x22: KeyPgDn,
+	0x23: KeyEnd, 0x24: KeyHome, 0x25: KeyLeft, 0x26: KeyUp, 0x27: KeyRight, 0x28: KeyDown, 0x2E: KeyDelete,
+}
+
+// fromRecords decodes Windows key records. more says the console queue still had records after
+// these. An unmodified Enter with input after it is a pasted newline, so a pasted block is not sent.
+func fromRecords(recs []keyRecord, more bool) []Event {
+	var evs []Event
+	var high uint16
+	for i, r := range recs {
+		if !r.Down {
+			continue
+		}
+		if utf16.IsSurrogate(rune(r.Char)) {
+			if high == 0 {
+				high = r.Char
+				continue
+			}
+			evs = append(evs, Event{Key: KeyRune, Rune: utf16.DecodeRune(rune(high), rune(r.Char))})
+			high = 0
+			continue
+		}
+		ev, ok := fromRecord(r)
+		if !ok {
+			continue
+		}
+		if ev == (Event{Key: KeyEnter}) && (more || downAfter(recs, i)) {
+			ev = Event{Key: KeyPaste, Text: "\n"}
+		}
+		evs = append(evs, ev)
+	}
+	return evs
+}
+
+// fromRecord decodes one key-down record.
+func fromRecord(r keyRecord) (Event, bool) {
+	mod := recordMod(r.Ctrl)
+	switch {
+	case r.Char == 0x7f:
+		return Event{Key: KeyBackspace, Mod: mod}, true
+	case r.Char >= 0x20:
+		if mod&ModAlt != 0 && mod&ModCtrl == 0 {
+			return Event{Key: KeyRune, Rune: rune(r.Char), Mod: ModAlt}, true
+		}
+		return Event{Key: KeyRune, Rune: rune(r.Char)}, true
+	}
+	if k, ok := vkKeys[r.VK]; ok {
+		return Event{Key: k, Mod: mod}, true
+	}
+	if r.Char >= 0x01 && r.Char <= 0x1a && mod&ModCtrl != 0 {
+		return Event{Key: KeyRune, Rune: rune('a' + r.Char - 1), Mod: ModCtrl}, true
+	}
+	return Event{}, false
+}
+
+// recordMod maps dwControlKeyState bits to Mod.
+func recordMod(ctrl uint32) Mod {
+	var m Mod
+	if ctrl&0x03 != 0 {
+		m |= ModAlt
+	}
+	if ctrl&0x0C != 0 {
+		m |= ModCtrl
+	}
+	if ctrl&0x10 != 0 {
+		m |= ModShift
+	}
+	return m
+}
+
+// downAfter reports whether a key-down record follows recs[i].
+func downAfter(recs []keyRecord, i int) bool {
+	for _, r := range recs[i+1:] {
+		if r.Down {
+			return true
+		}
+	}
+	return false
+}

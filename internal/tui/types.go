@@ -32,3 +32,20 @@ type painter struct {
 	pen    Style
 	penSet bool
 }
+
+// Event is one input event, the same on every platform. Text is set for KeyPaste, W and H for KeyResize.
+type Event struct {
+	Key  Key
+	Rune rune
+	Mod  Mod
+	Text string
+	W, H int
+}
+
+// keyRecord is a Windows KEY_EVENT_RECORD, kept portable so its decoding is tested everywhere.
+type keyRecord struct {
+	Down bool
+	VK   uint16
+	Char uint16
+	Ctrl uint32
+}
