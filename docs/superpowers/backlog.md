@@ -39,6 +39,22 @@ TUI phase 2 (plan 6) is built on branch `plan-6-tui-2`, not merged yet.
   `/editor` on Unix checked in a real pty (WSL, python `pty` driver, fake editor): keys reach the editor,
   the input comes back, clean exit.
 
+## TUI phase 2: review minors deferred (2026-12-20)
+
+Found by the final review of `plan-6-tui-2` (critical/important ones fixed in `8bd37a9`).
+
+- [ ] Ctrl+C under the palette, agents popup or Help clears the hidden input and leaves the overlay open; it does not clear `Notice`.
+- [ ] Enter on `/builtin args` drops the args (worst for not-yet commands); `slashCommand` turns the first newline in args into a space.
+- [ ] `@` completion with the cursor inside a token leaves the token's tail; paste is ignored in the palette and agents popups.
+- [ ] Welcome block jumps 2 rows when the logo hides for a popup; the scrollbar thumb on the selected row has the dark box BG.
+- [ ] Help/palette too small to draw still take keys and leave the input cursor visible; no test for keys with a 0-row popup.
+- [ ] Command files: empty frontmatter `---\n---\n` and `--- ` delimiters not recognised; no test for an unreadable `.md`.
+- [ ] `@` list: git only when `<root>/.git` exists (a repo subfolder walks); `gitFiles` buffers all output before the cap.
+- [ ] `/editor`: Unix Suspend does not join `readChunks` (a chunk read at suspend can be dropped); a Suspend failing after its
+  point of no return never resumes; a console resized during the editor repaints at the old size until the next key (Windows).
+- [ ] `/editor`: an interrupt typed in the editor (emacs -nw `C-g`) still quits clicoder after the editor exits; macOS cannot
+  poll `/dev/tty` (kqueue), so `/editor` shows an error there; Windows real-console reader has no automated test.
+
 ## TUI phase 1: review minors deferred (2026-12-20)
 
 Found by the final review of `plan-5-tui-1`; all fixed on `plan-5-tui-1` (2026-12-20).
