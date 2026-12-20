@@ -202,6 +202,11 @@ type loop struct {
 	edit     func(ctx context.Context, text string) (string, error)
 	sig      <-chan os.Signal // interrupts; nil never fires
 	settle   time.Duration    // repaint this long after the last resize
+	painted  time.Time        // when the last paint was written (wall clock, for text coalescing)
+	backend  Backend
+	agent    chan AgentEvent    // the running turn's events
+	cancel   context.CancelFunc // stops the running turn; nil when none runs
+	reply    chan<- bool        // the pending ask's answer
 }
 
 // readResult is one console read, or a panic from the reader goroutine.

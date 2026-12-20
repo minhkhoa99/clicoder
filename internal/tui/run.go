@@ -52,7 +52,7 @@ func run(ctx context.Context, c console, o Options, clock func() time.Time) (err
 	}
 	l := &loop{
 		c: c, mode: colorMode(runtime.GOOS, o.Getenv), clock: clock, cwd: o.Cwd, edit: o.edit, sig: o.interrupts,
-		settle: cmp.Or(o.settle, resizeSettle),
+		settle: cmp.Or(o.settle, resizeSettle), backend: o.Backend, agent: make(chan AgentEvent, 64),
 	}
 	if l.edit == nil {
 		argv := editorCmd(o.Getenv, runtime.GOOS, isFile)
@@ -97,11 +97,12 @@ func (l *loop) start(o Options) (State, error) {
 	return s, nil
 }
 
-// events applies input until quit, a read error, or ctx is done.
+// events applies input and the running turn's events until quit, a read error, or ctx is done.
 func (l *loop) events(ctx context.Context, s State) error {
 	in := make(chan readResult, 1)
 	go l.read(in)
-	var expire, settled <-chan time.Time
+	defer l.finish()
+	var expire, settled, text <-chan time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -109,20 +110,23 @@ func (l *loop) events(ctx context.Context, s State) error {
 		case <-l.sig:
 			return nil
 		case r := <-in:
-			if r.panicked != nil {
-				panic(r.panicked) // re-raised here so run's deferred restore sees it
-			}
-			if r.err != nil {
-				return r.err
-			}
 			var quit bool
-			if s, quit = l.apply(ctx, s, r.evs); quit {
-				return nil
+			var err error
+			if s, quit, err = l.input(ctx, s, r); quit || err != nil {
+				return err
 			}
 			if onlyResizes(r.evs) {
 				settled = time.After(l.settle) // the terminal sends a burst while the user drags
 				continue
 			}
+		case ev := <-l.agent:
+			var now bool
+			if s, now = l.onAgent(s, ev); !now {
+				text = l.textTick(text)
+				continue
+			}
+		case <-text:
+			text = nil
 		case <-expire:
 		case <-settled:
 		}
@@ -130,6 +134,18 @@ func (l *loop) events(ctx context.Context, s State) error {
 		l.paint(s)
 		expire = l.expiry(s)
 	}
+}
+
+// input applies one console read; quit when the user quit or the read failed.
+func (l *loop) input(ctx context.Context, s State, r readResult) (State, bool, error) {
+	if r.panicked != nil {
+		panic(r.panicked) // re-raised here so run's deferred restore sees it
+	}
+	if r.err != nil {
+		return s, true, r.err
+	}
+	s, quit := l.apply(ctx, s, r.evs)
+	return s, quit, nil
 }
 
 // apply runs Update for each event, carries out its effects and saves sent text to the history file.
@@ -143,6 +159,7 @@ func (l *loop) apply(ctx context.Context, s State, evs []Event) (State, bool) {
 		if ef.Editor {
 			s = l.editInput(ctx, s)
 		}
+		l.runEffects(ctx, ef, s.Mode)
 		if ef.NeedFiles {
 			s = withFiles(s, listFiles(ctx, l.cwd)) // once per run, bounded by git's 2 s timeout
 		}
@@ -173,7 +190,7 @@ func (l *loop) paint(s State) {
 	f := View(s, l.clock())
 	// A failed write means the terminal is gone; the next read reports it.
 	_, _ = l.c.Write(Paint(l.prev, f, l.mode))
-	l.prev = f
+	l.prev, l.painted = f, time.Now()
 }
 
 // expiry fires when the "ctrl+c again" hint or the notice must disappear; nil when nothing will.
