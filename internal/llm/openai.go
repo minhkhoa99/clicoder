@@ -25,7 +25,9 @@ func (o OpenAI) Stream(ctx context.Context, req model.Request, onText func(strin
 		return model.Response{}, fmt.Errorf("llm request: %w", err)
 	}
 	hr.Header.Set("Content-Type", "application/json")
-	hr.Header.Set("Authorization", "Bearer "+o.Key)
+	if o.Key != "" { // a local server (Ollama) needs none
+		hr.Header.Set("Authorization", "Bearer "+o.Key)
+	}
 	resp, err := o.HTTP.Do(hr)
 	if err != nil {
 		return model.Response{}, fmt.Errorf("llm send: %w", err)

@@ -10,7 +10,7 @@ import (
 )
 
 // endpoints are the OpenAI-compatible providers a "<provider>/<model>" id can name.
-var endpoints = map[string]endpoint{
+var endpoints = map[string]Endpoint{
 	"openai":   {URL: "https://api.openai.com/v1", KeyEnv: "OPENAI_API_KEY", URLEnv: "OPENAI_BASE_URL"},
 	"deepseek": {URL: "https://api.deepseek.com/v1", KeyEnv: "DEEPSEEK_API_KEY", URLEnv: "DEEPSEEK_BASE_URL"},
 	"gemini": {
@@ -43,15 +43,40 @@ func (r *Router) Stream(ctx context.Context, req model.Request, onText func(stri
 	if !found {
 		return r.Anthropic.Stream(ctx, req, onText)
 	}
-	ep, ok := endpoints[name]
+	ep, ok := r.endpoint(name)
 	if !ok {
 		return model.Response{}, fmt.Errorf("llm: model %q: %w", req.Model, ErrUnknownProvider)
 	}
-	key := r.Getenv(ep.KeyEnv)
-	if key == "" {
+	var key string
+	if ep.KeyEnv != "" {
+		key = r.Getenv(ep.KeyEnv)
+	}
+	if key == "" && ep.KeyEnv != "" {
 		return model.Response{}, fmt.Errorf("llm: %s: %w: set %s", name, ErrNoKey, ep.KeyEnv)
 	}
 	req.Model = id
-	o := OpenAI{BaseURL: cmp.Or(r.Getenv(ep.URLEnv), ep.URL), Key: key, HTTP: r.HTTP}
+	var envURL string
+	if ep.URLEnv != "" {
+		envURL = r.Getenv(ep.URLEnv)
+	}
+	o := OpenAI{BaseURL: cmp.Or(envURL, ep.URL), Key: key, HTTP: r.HTTP}
 	return o.Stream(ctx, req, onText)
+}
+
+// endpoint is the provider name names: a built-in, with a config.json entry of the same name over it.
+func (r *Router) endpoint(name string) (Endpoint, bool) {
+	ep, ok := endpoints[name]
+	x, extra := r.Extra[name]
+	if !extra {
+		return ep, ok
+	}
+	if !ok {
+		return x, true
+	}
+	ep.URL = x.URL
+	ep.KeyEnv = cmp.Or(x.KeyEnv, ep.KeyEnv)
+	if x.Models != nil {
+		ep.Models = x.Models
+	}
+	return ep, true
 }

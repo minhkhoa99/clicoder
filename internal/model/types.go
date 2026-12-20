@@ -63,6 +63,12 @@ type Usage struct {
 	CacheWrite int `json:"cacheWrite"`
 }
 
+// ModelChoice is a model the UI can offer. NoKey names the env var its key should be in when that is
+// empty; "" means it can be used.
+type ModelChoice struct {
+	ID, Provider, NoKey string
+}
+
 // Response is the result of one model call.
 type Response struct {
 	Message         Message    `json:"message"`

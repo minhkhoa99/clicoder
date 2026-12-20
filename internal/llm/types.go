@@ -27,14 +27,23 @@ type Router struct {
 	Anthropic *Anthropic
 	HTTP      *http.Client
 	Getenv    func(string) string
+	Extra     map[string]Endpoint // providers from config.json, over the built-ins of the same name
 }
 
-// endpoint is one OpenAI-compatible provider: its default base URL and the env vars that
-// hold its key and an optional base URL override.
-type endpoint struct {
+// Endpoint is one OpenAI-compatible provider: its base URL, the env var that holds its key ("" when it needs
+// none), an optional env var overriding the URL, and the models it offers in /models.
+type Endpoint struct {
 	URL    string
 	KeyEnv string
 	URLEnv string
+	Models []string
+}
+
+// modelList is the body of GET /models.
+type modelList struct {
+	Data []struct {
+		ID string `json:"id"`
+	} `json:"data"`
 }
 
 // OpenAI streams requests to an OpenAI-compatible chat completions API.
