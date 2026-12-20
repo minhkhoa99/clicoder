@@ -12,7 +12,7 @@ func welcome(f *Frame, s State, now time.Time) {
 	if s.W < logoWidth+4 {
 		logo = 1
 	}
-	if logo+1+boxH+1+2 > s.H || s.Pop.Kind != PopNone && s.Pop.Kind != PopPalette {
+	if logo+1+boxH+1+2 > s.H {
 		logo = 0
 	}
 	block := boxH + 1
@@ -20,7 +20,9 @@ func welcome(f *Frame, s State, now time.Time) {
 		block += logo + 1
 	}
 	top := max((s.H-block)/2, 0)
-	drawLogo(f, top, logo)
+	if s.Pop.Kind == PopNone || s.Pop.Kind == PopPalette {
+		drawLogo(f, top, logo) // a popup above the box takes the logo's rows; the box does not move
+	}
 	y := top
 	if logo > 0 {
 		y += logo + 1

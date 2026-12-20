@@ -16,6 +16,7 @@ var helpKeys = [][2]string{
 // drawHelp draws the /help dialog: a centered box with the keys and the commands, rows that do
 // not fit are cut.
 func drawHelp(f *Frame, s State) {
+	f.CX = -1
 	w := min(72, s.W-4)
 	names := cmdRows(s.Commands, w-4)
 	h := min(len(helpKeys)+len(names)+5, s.H-2)
@@ -43,7 +44,6 @@ func drawHelp(f *Frame, s State) {
 		f.Text(x+2+keyW, y+i, ellipsis(r[1], w-keyW-3), box(colGray))
 	}
 	f.Right(x+w-1, y+h-1, "esc close", box(colGray))
-	f.CX = -1
 }
 
 // cmdRows lays the command names "/name" out in rows of at most w columns.

@@ -44,7 +44,11 @@ func drawPopup(f *Frame, p Popup, r rect, maxRows int) {
 	}
 	if len(p.Items) > n {
 		thumb := top * (n - 1) / (len(p.Items) - n)
-		f.Text(r.X+r.W-1, y0+thumb, "┃", box(colGray))
+		st := box(colGray)
+		if top+thumb == p.Sel {
+			st = Style{FG: colBlack, BG: colSelBG}
+		}
+		f.Text(r.X+r.W-1, y0+thumb, "┃", st)
 	}
 }
 
@@ -69,6 +73,7 @@ func itemLabel(it Item) string {
 
 // drawPalette draws the Ctrl+P palette: a centered box with "> query" on top and the list below.
 func drawPalette(f *Frame, s State) {
+	f.CX = -1 // the cursor goes to the query, or nowhere when the box does not fit
 	w := min(60, s.W-4)
 	n := min(len(s.Pop.Items), popupRows, s.H-3)
 	if w < 4 || n < 0 {
