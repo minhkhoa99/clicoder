@@ -64,6 +64,29 @@ func TestTruncateInvalidUTF8(t *testing.T) {
 	}
 }
 
+func TestWindow(t *testing.T) {
+	for _, tt := range []struct {
+		model    string
+		override int
+		want     int
+	}{
+		{"claude-opus-5-5", 5, 5},
+		{"claude-opus-5-5", 0, 1_000_000},
+		{"claude-haiku-5-5", 0, 1_000_000},
+		{"x", 0, 200_000},
+	} {
+		if got := Window(tt.model, tt.override); got != tt.want {
+			t.Errorf("Window(%q, %d) = %d, want %d", tt.model, tt.override, got, tt.want)
+		}
+	}
+}
+
+func TestShouldCompact(t *testing.T) {
+	if ShouldCompact(700_000, 1_000_000) || !ShouldCompact(700_001, 1_000_000) || ShouldCompact(0, 0) {
+		t.Fatal("threshold is not 70% of the window")
+	}
+}
+
 func TestCost(t *testing.T) {
 	u := model.Usage{Input: 1e6, Output: 1e6, CacheRead: 1e6, CacheWrite: 1e6}
 	if got := Cost(u, Prices["claude-opus-5-5"]); math.Abs(got-29.20) > 1e-9 {

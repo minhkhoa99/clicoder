@@ -21,6 +21,16 @@ type Shell struct {
 	Timeout time.Duration
 }
 
+// Skill returns a harness skill's instructions by name.
+type Skill struct {
+	Skills map[string]string
+}
+
+// skillArgs is the skill tool's input.
+type skillArgs struct {
+	Name string `json:"name"`
+}
+
 // Set is every tool bound to one project root.
 type Set struct {
 	Read  Read

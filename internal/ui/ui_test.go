@@ -22,6 +22,16 @@ func TestBand(t *testing.T) {
 	}
 }
 
+func TestBandWarn(t *testing.T) {
+	got := Band(BandData{Warn: "cache prefix changed"})
+	if !strings.HasSuffix(got, " · ⚠ cache prefix changed") {
+		t.Fatalf("got %q", got)
+	}
+	if strings.Contains(Band(BandData{}), "⚠") {
+		t.Fatal("warning shown without Warn")
+	}
+}
+
 func TestBandZeroUsage(t *testing.T) {
 	got := Band(BandData{})
 	if want := "$0.000 · in 0 (cache 0%) · out 0 · 0 tool · harness "; got != want {

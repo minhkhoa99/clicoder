@@ -3,6 +3,7 @@ package tool
 import (
 	"clicoder/internal/model"
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -14,8 +15,12 @@ var unsupported = []string{
 
 func TestSchemasStrictCompatible(t *testing.T) {
 	s := NewSet(t.TempDir())
-	for _, tl := range []interface{ Spec() model.ToolSpec }{s.Read, s.Grep, s.Edit, s.Shell} {
+	tools := []interface{ Spec() model.ToolSpec }{s.Read, s.Grep, s.Edit, s.Shell, Skill{}}
+	for _, tl := range tools {
 		spec := tl.Spec()
+		if n := len(strings.Fields(spec.Description)); n > 25 {
+			t.Errorf("%s: description has %d words, max 25", spec.Name, n)
+		}
 		var v any
 		if err := json.Unmarshal(spec.Schema, &v); err != nil {
 			t.Fatalf("%s: %v", spec.Name, err)

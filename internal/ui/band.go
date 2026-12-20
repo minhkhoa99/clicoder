@@ -8,9 +8,13 @@ import (
 // Band renders: $0.012 · in 12.3k (cache 89%) · out 420 · 3 tool · harness a1b2c3
 func Band(b BandData) string {
 	in := b.Usage.Input + b.Usage.CacheRead + b.Usage.CacheWrite
-	return fmt.Sprintf("$%.3f · in %s (cache %d%%) · out %s · %d tool · harness %s",
+	s := fmt.Sprintf("$%.3f · in %s (cache %d%%) · out %s · %d tool · harness %s",
 		b.Cost, short(in), int(b.CacheRatio*100+0.5), short(b.Usage.Output), b.Tools,
 		b.Harness[:min(6, len(b.Harness))])
+	if b.Warn != "" {
+		s += " · ⚠ " + b.Warn
+	}
+	return s
 }
 
 func short(n int) string {
