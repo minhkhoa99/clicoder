@@ -90,12 +90,21 @@ type State struct {
 	Agent, Model, Provider, Cwd, Version string
 	Status                               Status
 	QuitAt                               time.Time // armed by the first Ctrl+C on empty input
+	Commands                             []Item    // built-in, then custom commands
+	Files                                []Item    // project files for "@"; nil until first asked for
+	Pop                                  Popup
+	PopOff                               bool // Esc closed the slash or "@" popup; open again on a text change
+	Notice                               string
+	Help                                 bool
 }
 
 // Effect is what an Update asks the run loop to do.
 type Effect struct {
-	Submit string
-	Quit   bool
+	Submit    string
+	Typed     string // what the user typed, for the history, when it differs from Submit
+	Quit      bool
+	NeedFiles bool // list the project files and pass them to withFiles
+	Editor    bool // edit the input in the external editor
 }
 
 // recDecoder decodes Windows key records across reads: a surrogate pair can span two reads.
@@ -141,4 +150,13 @@ type Item struct {
 type scoredItem struct {
 	it Item
 	n  int
+}
+
+// Popup is an open list: slash commands, the Ctrl+P palette, files after "@", or agents. Items are
+// already filtered by Query; Top is the first row shown.
+type Popup struct {
+	Kind     PopKind
+	Items    []Item
+	Sel, Top int
+	Query    string
 }

@@ -59,3 +59,14 @@ const (
 	ItemFile
 	ItemAgent
 )
+
+// PopKind is which popup is open.
+type PopKind uint8
+
+const (
+	PopNone PopKind = iota
+	PopSlash
+	PopPalette
+	PopFiles
+	PopAgents
+)

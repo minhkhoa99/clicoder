@@ -11,7 +11,7 @@ var t0 = time.Unix(1000, 0)
 func st() State {
 	return State{
 		W: 80, H: 24, Agent: "Build", Model: "claude-opus-5-5", Provider: "Anthropic", Cwd: "~/app",
-		Version: "v0.1.0",
+		Version: "v0.1.0", Commands: builtinCommands(),
 	}
 }
 

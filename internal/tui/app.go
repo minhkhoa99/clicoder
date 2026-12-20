@@ -10,32 +10,72 @@ import (
 // quitWindow is how long the first Ctrl+C on an empty input keeps exit armed.
 const quitWindow = 2 * time.Second
 
-// Update applies one event to the state. Phase 1: a sent message is only echoed.
+// Update applies one event to the state.
 func Update(s State, ev Event, now time.Time) (State, Effect) {
 	switch {
 	case ev.Key == KeyResize:
 		s.W, s.H = ev.W, ev.H
 		return s, Effect{}
 	case ev.Key == KeyRune && ev.Rune == 'c' && ev.Mod == ModCtrl:
-		return ctrlC(s, now)
+		before := s.Input.Text()
+		s, ef := ctrlC(s, now)
+		s, _ = syncPopup(s, before)
+		return s, ef
 	}
-	s.QuitAt = time.Time{}
-	in, act := s.Input.Apply(ev)
-	s.Input = in
-	if act != ActSubmit {
+	s.QuitAt, s.Notice = time.Time{}, ""
+	if s.Help {
+		s.Help = ev.Key != KeyEsc && ev.Key != KeyEnter
 		return s, Effect{}
 	}
-	text := in.Text()
+	if s.Pop.Kind != PopNone {
+		if s, ef, ok := popupKey(s, ev); ok {
+			return s, ef
+		}
+	}
+	switch {
+	case ev.Key == KeyRune && ev.Rune == 'p' && ev.Mod == ModCtrl:
+		s.Pop = Popup{Kind: PopPalette, Items: s.Commands}
+		return s, Effect{}
+	case ev.Key == KeyTab:
+		s.Agent = otherAgent(s.Agent)
+		return s, Effect{}
+	}
+	before := s.Input.Text()
+	in, act := s.Input.Apply(ev)
+	s.Input = in
+	if act == ActSubmit {
+		s.Pop = Popup{}
+		return submit(s)
+	}
+	return syncPopup(s, before)
+}
+
+// submit sends the input. Phase 2: a sent message is only echoed.
+func submit(s State) (State, Effect) {
+	text := s.Input.Text()
 	s.Msgs = append(slices.Clip(s.Msgs), text)
-	s.Input = in.Sent()
+	s.Input = s.Input.Sent()
 	return s, Effect{Submit: text}
+}
+
+// otherAgent is Plan for Build and Build for Plan.
+func otherAgent(a string) string {
+	if a == "Build" {
+		return "Plan"
+	}
+	return "Build"
+}
+
+// setInput replaces the input text, cursor at the end, leaving history browsing.
+func setInput(e Editor, text string) Editor {
+	return Editor{Buf: []rune(text), Cur: len([]rune(text)), Hist: e.Hist, HistPos: len(e.Hist)}
 }
 
 // ctrlC clears a non-empty input; on an empty one the first press arms exit, the second exits.
 func ctrlC(s State, now time.Time) (State, Effect) {
 	switch {
 	case len(s.Input.Buf) > 0:
-		s.Input = Editor{Hist: s.Input.Hist, HistPos: len(s.Input.Hist)}
+		s.Input = setInput(s.Input, "")
 		s.QuitAt = time.Time{}
 	case now.Before(s.QuitAt):
 		return s, Effect{Quit: true}
