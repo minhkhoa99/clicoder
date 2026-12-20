@@ -11,8 +11,8 @@ and `2026-12-20-tui-modes-layout-design.md`): phases 1–3 of 5 built (input box
 Ctrl+P palette, Shift+Tab permission modes ask/auto-edit/plan/bypass, `@` files, `/editor`, custom commands; the AI
 with streaming Markdown, highlighted code, scrolling, y/n asks, `/new` `/compact` `/init`, `AGENTS.md`; providers from
 `config.json`, `/connect`, `/models`).
-Phase 3a (plan 7) is merged; phase 3b (plan 8: `~/.clicoder/config.json`, more providers, `/connect`, `/models`)
-is built on branch `plan-8-tui-3b`. A run with a real key is still to do. See "Next up" in the backlog.
+Phases 3a and 3b (plans 7–8) are merged; a run with a real key is still to do. **Next:** phase 4 (tools +
+permissions + diff). See "Next up" in the backlog.
 Open work: `docs/superpowers/backlog.md`. Designs in `docs/superpowers/specs/`:
 `2026-12-19-architecture-style-design.md` (layout, style) and `2026-12-19-harness-design.md`
 (harness, session log, hooks, cache, evolve, Anthropic details).

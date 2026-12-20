@@ -74,7 +74,8 @@ URL, the env var that holds the key, model; it lists the server's models when it
 ```
 
 Then use `openrouter/qwen/qwen3-coder` or `ollama/qwen3:8b` as the model id. Keys are never written to the file:
-`keyEnv` names the env var (none for Ollama). A provider named like a built-in one overrides its base URL. The
+`keyEnv` names the env var (none for Ollama). A provider named like a built-in one overrides its base URL (also over `OPENAI_BASE_URL` and the like)
+and keeps the built-in key env var unless it names another. The
 model is chosen by `--model`, then `CLICODER_MODEL`, then `config.json`'s `model` (which `/models` sets), then
 `harness.json`.
 

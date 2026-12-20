@@ -116,6 +116,9 @@ func setKey(raw map[string]json.RawMessage, k string, v any) error {
 
 // writeAtomic writes b to path through a temp file in the same dir, so a crash never leaves half a file.
 func writeAtomic(path string, b []byte) error {
+	if real, err := filepath.EvalSymlinks(path); err == nil {
+		path = real // a symlinked config.json (dotfiles) stays a link
+	}
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("config: %w", err)

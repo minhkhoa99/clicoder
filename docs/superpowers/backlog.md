@@ -6,7 +6,7 @@ Tick the box and note the commit when an item is done.
 ## Next up (handoff, 2026-12-20)
 
 TUI phase 3a (plan 7: the AI in the UI) is merged into `main` (2026-12-20). Phase 3b (plan 8: `config.json`,
-more providers, `/connect`, `/models`) is built on branch `plan-8-tui-3b`.
+more providers, `/connect`, `/models`) is merged too.
 
 1. Try it by hand with a real key (`ANTHROPIC_API_KEY`), in Windows Terminal and conhost: a real turn and its
    streaming; an answer with a fenced code block (colors) and a table; Shift+Tab to `plan`, then ask for an edit
@@ -54,19 +54,22 @@ more providers, `/connect`, `/models`) is built on branch `plan-8-tui-3b`.
 
 ## TUI phase 3b: review minors deferred (2026-12-20)
 
-- [ ] Ctrl+P during `/connect` opens the palette; its Enter drives the hidden dialog, its Esc closes the dialog, and at
+All fixed before the merge. A built-in name still keeps its key env var when config.json leaves `keyEnv` out
+(the spec); its config `baseURL` now beats the `*_BASE_URL` env var.
+
+- [x] Ctrl+P during `/connect` opens the palette; its Enter drives the hidden dialog, its Esc closes the dialog, and at
   the model step it replaces the fetched list. Ignore Ctrl+P while the dialog is open.
-- [ ] The key-env check (`^[A-Z_][A-Z0-9_]*$`) accepts a key made only of capitals and digits (e.g. `AKIA…`); also
+- [x] The key-env check (`^[A-Z_][A-Z0-9_]*$`) accepts a key made only of capitals and digits (e.g. `AKIA…`); also
   refuse very long names, or ones unset in the environment that look random.
-- [ ] Esc in `/connect` does not cancel the running `GET /models` (it ends within 10 s and its answer is ignored).
-- [ ] A config provider named like a built-in cannot be keyless (`cmp.Or` keeps the built-in key env), and
+- [x] Esc in `/connect` does not cancel the running `GET /models` (it ends within 10 s and its answer is ignored).
+- [x] A config provider named like a built-in cannot be keyless (`cmp.Or` keeps the built-in key env), and
   `OPENAI_BASE_URL` etc. still beat its `baseURL`; `/connect`'s list may then come from another server than turns use.
-- [ ] `pickModel` changes the UI before `Providers.Use` can fail; restore model and provider on an error other than
+- [x] `pickModel` changes the UI before `Providers.Use` can fail; restore model and provider on an error other than
   "not saved" (unreachable today: Busy covers the turn lock).
-- [ ] A failed `/connect` save clears the chosen model and the fetched list; keep them until the save succeeds.
-- [ ] The model step accepts ids with spaces or control characters.
-- [ ] `ErrUnknownProvider` names `/connect`, which the REPL and `evolve` lack.
-- [ ] The atomic write replaces a symlinked `config.json` with a plain file; resolve the link first.
+- [x] A failed `/connect` save clears the chosen model and the fetched list; keep them until the save succeeds.
+- [x] The model step accepts ids with spaces or control characters.
+- [x] `ErrUnknownProvider` names `/connect`, which the REPL and `evolve` lack.
+- [x] The atomic write replaces a symlinked `config.json` with a plain file; resolve the link first.
 
 ## TUI phase 3a: review minors deferred (2026-12-20)
 

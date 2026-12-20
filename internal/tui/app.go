@@ -122,7 +122,7 @@ func setInput(e Editor, text string) Editor {
 func ctrlCKey(s State, now time.Time) (State, Effect) {
 	s.Notice, s.NoticeAt = "", time.Time{}
 	if s.Connect != nil {
-		return cancelConnect(s), Effect{}
+		return cancelConnect(s)
 	}
 	if s.Help || s.Pop.dialog() || s.Pop.Kind == PopAgents {
 		s.Help, s.Pop = false, Popup{} // the input under the dialog stays

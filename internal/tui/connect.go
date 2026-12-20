@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 var (
@@ -30,7 +31,10 @@ func startConnect(s State) State {
 func connectKey(s State, ev Event) (State, Effect, bool) {
 	switch {
 	case ev.Key == KeyEsc:
-		return cancelConnect(s), Effect{}, true
+		s, ef := cancelConnect(s)
+		return s, ef, true
+	case ev.Key == KeyRune && ev.Rune == 'p' && ev.Mod == ModCtrl:
+		return s, Effect{}, true // no palette over the dialog: its Enter and Esc belong to the dialog
 	case ev.Key == KeyEnter && ev.Mod == ModShift:
 		return s, Effect{}, true // an answer is one line
 	case ev.Key == KeyEnter: // Ctrl+Enter too: it must never send an answer, maybe a pasted key, as a message
@@ -40,10 +44,11 @@ func connectKey(s State, ev Event) (State, Effect, bool) {
 	return s, Effect{}, false
 }
 
-func cancelConnect(s State) State {
+// cancelConnect closes the dialog and stops a model list request still running.
+func cancelConnect(s State) (State, Effect) {
 	s.Connect, s.Pop = nil, Popup{}
 	s.Input = setInput(s.Input, "")
-	return s
+	return s, Effect{StopFetch: true}
 }
 
 // connectEnter checks the step's answer and moves on; a bad answer stays in the input with a notice. The
@@ -97,10 +102,12 @@ func connectModel(s State, c Connect, typed string) (State, Effect) {
 	case typed == "":
 		s.Notice = "type the model id"
 		return s, Effect{}
+	case strings.IndexFunc(typed, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) >= 0:
+		s.Notice = "model id: no spaces or control characters"
+		return s, Effect{}
 	}
 	c.Model, c.Fetching = typed, false
-	s.Connect, s.Pop = &c, Popup{}
-	s.Input = setInput(s.Input, "")
+	s.Connect = &c // the list and the input stay until the save succeeds
 	return s, Effect{Save: &c}
 }
 
@@ -142,7 +149,8 @@ func connectSaved(s State, ev AgentEvent) State {
 	if i >= 0 && ev.Models[i].NoKey != "" {
 		note += "\nSet the key, then reopen the terminal: " + keyHint(ev.Models[i].NoKey)
 	}
-	s.Connect, s.Models = nil, ev.Models
+	s.Connect, s.Models, s.Pop = nil, ev.Models, Popup{}
+	s.Input = setInput(s.Input, "")
 	s.Log = append(slices.Clip(s.Log), Entry{Kind: EntryNote, Text: note})
 	s.NewBelow = s.NewBelow || !s.Follow
 	return s
@@ -184,7 +192,8 @@ func validURL(s string) (string, string) {
 // validKeyEnv accepts an env var name in UPPER_SNAKE case, or nothing. A key pasted here by mistake is mixed
 // case or has a "-", so it is refused and never reaches config.json.
 func validKeyEnv(s string) (bool, string) {
-	if s != "" && !envName.MatchString(s) {
+	keyLike := len(s) > 64 || len(s) >= 16 && !strings.Contains(s, "_") // AKIAIOSFODNN7EXAMPLE
+	if s != "" && (!envName.MatchString(s) || keyLike) {
 		return false, "enter the NAME of an environment variable, not the key itself"
 	}
 	return true, ""

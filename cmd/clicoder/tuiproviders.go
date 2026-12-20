@@ -63,7 +63,7 @@ func (b *tuiBackend) Use(id string) error {
 		f.Model, f.Recent = id, model.PushRecent(f.Recent, id)
 	})
 	if err != nil {
-		return fmt.Errorf("switched, but not saved for next time: %w", err)
+		return fmt.Errorf("%w: %w", tui.ErrNotSaved, err)
 	}
 	return nil
 }

@@ -73,8 +73,8 @@ func (r *Router) endpoint(name string) (Endpoint, bool) {
 	if !ok {
 		return x, true
 	}
-	ep.URL = x.URL
-	ep.KeyEnv = cmp.Or(x.KeyEnv, ep.KeyEnv)
+	ep.URL, ep.URLEnv = x.URL, ""           // config.json's URL beats the env one: /connect lists the server turns use
+	ep.KeyEnv = cmp.Or(x.KeyEnv, ep.KeyEnv) // omitted: the built-in key env still applies
 	if x.Models != nil {
 		ep.Models = x.Models
 	}

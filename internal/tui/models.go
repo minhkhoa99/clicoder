@@ -79,13 +79,14 @@ func pickModel(s State, it Item) (State, Effect) {
 	case it.Name == s.Model:
 		return s, Effect{}
 	}
+	was := [2]string{s.Model, s.Provider}
 	s.Model, s.Provider = it.Name, it.Desc
 	s.Recent = model.PushRecent(s.Recent, it.Name)
 	if len(s.Log) > 0 {
 		s.Log, s.Status = nil, Status{}
 		s.Notice = "new session with " + it.Name
 	}
-	return s, Effect{Use: it.Name}
+	return s, Effect{Use: it.Name, Was: was}
 }
 
 // keyHint is the command that puts a key in the env var name, for this platform's shell.

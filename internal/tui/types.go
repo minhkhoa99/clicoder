@@ -125,11 +125,13 @@ type Effect struct {
 	Cancel    bool   // stop the running turn
 	Reply     bool   // answer the pending ask with Allow
 	Allow     bool
-	Compact   bool     // summarize the conversation now
-	Reset     bool     // the next turn starts a new session
-	Use       string   // switch to this model (a new session when the current one has a conversation)
-	Fetch     *Connect // list the models of the provider being connected
-	Save      *Connect // save the provider being connected
+	Compact   bool      // summarize the conversation now
+	Reset     bool      // the next turn starts a new session
+	Use       string    // switch to this model (a new session when the current one has a conversation)
+	Was       [2]string // model and provider before Use, put back when the switch is refused
+	StopFetch bool      // stop the model list request of a closed /connect
+	Fetch     *Connect  // list the models of the provider being connected
+	Save      *Connect  // save the provider being connected
 }
 
 // Entry is one item of the transcript.
@@ -198,6 +200,7 @@ type loop struct {
 	cancel    context.CancelFunc // stops the running turn; nil when none runs
 	reply     chan<- bool        // the pending ask's answer
 	providers Providers
+	stopFetch context.CancelFunc // ends the running model list request; nil before the first
 }
 
 // readResult is one console read, or a panic from the reader goroutine.
