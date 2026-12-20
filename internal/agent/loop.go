@@ -18,9 +18,11 @@ const (
 // Turn sends one user message and loops model -> tools until the model stops.
 // Every model-visible message is logged before it is used.
 func (a *Agent) Turn(ctx context.Context, text string) (TurnResult, error) {
-	user := model.Message{Role: model.RoleUser, Blocks: []model.Block{{Kind: model.BlockText, Text: text}}}
 	var res TurnResult
-	if err := a.record(session.KindUser, user); err != nil {
+	if err := a.maybeCompact(ctx, &res); err != nil {
+		return res, a.endTurn(&res, err)
+	}
+	if err := a.record(session.KindUser, userText(text)); err != nil {
 		return res, err
 	}
 	if err := a.sendEnv(); err != nil {
