@@ -7,13 +7,16 @@ Tick the box and note the commit when an item is done.
 
 TUI phase 2 (plan 6) is built on branch `plan-6-tui-2`, not merged yet.
 
-1. Try it by hand in Windows Terminal and cmd.exe (conhost): `go install -trimpath -ldflags "-s -w" ./cmd/clicoder`,
-   then `clicoder --tui`. Check: `/`, filter, ↑↓, Enter, Tab, Esc; Ctrl+P; Tab agent switch; `@`; `/help`,
-   `/clear`, `/editor` (notepad), `/exit`; a custom command with `$ARGUMENTS` in `.clicoder/commands/`.
+1. Try it by hand in Windows Terminal and cmd.exe (conhost): `go install -trimpath -ldflags "-s -w" ./cmd/clicoder`
+   (GOBIN must be on PATH: `go env -w GOBIN=%USERPROFILE%\go\bin` here), then `clicoder`. Check: `/`, filter, ↑↓,
+   Enter, Tab, Esc; Ctrl+P; Shift+Tab modes (and `clicoder --yes` reaching bypass); `@`; `/help`, `/clear`,
+   `/editor`, `/exit`; a custom command with `$ARGUMENTS`; resizing the window (welcome layout, 6 sizes have
+   snapshots in `internal/tui/testdata/`). A scripted conhost run on 2026-12-20 passed all of these but the colors.
    `/editor` on Windows is only unit-tested with a fake console: the real console suspend needs this check.
    Windows 11's new Notepad may return at once (its `notepad.exe` can hand off to the Store app); if so the input
    comes back unchanged, and `$EDITOR` (e.g. `code -w`) is the way.
-2. Then merge `plan-6-tui-2` and write plan 7, phase 3 (spec §13): AI + streaming + Markdown.
+2. Then merge `plan-6-tui-2` and write plan 7, phase 3 (spec §13): AI + streaming + Markdown. Phase 3 sets
+   `agent.Config.Mode` from the UI's mode for each turn (`agent.Decide` already applies it, tested).
 3. Phases 4–5 after that: tools + permissions + diff; sessions.
 
 ## Verify what exists

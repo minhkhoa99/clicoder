@@ -97,6 +97,8 @@ cam nhạt `#fab283` chữ đen, xanh lá diff `#7fd88f`, đỏ diff `#e06c75`. 
 
 ### 5.1 Màn chào (chưa có hội thoại)
 
+> Layout, nhãn chế độ và gợi ý phím đã đổi: xem `2026-12-20-tui-modes-layout-design.md` §3 (thắng phần dưới).
+
 ```
                                                                     
               ▄▀▀ █   ▀█▀ ▄▀▀ ▄▀▄ █▀▄ █▀▀ █▀▄                        
@@ -185,7 +187,7 @@ không gửi nhầm.
 |---|---|
 | Enter | gửi (popup đang mở: chọn mục) |
 | Shift+Enter | xuống dòng. Dự phòng luôn chạy: `ctrl+j`, và `\` ngay trước Enter |
-| Tab / Shift+Tab | đổi agent Build ↔ Plan (popup `@` đang mở: hoàn tất đường dẫn) |
+| Shift+Tab | đổi chế độ quyền `ask → auto-edit → plan` (`bypass` khi mở bằng `--yes`); popup `@` đang mở: hoàn tất đường dẫn. Xem `2026-12-20-tui-modes-layout-design.md` |
 | Ctrl+P | bảng lệnh (cùng danh sách với `/`, thêm các hành động không có slash) |
 | Esc | AI đang chạy: dừng lượt. Popup/hộp thoại mở: đóng. |
 | Ctrl+C | ô nhập có chữ: xóa ô. AI đang chạy: dừng lượt. Ô trống: lần 1 hiện `ctrl+c again to exit`, lần 2 trong 2 giây: thoát. |
@@ -224,6 +226,9 @@ nhảy theo cụm ký tự (rune gốc + các dấu tổ hợp theo sau), không
   JSON, YAML, Bash/PowerShell, SQL, HTML/CSS, diff. Ngôn ngữ không biết: không tô.
 
 ## 8. Agent Build / Plan
+
+> Đã thay: Plan là một chế độ quyền, không còn là agent. Xem `2026-12-20-tui-modes-layout-design.md` §2.
+> Phần dưới còn đúng về dòng chế độ đầu tin người dùng (phase 3) và việc subagent kế thừa chế độ.
 
 - **Build**: được sửa file và chạy lệnh (theo quyền §9.2).
 - **Plan**: chỉ đọc và lập kế hoạch. `edit`/`write` bị từ chối với thông báo cho model
@@ -274,6 +279,9 @@ nhảy theo cụm ký tự (rune gốc + các dấu tổ hợp theo sau), không
 - Thứ tự chọn model khi mở: `--model` > `CLICODER_MODEL` > `config.json` > `harness.json`.
 
 ### 9.2 Hỏi quyền
+
+> Hỏi hay không giờ theo chế độ quyền (`ask` / `auto-edit` / `plan` / `bypass`), xem
+> `2026-12-20-tui-modes-layout-design.md` §2. Hộp hỏi bên dưới không đổi.
 
 Hỏi trước khi `edit`, `write`, `shell` chạy (thay quyết định cũ "sửa file tự do": yêu cầu mới muốn hỏi cả
 khi ghi file). Chỉ áp dụng trong TUI: `agent.Config.AskEdits` (TUI bật). REPL dòng giữ như cũ (sửa file tự do)

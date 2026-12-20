@@ -6,8 +6,9 @@ Targets: startup < 20ms, idle RAM < 30MB, minimal AI tokens, native Windows + cr
 Status: Plans 1–4 built (base agent; layered harness + cache; hooks, subagents, test status; `clicoder evolve`).
 Also built: OpenAI-compatible provider (`openai/`, `deepseek/`, `gemini/` model ids), `resume`/`fork`,
 CI + release workflows. Session log format: `docs/session-log.md`.
-TUI (`clicoder --tui`, design `docs/superpowers/specs/2026-12-20-tui-design.md`): phases 1–2 of 5 built
-(input box, status line, `/` popup + Ctrl+P palette, Tab agent, `@` files, `/editor`, custom commands; no AI yet).
+TUI (`clicoder` in a terminal; `--repl` for the line REPL; design `docs/superpowers/specs/2026-12-20-tui-design.md`
+and `2026-12-20-tui-modes-layout-design.md`): phases 1–2 of 5 built (input box, status line, `/` popup + Ctrl+P
+palette, Shift+Tab permission modes ask/auto-edit/plan/bypass, `@` files, `/editor`, custom commands; no AI yet).
 Phase 2 is on branch `plan-6-tui-2` awaiting the user's manual check. **Next: phase 3** (AI, streaming,
 Markdown). See "Next up" in the backlog.
 Open work: `docs/superpowers/backlog.md`. Designs in `docs/superpowers/specs/`:
