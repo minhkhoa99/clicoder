@@ -50,9 +50,18 @@ func Update(s State, ev Event, now time.Time) (State, Effect) {
 	return syncPopup(s, before)
 }
 
-// submit sends the input. Phase 2: a sent message is only echoed.
+// submit runs "/command args", or sends the input. Phase 2: a sent message is only echoed.
 func submit(s State) (State, Effect) {
 	text := s.Input.Text()
+	it, args, unknown := slashCommand(text, s.Commands)
+	switch {
+	case unknown:
+		s.Notice = "unknown command " + strings.Fields(text)[0]
+		return s, Effect{}
+	case it.Name != "":
+		s.Input = setInput(s.Input, "")
+		return runCommand(s, it, args)
+	}
 	s.Msgs = append(slices.Clip(s.Msgs), text)
 	s.Input = s.Input.Sent()
 	return s, Effect{Submit: text}

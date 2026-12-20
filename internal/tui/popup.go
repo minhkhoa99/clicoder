@@ -1,6 +1,9 @@
 package tui
 
-import "slices"
+import (
+	"slices"
+	"strings"
+)
 
 // popupRows is how many items a popup shows at once.
 const popupRows = 10
@@ -72,6 +75,10 @@ func choose(s State) (State, Effect) {
 		return s, Effect{}
 	case PopSlash:
 		s.Input = setInput(s.Input, "")
+	}
+	if it.Kind == ItemCustom && strings.Contains(it.Prompt, "$ARGUMENTS") {
+		s.Input = setInput(s.Input, "/"+it.Name+" ") // wait for the arguments instead of running empty
+		return s, Effect{}
 	}
 	return runCommand(s, it, "")
 }
