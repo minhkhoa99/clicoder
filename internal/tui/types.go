@@ -49,3 +49,22 @@ type keyRecord struct {
 	Char uint16
 	Ctrl uint32
 }
+
+// Editor is the input box text. HistPos == len(Hist) means not browsing history; Draft holds
+// the unsent text while browsing.
+type Editor struct {
+	Buf     []rune
+	Cur     int
+	Hist    []string
+	HistPos int
+	Draft   []rune
+}
+
+// line is one wrapped row of an Editor: rune offsets [Start, End) into Buf, without the "\n".
+type line struct{ Start, End int }
+
+// histEntry is one line of the history file.
+type histEntry struct {
+	Cwd  string `json:"cwd"`
+	Text string `json:"text"`
+}
