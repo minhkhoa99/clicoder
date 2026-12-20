@@ -26,7 +26,8 @@ func reply(text string, u model.Usage) model.Response {
 	}
 }
 
-const oneCandidate = `{"candidates":[{"file":"tools.md","content":"short","reason":"fewer words","lesson":"keep it short"}]}`
+const oneCandidate = `{"candidates":[{"file":"tools.md","content":"short","reason":"fewer words",` +
+	`"lesson":"keep it short"}]}`
 
 func TestParseCandidates(t *testing.T) {
 	c := func(file, content, reason, lesson string) string {
