@@ -24,6 +24,11 @@ var order = []string{"system.md", "guardrails.md", "tools.md"}
 // Load assembles the embedded defaults, ~/.clicoder/harness and <root>/.clicoder/harness.
 // A missing directory is skipped; an empty home skips the global layer.
 func Load(home, root string) (Harness, error) {
+	return Assemble(stack(home, root))
+}
+
+// stack is the layers Load reads, lowest first.
+func stack(home, root string) []Layer {
 	ls := []Layer{{Name: "embedded", FS: embedded()}}
 	if home != "" {
 		ls = append(ls, Layer{Name: "global", FS: os.DirFS(filepath.Join(home, ".clicoder", "harness"))})
@@ -31,7 +36,7 @@ func Load(home, root string) (Harness, error) {
 	if !sameDir(home, root) { // run from home: the project layer is the global one
 		ls = append(ls, Layer{Name: "project", FS: localFS{root: root, rel: ".clicoder/harness"}, Project: true})
 	}
-	return Assemble(ls)
+	return ls
 }
 
 // Assemble merges layers into a harness. It only reads from the layers' file systems.
