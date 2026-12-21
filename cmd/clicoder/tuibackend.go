@@ -27,7 +27,7 @@ func (b *tuiBackend) Turn(
 		return b.end(agent.TurnResult{}, err)
 	}
 	b.a.Cfg.Mode = mode
-	msg := agent.ModeNote(b.last, mode, b.turns == 0) + text
+	msg := agent.ModeNote(b.last, mode, b.turns == 0) + tool.Attach(ctx, b.cfg.Root, text)
 	res, err := b.a.Turn(ctx, msg)
 	if logged(b.a.History, msg) { // else the model never saw the note: send it again next turn
 		b.last, b.turns = mode, b.turns+1
