@@ -17,4 +17,7 @@ var (
 
 	// errTurnRunning means a turn did not stop in time on quit, so its session log was left to it.
 	errTurnRunning = errors.New("a turn was still running; its session log was not closed")
+
+	// errDenied means a "!" command matched the harness deny list.
+	errDenied = errors.New("denied by the deny list")
 )
