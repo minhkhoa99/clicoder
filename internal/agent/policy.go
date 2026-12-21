@@ -50,7 +50,7 @@ func Decide(cfg Config, name string, input json.RawMessage) Decision {
 	switch {
 	case name == "shell":
 		return decideShell(cfg, input)
-	case name != "edit":
+	case name != "edit" && name != "write":
 		return DecideRun
 	case cfg.Mode == model.PermAsk:
 		return DecideAsk

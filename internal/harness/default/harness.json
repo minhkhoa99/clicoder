@@ -3,11 +3,13 @@
   "effort": "medium",
   "tools": [
     "edit",
+    "glob",
     "grep",
     "read",
     "shell",
     "skill",
-    "task"
+    "task",
+    "write"
   ],
   "allow": [
     "git status*",

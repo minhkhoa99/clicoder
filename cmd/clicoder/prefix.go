@@ -16,7 +16,7 @@ func pin(root string, h harness.Harness, evs []session.Event, out io.Writer) (se
 	set := tool.NewSet(root)
 	task := &agent.Task{Harness: h, Skill: tool.Skill{Skills: h.Skills}}
 	all := func(skills map[string]string) []agent.Tool {
-		return []agent.Tool{set.Read, set.Grep, set.Edit, set.Shell, tool.Skill{Skills: skills}, task}
+		return []agent.Tool{set.Read, set.Grep, set.Glob, set.Edit, set.Write, set.Shell, tool.Skill{Skills: skills}, task}
 	}
 	if st := session.LastStart(evs); st != nil && st.Prefix != nil {
 		names := make([]string, 0, len(st.Prefix.Tools))

@@ -47,3 +47,12 @@ func TestAdmitPlanRefusesEdits(t *testing.T) {
 		t.Fatalf("refusal %q", why)
 	}
 }
+
+func TestDecideWrite(t *testing.T) {
+	in := json.RawMessage(`{"path":"a","content":"b"}`)
+	for _, m := range []model.PermMode{model.PermAsk, model.PermAutoEdit, model.PermPlan, model.PermBypass} {
+		if got, want := Decide(Config{Mode: m}, "write", in), Decide(Config{Mode: m}, "edit", in); got != want {
+			t.Errorf("%v: write %v, edit %v", m, got, want)
+		}
+	}
+}

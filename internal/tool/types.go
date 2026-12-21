@@ -15,6 +15,12 @@ type Grep struct{ Root string }
 // Edit replaces one exact occurrence of text, or creates a file.
 type Edit struct{ Root string }
 
+// Write writes a whole file.
+type Write struct{ Root string }
+
+// Glob lists files whose paths match a glob.
+type Glob struct{ Root string }
+
 // Shell runs one command in Root with a timeout (0 = 120s).
 type Shell struct {
 	Root    string
@@ -37,6 +43,8 @@ type Set struct {
 	Grep  Grep
 	Edit  Edit
 	Shell Shell
+	Write Write
+	Glob  Glob
 }
 
 type readArgs struct {
@@ -61,6 +69,16 @@ type grepScan struct {
 
 type shellArgs struct {
 	Command string `json:"command"`
+}
+
+type writeArgs struct {
+	Path    string  `json:"path"`
+	Content *string `json:"content"`
+}
+
+type globArgs struct {
+	Pattern string `json:"pattern"`
+	Path    string `json:"path"`
 }
 
 type editArgs struct {

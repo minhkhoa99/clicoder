@@ -16,7 +16,8 @@ const (
 
 // toolNames are the names tools show under; other names are title-cased.
 var toolNames = map[string]string{
-	"read": "Read", "edit": "Edit", "shell": "Bash", "grep": "Grep", "glob": "Glob", "skill": "Skill", "task": "Task",
+	"read": "Read", "write": "Write", "edit": "Edit", "shell": "Bash", "grep": "Grep", "glob": "Glob",
+	"skill": "Skill", "task": "Task",
 }
 
 // OnAgent applies one event of a running turn to the state.
