@@ -39,7 +39,8 @@ back to the end, `/` and Ctrl+P open the commands (`/new`, `/compact`, `/init` w
 `@` picks a file. Custom commands live in `.clicoder/commands/*.md`. An `AGENTS.md` at the project root is part of
 the prompt. The session file is created with the first message.
 
-`@path` in a message attaches that file (cut like the `read` tool: 180 lines) or a folder's list of names.
+`@path` in a message attaches that file (cut like the `read` tool: 180 lines; binary files and files over 8 MiB are
+skipped) or a folder's list of names; the output of `!` is cut like a tool result.
 `!command` runs a shell command at once, without asking (the deny list still applies); it shows as a Bash block and
 its output goes to the model at the start of your next message. The mouse wheel scrolls and a click opens or closes a
 tool block; to select text for copying hold Shift while dragging, or set `"mouse": false` in
