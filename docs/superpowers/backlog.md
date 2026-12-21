@@ -17,9 +17,10 @@ more providers, `/connect`, `/models`) is merged too.
    lazy session file, `/compact` and `/new`, and a clean exit.
 2. With a real provider: `/connect` to OpenRouter (or a local Ollama) lists its models; a turn on
    `ollama/<model>` (no key) and on `openrouter/<model>`; `/models` mid-conversation starts a new session.
-3. Phase 4a (plan 9: tool blocks, diffs, the permission dialog, `write`/`glob`) is built on branch
-   `plan-9-tui-4a`. Next: phase 4b (`@` attachments sent with the message, `!` shell, `/undo`, mouse), then phase 5
-   (sessions).
+3. Phase 4a (plan 9: tool blocks, diffs, the permission dialog, `write`/`glob`) and phase 4b (plan 10: `@`
+   attachments, `!` shell, mouse) are built. Next: phase 4c (`/undo`, spec §10), then phase 5 (sessions).
+4. By hand: the mouse wheel and a click on a tool block in Windows Terminal, conhost and a Unix terminal (scripted
+   runs cannot send mouse input); Shift+drag still selects; `"mouse": false` gives plain drag back.
 
 ## Verify what exists
 
@@ -36,6 +37,11 @@ more providers, `/connect`, `/models`) is merged too.
   idle 9.0 MB working set / 13.3 MB private, 12.6 MB after typing; first frame (View + full Paint at
   200×50) 0.53 ms. Typing, send, ↑ history and Ctrl+C twice checked in a new console window (scripted keys);
   conhost (`cmd.exe`) and real IME input still to be tried by hand.
+
+- [x] **TUI phase 4b measured** (2026-12-21, Windows 11, release build 11.2 MB): idle 9.5 MB working set /
+  13.5 MB private at 100×30; first frame 0.21 ms (`BenchmarkFirstFrame`). A scripted conhost run (temp home, no
+  key) ran `!echo hi` and `!git --version` (Bash blocks with ✓), `/help` listing `!` and the mouse, and a clean exit.
+  Mouse input is covered by decode tests only (Next up 4).
 
 - [x] **TUI phase 4a measured** (2026-12-21, Windows 11, release build 10.7 MB): idle 9.9 MB working set /
   13.7 MB private at 100×30; first frame 0.20 ms (`BenchmarkFirstFrame`). A scripted conhost run (temp home, no

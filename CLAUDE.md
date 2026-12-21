@@ -11,9 +11,10 @@ and `2026-12-20-tui-modes-layout-design.md`): phases 1–3 of 5 built (input box
 Ctrl+P palette, Shift+Tab permission modes ask/auto-edit/plan/bypass, `@` files, `/editor`, custom commands; the AI
 with streaming Markdown, highlighted code, scrolling, `/new` `/compact` `/init`, `AGENTS.md`; providers from
 `config.json`, `/connect`, `/models`) and phase 4a (plan 9: tool blocks with ✓/✗ and Ctrl+O, diffs, the permission
-dialog with session "always" grants and deny reasons, `write` and `glob` tools).
-A run with a real key is still to do. **Next:** phase 4b (`@` attachments, `!` shell, `/undo`, mouse). See "Next up"
-in the backlog.
+dialog with session "always" grants and deny reasons, `write` and `glob` tools) and phase 4b (plan 10: `@path`
+attachments, `!` shell commands, mouse wheel and click).
+A run with a real key is still to do. **Next:** phase 4c (`/undo`), then phase 5 (sessions). See "Next up" in the
+backlog.
 Open work: `docs/superpowers/backlog.md`. Designs in `docs/superpowers/specs/`:
 `2026-12-19-architecture-style-design.md` (layout, style) and `2026-12-19-harness-design.md`
 (harness, session log, hooks, cache, evolve, Anthropic details).

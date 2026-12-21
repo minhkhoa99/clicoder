@@ -39,6 +39,12 @@ back to the end, `/` and Ctrl+P open the commands (`/new`, `/compact`, `/init` w
 `@` picks a file. Custom commands live in `.clicoder/commands/*.md`. An `AGENTS.md` at the project root is part of
 the prompt. The session file is created with the first message.
 
+`@path` in a message attaches that file (cut like the `read` tool: 180 lines) or a folder's list of names.
+`!command` runs a shell command at once, without asking (the deny list still applies); it shows as a Bash block and
+its output goes to the model at the start of your next message. The mouse wheel scrolls and a click opens or closes a
+tool block; to select text for copying hold Shift while dragging, or set `"mouse": false` in
+`~/.clicoder/config.json` to leave the mouse to the terminal.
+
 Permission modes (Shift+Tab in the UI): `ask` asks before edits and shell commands, `auto-edit` edits without
 asking, `plan` is read-only, `bypass` (only with `--yes`) asks for nothing. The deny list blocks in
 every mode. The line REPL works as `auto-edit` and asks `y/N`.
