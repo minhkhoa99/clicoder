@@ -2,10 +2,12 @@ package tool
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func attachRoot(t *testing.T) string {
@@ -71,5 +73,43 @@ func TestAttachCut(t *testing.T) {
 	got := Attach(context.Background(), root, "@big.txt")
 	if !strings.Contains(got, "\n180\tl\n[more lines: use offset 181]\n</file>") || strings.Contains(got, "181\tl") {
 		t.Fatalf("%q", got[len(got)-80:])
+	}
+}
+
+// sparse makes a file of n bytes without writing them.
+func sparse(t *testing.T, path string, n int64) {
+	t.Helper()
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(f.Truncate(n), f.Close()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Only "@" words are looked at: a plain word naming a huge file must not read it.
+func TestAttachPlainWordNotRead(t *testing.T) {
+	root := t.TempDir()
+	sparse(t, filepath.Join(root, "big.bin"), 1<<30)
+	start := time.Now()
+	if got := Attach(context.Background(), root, "why is big.bin so big"); got != "why is big.bin so big" {
+		t.Fatalf("%.80q", got)
+	}
+	if d := time.Since(start); d > 250*time.Millisecond {
+		t.Fatal("read a file no @ named:", d)
+	}
+}
+
+func TestAttachSkipsBigAndBinary(t *testing.T) {
+	root := t.TempDir()
+	sparse(t, filepath.Join(root, "big.txt"), maxAttach+1)
+	if err := os.WriteFile(filepath.Join(root, "bin.dat"), []byte("ab\x00cd"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, in := range []string{"@big.txt", "@bin.dat"} {
+		if got := Attach(context.Background(), root, in); got != in {
+			t.Errorf("%q -> %.80q", in, got)
+		}
 	}
 }

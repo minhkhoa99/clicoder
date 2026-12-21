@@ -2,15 +2,16 @@ package tool
 
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"slices"
 	"strconv"
 	"strings"
 )
 
-// maxAttachDir caps the names a directory attachment lists.
-const maxAttachDir = 200
+const (
+	maxAttachDir = 200     // names a directory attachment lists
+	maxAttach    = 8 << 20 // bytes: a bigger file is not attached, so it is never read whole
+)
 
 // Attach appends to text each "@path" it names that exists in root: a file as the read tool shows it, a
 // directory as its list of names. "@" counts at the start or after whitespace; other words are left alone.
@@ -19,8 +20,11 @@ func Attach(ctx context.Context, root, text string) string {
 	b.WriteString(text)
 	seen := map[string]bool{}
 	for _, w := range strings.Fields(text) {
-		p, body, dir := attachment(ctx, root, strings.TrimPrefix(w, "@"))
-		if !strings.HasPrefix(w, "@") || p == "" || seen[p] {
+		if !strings.HasPrefix(w, "@") || len(w) == 1 {
+			continue // a plain word is never looked up, let alone read
+		}
+		p, body, dir := attachment(ctx, root, w[1:])
+		if p == "" || seen[p] {
 			continue
 		}
 		seen[p] = true
@@ -33,7 +37,8 @@ func Attach(ctx context.Context, root, text string) string {
 	return b.String()
 }
 
-// attachment reads the path p names, trailing punctuation cut first, else p itself; "" when there is none to attach.
+// attachment reads the path p names, trailing punctuation cut first, else p itself; "" when there is
+// none to attach.
 func attachment(ctx context.Context, root, p string) (path, body string, dir bool) {
 	for _, c := range []string{strings.TrimRight(p, ".,;:!?)'\""), p} { // Windows drops a trailing "."
 		if c == "" {
@@ -49,16 +54,29 @@ func attachment(ctx context.Context, root, p string) (path, body string, dir boo
 			continue
 		case info.IsDir():
 			return c, dirList(abs), true
-		case !info.Mode().IsRegular(): // a FIFO would block the read
+		case !info.Mode().IsRegular() || info.Size() > maxAttach: // a FIFO would block, a huge file would stall
 			return "", "", false
 		}
-		in, _ := json.Marshal(map[string]string{"path": c})
-		if out, err := (Read{Root: root}).Run(ctx, in); err == nil {
-			return c, out, false
+		if body, ok := fileText(ctx, abs); ok {
+			return c, body, false
 		}
 		return "", "", false
 	}
 	return "", "", false
+}
+
+// fileText is a text file's lines as the read tool shows them; false for a binary file or a read error.
+func fileText(ctx context.Context, abs string) (string, bool) {
+	data, err := os.ReadFile(abs)
+	if err != nil {
+		return "", false
+	}
+	text, binary := decodeText(data)
+	if binary {
+		return "", false
+	}
+	out, err := readLines(ctx, text, 1, defaultReadLimit)
+	return out, err == nil
 }
 
 // dirList is a directory's names, sorted, folders with a "/", at most maxAttachDir of them.

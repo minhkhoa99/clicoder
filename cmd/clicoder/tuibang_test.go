@@ -6,6 +6,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -89,5 +90,18 @@ func TestBackendResetDropsRan(t *testing.T) {
 	b.Turn(context.Background(), "q", model.PermAsk, e.emit)
 	if got := userTexts(t, root); len(got) != 1 || got[0] != "q" {
 		t.Fatalf("%q", got)
+	}
+}
+
+// A long "!" output is cut like a tool result before it reaches the UI and the model.
+func TestBackendShellCut(t *testing.T) {
+	b, _ := newBackend(t, &fakeProvider{})
+	cmd := "seq 5000"
+	if runtime.GOOS == "windows" {
+		cmd = "1..5000"
+	}
+	e, _ := shellRun(t, b, context.Background(), cmd)
+	if len(e.got) != 2 || len(e.got[1].Text) > 20<<10 || len(b.ran) != 1 || len(b.ran[0]) > 20<<10 {
+		t.Fatalf("ui %d bytes, model %d bytes", len(e.got[1].Text), len(strings.Join(b.ran, "")))
 	}
 }

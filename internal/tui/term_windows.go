@@ -71,13 +71,7 @@ func openConsole(mouse bool) (console, error) {
 
 // raw sets the input and output modes and the UTF-8 code page the UI needs.
 func (c *winConsole) raw() error {
-	// off: processed input 0x1, line 0x2, echo 0x4, VT input 0x200; on: window 0x8, extended 0x80 (quick
-	// edit off), mouse 0x10 when asked
-	mode := c.inMode&^(0x1|0x2|0x4|0x10|0x200) | 0x8 | 0x80
-	if c.mouse {
-		mode |= 0x10
-	}
-	if err := setMode(c.in, mode); err != nil {
+	if err := setMode(c.in, inputMode(c.inMode, c.mouse)); err != nil {
 		return err
 	}
 	// on: processed output 0x1, VT processing 0x4, no auto return 0x8
@@ -87,6 +81,17 @@ func (c *winConsole) raw() error {
 	}
 	_, _, _ = procSetOutputCP.Call(utf8CodePage)
 	return nil
+}
+
+// inputMode is the console input mode the UI runs in, from the one the console had.
+// Off: processed input 0x1, line 0x2, echo 0x4, VT input 0x200; on: window 0x8, extended 0x80. With the
+// mouse: mouse records 0x10 and QuickEdit 0x40 off, which would keep left clicks for its own selection.
+func inputMode(old uint32, mouse bool) uint32 {
+	mode := old&^(0x1|0x2|0x4|0x10|0x200) | 0x8 | 0x80
+	if mouse {
+		mode = mode&^0x40 | 0x10
+	}
+	return mode
 }
 
 func setMode(h uintptr, mode uint32) error {

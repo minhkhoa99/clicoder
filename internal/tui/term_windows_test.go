@@ -102,3 +102,15 @@ func TestSuspendedReaderLeavesKeys(t *testing.T) {
 		t.Fatal("the key typed while suspended was lost")
 	}
 }
+
+// With the mouse on, QuickEdit must be off, or conhost keeps left clicks for its own selection.
+func TestInputMode(t *testing.T) {
+	const def = 0x1F7 // conhost's default input mode, QuickEdit 0x40 included
+	on, off := inputMode(def, true), inputMode(def, false)
+	if on&0x40 != 0 || on&0x10 == 0 || on&0x80 == 0 || on&0x7 != 0 {
+		t.Fatalf("mouse on: %#x", on)
+	}
+	if off&0x40 == 0 || off&0x10 != 0 {
+		t.Fatalf("mouse off keeps QuickEdit and asks for no mouse records: %#x", off)
+	}
+}

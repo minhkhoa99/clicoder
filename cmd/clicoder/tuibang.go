@@ -2,6 +2,7 @@ package main
 
 import (
 	"clicoder/internal/agent"
+	"clicoder/internal/budget"
 	"clicoder/internal/harness"
 	"clicoder/internal/model"
 	"clicoder/internal/tool"
@@ -26,6 +27,7 @@ func (b *tuiBackend) Shell(ctx context.Context, cmd string, emit func(tui.AgentE
 	if isErr {
 		out = err.Error()
 	}
+	out, _ = budget.Truncate(out, budget.DefaultLimits) // as a tool result is cut for the model
 	emit(tui.AgentEvent{Kind: tui.AgentToolEnd, ID: id, Text: out, Err: isErr})
 	if ctx.Err() != nil {
 		return tui.TurnEnd{Status: b.status(), Note: "[cancelled]"}

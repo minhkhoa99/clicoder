@@ -20,7 +20,8 @@ more providers, `/connect`, `/models`) is merged too.
 3. Phase 4a (plan 9: tool blocks, diffs, the permission dialog, `write`/`glob`) and phase 4b (plan 10: `@`
    attachments, `!` shell, mouse) are built. Next: phase 4c (`/undo`, spec §10), then phase 5 (sessions).
 4. By hand: the mouse wheel and a click on a tool block in Windows Terminal, conhost and a Unix terminal (scripted
-   runs cannot send mouse input); Shift+drag still selects; `"mouse": false` gives plain drag back.
+   runs cannot send mouse input); Shift+drag still selects; `"mouse": false` gives plain drag back. In conhost the
+   UI now turns QuickEdit off while the mouse is on: check clicks arrive and Shift+drag still selects.
 
 ## Verify what exists
 
@@ -65,6 +66,21 @@ more providers, `/connect`, `/models`) is merged too.
   13.8 MB private in conhost at 100×30. First frame at 200×50 0.24 ms (`BenchmarkFirstFrame`), 0.26 ms with 30
   custom commands. Not measured: RAM after a long transcript (no key here); the transcript is re-rendered each
   paint, at most every 16 ms while streaming.
+
+## TUI phase 4b: review minors deferred (2026-12-21)
+
+- [ ] Data race: `winConsole.Size` writes `left`/`top`, called from the loop (after Resume) and the reader. Set the
+  origin only in `Read`.
+- [ ] Each mouse move on Windows wakes the loop with an empty read: View and Diff run, nothing is written. Skip empty
+  reads in `events`.
+- [ ] `ev.Key >= KeyWheelUp` routes any key appended later to `mouseKey`; list the three keys.
+- [ ] The wheel and clicks act on the transcript behind `/help`, `/models`, popups and the ask dialog.
+- [ ] `@` gives no notice for a path it skips (typo, outside, link, a path with spaces that `Fields` splits).
+- [ ] `@a.go @./a.go` attaches the file twice (dedupe by resolved path).
+- [ ] The `path="…"` attribute and the attached text are not escaped (a file may hold `</file>`).
+- [ ] The `@` popup inside `!` inserts `@path`; in PowerShell `@name` is splatting. Insert the bare path there.
+- [ ] Unix terminals without SGR (1006) mouse send X10 reports, which decode as typed runes.
+- [ ] `!` skips pre-tool hooks (only the deny list applies) and runs in `plan` mode; the spec names only deny.
 
 ## TUI phase 4a: review minors deferred (2026-12-21)
 
