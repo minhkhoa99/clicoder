@@ -7,9 +7,11 @@ import (
 	"clicoder/internal/harness"
 	"clicoder/internal/model"
 	"clicoder/internal/session"
+	"clicoder/internal/tool"
 	"clicoder/internal/ui"
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -70,6 +72,9 @@ func build(cfg config.Config, wr wiring, p agent.Provider) (*agent.Agent, *sessi
 		Prefix: s.Prefix, HarnessHash: s.Hash, Used: session.LastInput(evs), Series: session.Series(evs),
 		Env:   func() string { return harness.Env(cfg.Root, time.Now()) },
 		Hooks: bus, SessionID: id, Cwd: cfg.Root,
+		Snapshot: func(name string, in json.RawMessage) (model.FileBefore, bool) {
+			return tool.Snapshot(cfg.Root, name, in)
+		},
 	}
 	if s.Task != nil {
 		s.Task.Parent, s.Task.Open = a, childOpener(cfg)

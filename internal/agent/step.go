@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"sync"
+	"time"
 )
 
 const maxParallelTools = 4
@@ -80,6 +81,9 @@ func (a *Agent) runCall(ctx context.Context, call model.Block) model.Block {
 	if tool == nil {
 		return fail("unknown tool " + call.ToolName)
 	}
+	if err := a.keepFile(call); err != nil {
+		return fail("cannot keep the file for /undo: " + err.Error())
+	}
 	out, err := tool.Run(ctx, call.Input)
 	if ctx.Err() != nil {
 		return fail("cancelled")
@@ -144,4 +148,19 @@ func prefixMeta(req model.Request, series int) session.RequestMeta {
 func hash(b []byte) string {
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:8])
+}
+
+// keepFile logs the file an edit or write is about to change, so /undo can put it back.
+func (a *Agent) keepFile(call model.Block) error {
+	if a.Snapshot == nil {
+		return nil
+	}
+	fb, ok := a.Snapshot(call.ToolName, call.Input)
+	if !ok {
+		return nil
+	}
+	if err := a.Log.Append(session.Event{Kind: session.KindFileBefore, At: time.Now().UTC(), File: &fb}); err != nil {
+		return err
+	}
+	return a.Log.Flush()
 }

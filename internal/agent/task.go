@@ -90,7 +90,7 @@ func (t *Task) child(name string) (*Agent, error) {
 		Cfg: cfg, Provider: parent.Provider, Tools: tools, Approver: parent.Approver,
 		Sink: childSink{cmp.Or[Sink](t.Sink, parent.Sink)}, Log: w, Prefix: prefix, HarnessHash: t.Harness.Hash,
 		Env: parent.Env, Hooks: parent.Hooks, SessionID: id, ParentID: parent.SessionID, Cwd: parent.Cwd,
-		shared: parent.grants(),
+		Snapshot: parent.Snapshot, shared: parent.grants(),
 	}, nil
 }
 

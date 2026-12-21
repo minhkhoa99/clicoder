@@ -5,6 +5,7 @@ import (
 	"clicoder/internal/hook"
 	"clicoder/internal/model"
 	"clicoder/internal/session"
+	"encoding/json"
 	"sync"
 )
 
@@ -49,6 +50,8 @@ type Agent struct {
 	Cwd       string
 	// ParentID is the parent session of a subagent, "" for the main agent.
 	ParentID string
+	// Snapshot is the file an edit or write call is about to change, logged before it runs for /undo; nil: none.
+	Snapshot func(name string, input json.RawMessage) (model.FileBefore, bool)
 
 	perm       grants  // this agent's own; a subagent uses its parent's through shared
 	shared     *grants // nil: perm
