@@ -15,7 +15,7 @@ const maxParallelTools = 4
 
 // readOnlyTools may run concurrently; any other tool in a batch makes it run in order,
 // so two edits of one file, or a test run after an edit, never race.
-var readOnlyTools = map[string]bool{"read": true, "grep": true, "skill": true}
+var readOnlyTools = map[string]bool{"read": true, "grep": true, "glob": true, "skill": true}
 
 // runTools executes every tool_use in msg and logs all results as one message.
 // It returns the number of calls and the context error if the turn was cancelled.

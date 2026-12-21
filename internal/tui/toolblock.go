@@ -28,7 +28,7 @@ func toolEntry(ev AgentEvent) Entry {
 // toolEnd marks the block of call ev.ID done, with its result; an id not in the transcript is ignored.
 func toolEnd(s State, ev AgentEvent) State {
 	for i := len(s.Log) - 1; i >= 0 && ev.ID != ""; i-- {
-		if s.Log[i].Kind == EntryTool && s.Log[i].ID == ev.ID {
+		if s.Log[i].Kind == EntryTool && s.Log[i].ID == ev.ID && !s.Log[i].Done { // ids can repeat (call_0)
 			s.Log = slices.Clone(s.Log)
 			e := &s.Log[i]
 			e.Done, e.Failed, e.Out = true, ev.Err, cutRows(ev.Text)

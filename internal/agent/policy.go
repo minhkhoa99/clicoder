@@ -17,9 +17,18 @@ const safeChars = " -_./\\:=,+"
 // Matched without leading dashes; long names also match git's unambiguous abbreviations.
 var riskyFlags = []string{
 	"exec", "toolexec", "vettool", "o", "output", "c", "git-dir", "work-tree", "ext-diff",
-	"textconv", "upload-pack", "exec-path", "config-env", "coverprofile", "cpuprofile",
+	"textconv", "upload-pack", "receive-pack", "exec-path", "config-env", "coverprofile", "cpuprofile",
 	"memprofile", "blockprofile", "mutexprofile", "trace", "outputdir", "modfile", "overlay",
 	"ldflags", "gcflags", "asmflags", "gccgoflags",
+}
+
+// runsAnything are programs and subcommands that run whatever their arguments say: "always" is never
+// offered for them.
+var runsAnything = map[string]bool{
+	"cmd": true, "powershell": true, "pwsh": true, "sh": true, "bash": true, "zsh": true, "wsl": true,
+	"python": true, "python3": true, "py": true, "node": true, "deno": true, "bun": true, "ruby": true,
+	"perl": true, "php": true, "env": true, "sudo": true, "xargs": true, "npx": true, "start": true,
+	"submodule": true, "bisect": true, "rebase": true, "exec": true, "eval": true,
 }
 
 // Match reports whether cmd matches pattern, where * matches any run of characters.

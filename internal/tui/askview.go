@@ -29,9 +29,11 @@ func askPreview(a Ask, w int) []mdLine {
 	switch {
 	case a.Diff != "":
 		return diffRows(a.Diff, w)
+	case a.Edit:
+		return []mdLine{{{Text: "(no preview: the file is too large, or the change does not apply)", St: stGray}}}
 	case a.Command != "":
 		cmd := a.Command
-		if strings.IndexFunc(cmd, unicode.IsControl) >= 0 {
+		if strings.IndexFunc(cmd, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0 { // also bidi, zero-width
 			cmd = strconv.Quote(cmd)
 		}
 		var out []mdLine

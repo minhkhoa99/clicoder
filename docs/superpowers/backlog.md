@@ -60,6 +60,13 @@ more providers, `/connect`, `/models`) is merged too.
   custom commands. Not measured: RAM after a long transcript (no key here); the transcript is re-rendered each
   paint, at most every 16 ms while streaming.
 
+## TUI phase 4a: review minors deferred (2026-12-21)
+
+- [ ] The dialog's diff comes from `OnTool`, before pre-tool hooks run: a hook that rewrites an edit's input
+  makes the dialog show the old change. Fix: preview after the hooks (pass the final input with the ask).
+- [ ] Row-cache keys hold `Out` + `Diff` (up to ~160 KB each); every open/done change makes a new key, so up to
+  1024 stale keys can pin memory. Fix: cache by entry index + a version, or an LRU.
+
 ## TUI phase 3b: review minors deferred (2026-12-20)
 
 All fixed before the merge. A built-in name still keeps its key env var when config.json leaves `keyEnv` out

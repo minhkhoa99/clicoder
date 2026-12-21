@@ -44,7 +44,8 @@ asking, `plan` is read-only, `bypass` (only with `--yes`) asks for nothing. The 
 every mode. The line REPL works as `auto-edit` and asks `y/N`.
 
 The UI asks in a dialog above the input: the diff or the full command, then `1` allow once, `2` always allow for
-this session (every edit, or commands starting with the same two words, `npm test*`; still checked like `allow`),
+this session (every edit, or commands starting with the same two words, `npm test *`; still checked like `allow`,
+ignored in `plan`, not offered for shells, interpreters or a flag as second word),
 `3` deny; Tab on Deny adds a reason the model reads. ↑↓ then Enter picks too; Esc denies; Ctrl+C denies and stops.
 
 Model and effort are fixed per session (changing them would throw away the prompt cache). In the UI, `/models`

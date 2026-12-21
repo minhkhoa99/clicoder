@@ -23,7 +23,7 @@ func (f *Frame) Text(x, y int, s string, st Style) int {
 		e := clusterEnd(rs, i)
 		ch := string(rs[i:e])
 		switch {
-		case rs[i] < 0x20 || rs[i] == 0x7f:
+		case rs[i] < 0x20 || rs[i] >= 0x7f && rs[i] < 0xa0: // C0, DEL and C1: some terminals act on C1
 			ch = " "
 		case runeWidth(rs[i]) == 0:
 			ch = " " + ch // a mark with no base: give it one, as clusterWidth counts it

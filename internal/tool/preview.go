@@ -43,7 +43,7 @@ func current(root, rel string) (string, bool) {
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return "", true
-	case err != nil || info.IsDir() || info.Size() > maxPreview:
+	case err != nil || !info.Mode().IsRegular() || info.Size() > maxPreview: // a FIFO would block
 		return "", false
 	}
 	b, err := os.ReadFile(p)

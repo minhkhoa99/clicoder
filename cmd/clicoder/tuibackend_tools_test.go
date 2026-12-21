@@ -61,7 +61,7 @@ func TestBackendAlwaysShell(t *testing.T) {
 			asks = append(asks, ev.Pattern)
 		}
 	}
-	if len(asks) != 1 || asks[0] != "echo hi*" {
+	if len(asks) != 1 || asks[0] != "echo hi *" {
 		t.Fatal(asks)
 	}
 }

@@ -13,7 +13,7 @@ func (a *Agent) ask(ctx context.Context, call model.Block) (model.Approval, erro
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	cmd := shellCommand(call)
-	if g.covers(call.ToolName, cmd) {
+	if a.Cfg.Mode != model.PermPlan && g.covers(call.ToolName, cmd) { // plan mode always asks, as for allow
 		return model.Approval{Allow: true}, nil
 	}
 	ans, err := a.Approver.Approve(ctx, call.ToolName, call.Input)
@@ -25,7 +25,7 @@ func (a *Agent) ask(ctx context.Context, call model.Block) (model.Approval, erro
 		g.edits = true
 	case "shell":
 		if p := ShellPattern(cmd); p != "" {
-			g.shell = append(g.shell, p)
+			g.shell = append(g.shell, p, strings.TrimSuffix(p, " *")) // the words with arguments, or alone
 		}
 	}
 	return ans, nil
@@ -58,15 +58,20 @@ func shellCommand(call model.Block) string {
 	return in.Command
 }
 
-// ShellPattern is what "always allow" grants for a command: its first two words then *, "" when the
-// command is one an allow pattern could never cover.
+// ShellPattern is what "always allow" grants for a command: its first two words then " *" (any
+// arguments). "" offers no "always": a command an allow pattern could never cover, or one whose two words
+// would grant running any program (an interpreter or shell, a flag as second word, git's runners).
 func ShellPattern(command string) string {
-	if !safeCommand(command) {
-		return ""
-	}
 	f := strings.Fields(command)
-	if len(f) == 0 {
+	if len(f) == 0 || !safeCommand(command) {
 		return ""
 	}
-	return strings.Join(f[:min(2, len(f))], " ") + "*"
+	prog := strings.ToLower(f[0][strings.LastIndexAny(f[0], `/\`)+1:])
+	if runsAnything[strings.TrimSuffix(prog, ".exe")] {
+		return ""
+	}
+	if len(f) > 1 && (strings.ContainsAny(f[1][:1], "-+/") || runsAnything[strings.ToLower(f[1])]) {
+		return ""
+	}
+	return strings.Join(f[:min(2, len(f))], " ") + " *"
 }

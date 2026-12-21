@@ -58,18 +58,33 @@ func linked(root, abs string) bool {
 }
 
 // protected reports whether abs is inside a .git directory below root; writing there
-// (config, hooks) would let later git commands run arbitrary programs.
+// (config, hooks) would let later git commands run arbitrary programs. The part of abs that exists is
+// resolved to its real names first: Windows also opens .git as "GIT~1", ".git." or ".git ".
 func protected(root, abs string) bool {
 	rootAbs, err := filepath.Abs(root)
 	if err != nil {
 		return true
 	}
-	rel, err := filepath.Rel(rootAbs, abs)
-	if err != nil {
+	if real, err := filepath.EvalSymlinks(rootAbs); err == nil {
+		rootAbs = real
+	}
+	p, rest := abs, []string(nil)
+	for {
+		if real, err := filepath.EvalSymlinks(p); err == nil {
+			p = real
+			break
+		}
+		if filepath.Dir(p) == p {
+			break
+		}
+		rest, p = append([]string{filepath.Base(p)}, rest...), filepath.Dir(p)
+	}
+	rel, err := filepath.Rel(rootAbs, p)
+	if err != nil || !inside(rootAbs, p) {
 		return true
 	}
-	for _, part := range strings.Split(rel, string(filepath.Separator)) {
-		if strings.EqualFold(part, ".git") {
+	for _, part := range append(strings.Split(rel, string(filepath.Separator)), rest...) {
+		if strings.EqualFold(strings.TrimRight(part, ". "), ".git") {
 			return true
 		}
 	}

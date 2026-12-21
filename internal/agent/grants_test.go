@@ -158,7 +158,7 @@ func TestSubagentSharesGrants(t *testing.T) {
 }
 
 func TestShellPattern(t *testing.T) {
-	cases := map[string]string{"npm test -- -x": "npm test*", "ls": "ls*", "a; b": "", "  go  vet  ": "go vet*"}
+	cases := map[string]string{"npm test -- -x": "npm test *", "ls": "ls *", "a; b": "", "  go  vet  ": "go vet *"}
 	for in, want := range cases {
 		if got := ShellPattern(in); got != want {
 			t.Errorf("%q: %q, want %q", in, got, want)
