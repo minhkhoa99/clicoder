@@ -18,7 +18,9 @@ more providers, `/connect`, `/models`) is merged too.
 2. With a real provider: `/connect` to OpenRouter (or a local Ollama) lists its models; a turn on
    `ollama/<model>` (no key) and on `openrouter/<model>`; `/models` mid-conversation starts a new session.
 3. Phase 4a (plan 9: tool blocks, diffs, the permission dialog, `write`/`glob`) and phase 4b (plan 10: `@`
-   attachments, `!` shell, mouse) are built. Next: phase 4c (`/undo`, spec §10), then phase 5 (sessions).
+   attachments, `!` shell, mouse) and phase 4c (plan 11: `/undo`) are built. Next: phase 5 (`/sessions`, spec §10).
+5. With a real key: `/undo` after a turn that edited files (they come back, the message is back in the input), twice,
+   after a turn that ran a shell command (the warning), and after editing a file by hand (the "changed since" list).
 4. By hand: the mouse wheel and a click on a tool block in Windows Terminal, conhost and a Unix terminal (scripted
    runs cannot send mouse input); Shift+drag still selects; `"mouse": false` gives plain drag back. In conhost the
    UI now turns QuickEdit off while the mouse is on: check clicks arrive and Shift+drag still selects.
@@ -38,6 +40,11 @@ more providers, `/connect`, `/models`) is merged too.
   idle 9.0 MB working set / 13.3 MB private, 12.6 MB after typing; first frame (View + full Paint at
   200×50) 0.53 ms. Typing, send, ↑ history and Ctrl+C twice checked in a new console window (scripted keys);
   conhost (`cmd.exe`) and real IME input still to be tried by hand.
+
+- [x] **TUI phase 4c measured** (2026-12-21, Windows 11, release build 11.2 MB): idle 9.9 MB working set /
+  13.5 MB private at 100×30; first frame 0.21 ms (`BenchmarkFirstFrame`). A scripted conhost run (temp home, no key)
+  checked `/undo` before any turn (`nothing to undo`) and a clean exit. Undo of real turns is covered by tests (fake
+  provider, real files) until a run with a key (Next up 5).
 
 - [x] **TUI phase 4b measured** (2026-12-21, Windows 11, release build 11.2 MB): idle 9.5 MB working set /
   13.5 MB private at 100×30; first frame 0.21 ms (`BenchmarkFirstFrame`). A scripted conhost run (temp home, no

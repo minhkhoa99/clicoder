@@ -104,6 +104,7 @@ type State struct {
 	HasAI                                bool      // a Backend runs turns; without one a message is only echoed
 	Busy                                 bool      // a turn or a compaction is running
 	Ask                                  *Ask      // a tool call waiting for the user's yes or no
+	Confirm                              []string  // /undo's warnings, waiting for enter (undo anyway) or esc
 	AskAt                                time.Time // when Ask appeared
 	Follow                               bool      // the transcript shows its end, following new text
 	Top                                  int       // first transcript row shown when not following
@@ -124,8 +125,10 @@ type Effect struct {
 	Editor    bool   // edit the input in the external editor
 	Turn      string // text for the model: start a turn
 	Shell     string // a command the user typed after "!": run it
-	Cancel    bool   // stop the running turn
-	Reply     bool   // answer the pending ask with Approval
+	Undo      bool   // undo the last turn; Force: the user already saw the warnings
+	Force     bool
+	Cancel    bool // stop the running turn
+	Reply     bool // answer the pending ask with Approval
 	Approval  model.Approval
 	Compact   bool      // summarize the conversation now
 	Reset     bool      // the next turn starts a new session

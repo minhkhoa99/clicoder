@@ -23,7 +23,7 @@ func (l *loop) runEffects(ctx context.Context, ef Effect, mode model.PermMode) {
 	if ef.Reset && l.backend != nil {
 		l.backend.Reset()
 	}
-	if ef.Turn != "" || ef.Compact || ef.Shell != "" {
+	if ef.Turn != "" || ef.Compact || ef.Shell != "" || ef.Undo {
 		l.startTurn(ctx, ef, mode)
 	}
 }
@@ -56,6 +56,9 @@ func (l *loop) startTurn(ctx context.Context, ef Effect, mode model.PermMode) {
 			return
 		case ef.Shell != "":
 			end = l.backend.Shell(tctx, ef.Shell, emit)
+			return
+		case ef.Undo:
+			end = l.backend.Undo(tctx, ef.Force, emit)
 			return
 		}
 		end = l.backend.Turn(tctx, ef.Turn, mode, emit)

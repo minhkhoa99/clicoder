@@ -13,7 +13,7 @@ func builtinCommands() []Item {
 		{Name: "clear", Desc: "Clear the screen (keeps the conversation)"},
 		{Name: "editor", Desc: "Edit the input in $EDITOR"},
 		{Name: "init", Desc: "Write AGENTS.md for this project"},
-		{Name: "undo", Desc: "Undo the last turn", Phase: 4},
+		{Name: "undo", Desc: "Undo the last turn"},
 		{Name: "exit", Desc: "Quit clicoder"},
 	}
 }

@@ -46,6 +46,11 @@ its output goes to the model at the start of your next message. The mouse wheel 
 tool block; to select text for copying hold Shift while dragging, or set `"mouse": false` in
 `~/.clicoder/config.json` to leave the mouse to the terminal.
 
+`/undo` puts back the files the last turn changed (its subagents' too), takes the turn out of what the model sees
+and puts your message back in the input box; again goes back one more turn. Shell commands are not undone, files
+over 1 MiB are not kept, and a file changed since the turn is listed before it is overwritten. A turn before a
+compaction cannot be undone.
+
 Permission modes (Shift+Tab in the UI): `ask` asks before edits and shell commands, `auto-edit` edits without
 asking, `plan` is read-only, `bypass` (only with `--yes`) asks for nothing. The deny list blocks in
 every mode. The line REPL works as `auto-edit` and asks `y/N`.

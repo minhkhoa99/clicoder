@@ -27,7 +27,7 @@ func runCommand(s State, it Item, args string) (State, Effect) {
 	case "new":
 		s.Status, s.Log = Status{}, nil
 		return s, Effect{Reset: s.HasAI}
-	case "compact", "init":
+	case "compact", "init", "undo":
 		return aiCommand(s, it.Name)
 	case "clear":
 		s.Log = nil
@@ -62,8 +62,11 @@ func aiCommand(s State, name string) (State, Effect) {
 		return s, Effect{}
 	}
 	s.Busy, s.Follow, s.NewBelow = true, true, false
-	if name == "compact" {
+	switch name {
+	case "compact":
 		return s, Effect{Compact: true}
+	case "undo":
+		return s, Effect{Undo: true}
 	}
 	s.Log = append(slices.Clip(s.Log), Entry{Kind: EntryUser, Text: "/init", Mode: s.Mode})
 	return s, Effect{Submit: initPrompt, Typed: "/init", Turn: initPrompt}

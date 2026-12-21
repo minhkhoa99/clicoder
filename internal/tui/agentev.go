@@ -47,6 +47,10 @@ func OnAgent(s State, ev AgentEvent, now time.Time) State {
 		s = connectList(s, ev)
 	case AgentSaved:
 		s = connectSaved(s, ev)
+	case AgentUndoAsk:
+		s.Confirm = ev.List
+	case AgentUndone:
+		s = undone(s, ev.Text)
 	}
 	return noted(s, now)
 }
@@ -68,7 +72,7 @@ func endTurn(s State, end TurnEnd) State {
 
 // startsTurn reports whether running it would start a turn or touch the session: refused while busy.
 func startsTurn(it Item) bool {
-	return it.Kind == ItemCustom || it.Name == "init" || it.Name == "compact" || it.Name == "new"
+	return it.Kind == ItemCustom || it.Name == "init" || it.Name == "compact" || it.Name == "new" || it.Name == "undo"
 }
 
 // toolLine is a tool call's display name and main argument (path, pattern, command, name or prompt),

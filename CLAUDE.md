@@ -12,9 +12,10 @@ Ctrl+P palette, Shift+Tab permission modes ask/auto-edit/plan/bypass, `@` files,
 with streaming Markdown, highlighted code, scrolling, `/new` `/compact` `/init`, `AGENTS.md`; providers from
 `config.json`, `/connect`, `/models`) and phase 4a (plan 9: tool blocks with ✓/✗ and Ctrl+O, diffs, the permission
 dialog with session "always" grants and deny reasons, `write` and `glob` tools) and phase 4b (plan 10: `@path`
-attachments, `!` shell commands, mouse wheel and click).
-A run with a real key is still to do. **Next:** phase 4c (`/undo`), then phase 5 (sessions). See "Next up" in the
-backlog.
+attachments, `!` shell commands, mouse wheel and click) and phase 4c (plan 11: `/undo`, with file-before and rewind
+log events).
+A run with a real key is still to do. **Next:** phase 5 (`/sessions`: reopen a session in the UI). See "Next up" in
+the backlog.
 Open work: `docs/superpowers/backlog.md`. Designs in `docs/superpowers/specs/`:
 `2026-12-19-architecture-style-design.md` (layout, style) and `2026-12-19-harness-design.md`
 (harness, session log, hooks, cache, evolve, Anthropic details).

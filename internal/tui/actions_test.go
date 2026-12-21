@@ -64,9 +64,6 @@ func TestCommandNotYet(t *testing.T) {
 	if s.Notice != "/sessions is not available yet (phase 5)" || ef != (Effect{}) {
 		t.Fatal(s.Notice, ef)
 	}
-	if s, _ = enter(s, "/undo"); s.Notice != "/undo is not available yet (phase 4)" {
-		t.Fatal(s.Notice)
-	}
 }
 
 func TestUnknownCommand(t *testing.T) {
