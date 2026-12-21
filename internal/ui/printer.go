@@ -15,10 +15,13 @@ const (
 func (p Printer) OnText(s string) { fmt.Fprint(p.Out, s) }
 
 // OnTool prints one dimmed line per tool call, input cut to 80 chars.
-func (p Printer) OnTool(name string, input json.RawMessage) {
+func (p Printer) OnTool(_, name string, input json.RawMessage) {
 	in := []rune(string(input))
 	if len(in) > maxIn {
 		in = append(in[:maxIn], '…')
 	}
 	fmt.Fprintf(p.Out, "\n%s· %s %s%s\n", dim, name, string(in), reset)
 }
+
+// OnToolEnd prints nothing: the line REPL shows only calls.
+func (Printer) OnToolEnd(string, string, bool) {}

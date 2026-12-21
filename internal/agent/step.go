@@ -59,11 +59,19 @@ func (a *Agent) runParallel(ctx context.Context, calls, results []model.Block) {
 	wg.Wait()
 }
 
-// runOne runs one tool call through hooks and policy and returns its tool_result block.
+// runOne runs one tool call and shows it, with its result; also a refused call: the user sees what the
+// model tried.
 func (a *Agent) runOne(ctx context.Context, call model.Block) model.Block {
+	a.Sink.OnTool(call.ToolID, call.ToolName, call.Input)
+	res := a.runCall(ctx, call)
+	a.Sink.OnToolEnd(call.ToolID, res.Text, res.IsError)
+	return res
+}
+
+// runCall runs one tool call through hooks and policy and returns its tool_result block.
+func (a *Agent) runCall(ctx context.Context, call model.Block) model.Block {
 	res := model.Block{Kind: model.BlockToolResult, ToolID: call.ToolID}
 	fail := func(text string) model.Block { res.Text, res.IsError = text, true; return res }
-	a.Sink.OnTool(call.ToolName, call.Input) // also a refused call: the user sees what the model tried
 	call, refusal := a.admit(ctx, call)
 	if refusal != "" {
 		return fail(refusal)
@@ -111,22 +119,17 @@ func (a *Agent) admit(ctx context.Context, call model.Block) (model.Block, strin
 	case DecideReadOnly:
 		return call, planRefusal
 	case DecideAsk:
-		ok, err := a.ask(ctx, call)
-		if err != nil || ctx.Err() != nil {
+		ans, err := a.ask(ctx, call)
+		switch {
+		case err != nil || ctx.Err() != nil:
 			return call, "cancelled"
-		}
-		if !ok {
+		case !ans.Allow && ans.Reason != "":
+			return call, "denied by user: " + ans.Reason
+		case !ans.Allow:
 			return call, "denied by user"
 		}
 	}
 	return call, ""
-}
-
-// ask serializes prompts so parallel calls never interleave on the terminal.
-func (a *Agent) ask(ctx context.Context, call model.Block) (bool, error) {
-	a.askMu.Lock()
-	defer a.askMu.Unlock()
-	return a.Approver.Approve(ctx, call.ToolName, call.Input)
 }
 
 func (a *Agent) find(name string) Tool { return findIn(a.Tools, name) }

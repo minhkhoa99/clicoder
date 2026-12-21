@@ -126,7 +126,7 @@ func TestBackendAskCancelled(t *testing.T) {
 	b, _ := newBackend(t, &fakeProvider{})
 	ctx, cancel := context.WithCancel(context.Background())
 	b.emit = func(tui.AgentEvent) { cancel() } // never answers
-	if ok, err := b.Approve(ctx, "shell", nil); ok || err != nil {
+	if ok, err := b.Approve(ctx, "shell", nil); ok.Allow || err != nil {
 		t.Fatal(ok, err)
 	}
 }

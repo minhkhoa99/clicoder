@@ -53,14 +53,15 @@ func prompter(input string) (*Prompter, *bytes.Buffer) {
 func TestPrompterDefaultNo(t *testing.T) {
 	p, out := prompter("\n")
 	ok, err := p.Approve(context.Background(), "shell", json.RawMessage(`{"command":"make"}`))
-	if err != nil || ok || !strings.Contains(out.String(), "make") {
+	if err != nil || ok.Allow || !strings.Contains(out.String(), "make") {
 		t.Fatalf("ok=%v err=%v out=%q", ok, err, out.String())
 	}
 }
 
 func TestPrompterYes(t *testing.T) {
 	p, _ := prompter("Y\r\n")
-	if ok, err := p.Approve(context.Background(), "shell", json.RawMessage(`{"command":"make"}`)); err != nil || !ok {
+	ok, err := p.Approve(context.Background(), "shell", json.RawMessage(`{"command":"make"}`))
+	if err != nil || !ok.Allow {
 		t.Fatalf("ok=%v err=%v", ok, err)
 	}
 }
@@ -82,7 +83,7 @@ func TestPrinterOnTool(t *testing.T) {
 	var out bytes.Buffer
 	p := Printer{Out: &out}
 	p.OnText("hi")
-	p.OnTool("read", json.RawMessage(`{"path":"`+strings.Repeat("x", 200)+`"}`))
+	p.OnTool("t1", "read", json.RawMessage(`{"path":"`+strings.Repeat("x", 200)+`"}`))
 	s := out.String()
 	if !strings.HasPrefix(s, "hi") || !strings.Contains(s, "· read ") || len(s) > 2+120 {
 		t.Fatalf("out %q (len %d)", s, len(s))

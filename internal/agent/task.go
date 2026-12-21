@@ -90,6 +90,7 @@ func (t *Task) child(name string) (*Agent, error) {
 		Cfg: cfg, Provider: parent.Provider, Tools: tools, Approver: parent.Approver,
 		Sink: childSink{cmp.Or[Sink](t.Sink, parent.Sink)}, Log: w, Prefix: prefix, HarnessHash: t.Harness.Hash,
 		Env: parent.Env, Hooks: parent.Hooks, SessionID: id, ParentID: parent.SessionID, Cwd: parent.Cwd,
+		shared: parent.grants(),
 	}, nil
 }
 
@@ -149,4 +150,6 @@ func (a *Agent) addSub(modelID string, res TurnResult) {
 func (childSink) OnText(string) {}
 
 // OnTool shows a subagent's tool call under the task tool.
-func (s childSink) OnTool(name string, input json.RawMessage) { s.Sink.OnTool("task › "+name, input) }
+func (s childSink) OnTool(id, name string, input json.RawMessage) {
+	s.Sink.OnTool(id, "task › "+name, input)
+}

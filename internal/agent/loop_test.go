@@ -60,14 +60,15 @@ func (f fakeTool) Run(ctx context.Context, _ json.RawMessage) (string, error) {
 
 type fakeApprover struct{ ok bool }
 
-func (f fakeApprover) Approve(context.Context, string, json.RawMessage) (bool, error) {
-	return f.ok, nil
+func (f fakeApprover) Approve(context.Context, string, json.RawMessage) (model.Approval, error) {
+	return model.Approval{Allow: f.ok}, nil
 }
 
 type nopSink struct{}
 
-func (nopSink) OnText(string)                  {}
-func (nopSink) OnTool(string, json.RawMessage) {}
+func (nopSink) OnText(string)                         {}
+func (nopSink) OnTool(_, _ string, _ json.RawMessage) {}
+func (nopSink) OnToolEnd(string, string, bool)        {}
 
 func text(s string) model.Response {
 	return model.Response{

@@ -50,7 +50,8 @@ type Agent struct {
 	// ParentID is the parent session of a subagent, "" for the main agent.
 	ParentID string
 
-	askMu      sync.Mutex
+	perm       grants  // this agent's own; a subagent uses its parent's through shared
+	shared     *grants // nil: perm
 	lastPrefix string
 	retryAt    int // after a failed compaction, retry only once Used reaches this
 	spent      int // output tokens of this turn before a mid-turn compaction
@@ -103,4 +104,12 @@ type childSink struct {
 // shellArgs is the part of shell tool input the policy reads.
 type shellArgs struct {
 	Command string `json:"command"`
+}
+
+// grants are the "always allow" answers of a session. mu also serializes asks, so parallel calls
+// never prompt at once and a call waiting for its turn sees a grant made meanwhile.
+type grants struct {
+	mu    sync.Mutex
+	edits bool
+	shell []string
 }

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"clicoder/internal/model"
 	"context"
 	"encoding/json"
 	"errors"
@@ -19,7 +20,7 @@ func (p *Prompter) ReadLine(ctx context.Context) (string, error) {
 }
 
 // Approve asks y/N for one tool call; anything but y/yes is no.
-func (p *Prompter) Approve(ctx context.Context, name string, input json.RawMessage) (bool, error) {
+func (p *Prompter) Approve(ctx context.Context, name string, input json.RawMessage) (model.Approval, error) {
 	var in commandArgs
 	what := string(input)
 	if json.Unmarshal(input, &in) == nil && in.Command != "" {
@@ -31,10 +32,10 @@ func (p *Prompter) Approve(ctx context.Context, name string, input json.RawMessa
 	fmt.Fprintf(p.Out, "\nallow %s: %s ? [y/N] ", name, what)
 	ans, err := p.next(ctx)
 	if err != nil {
-		return false, err
+		return model.Approval{}, err
 	}
 	ans = strings.ToLower(strings.TrimSpace(ans))
-	return ans == "y" || ans == "yes", nil
+	return model.Approval{Allow: ans == "y" || ans == "yes"}, nil
 }
 
 // next waits for one line or ctx. Reads run in the background because a blocked

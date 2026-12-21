@@ -7,6 +7,7 @@ import (
 	"clicoder/internal/evolve"
 	"clicoder/internal/harness"
 	"clicoder/internal/hook"
+	"clicoder/internal/model"
 	"clicoder/internal/session"
 	"clicoder/internal/tool"
 	"context"
@@ -84,12 +85,17 @@ func probeHooks(home string, ps evolve.ProbeSpec, out io.Writer) (*hook.Bus, err
 }
 
 // Approve denies: nobody is there to answer.
-func (noAsk) Approve(context.Context, string, json.RawMessage) (bool, error) { return false, nil }
+func (noAsk) Approve(context.Context, string, json.RawMessage) (model.Approval, error) {
+	return model.Approval{}, nil
+}
 
 // OnText hides the probe's replies; only the comparison matters.
 func (probeSink) OnText(string) {}
 
 // OnTool prints one line per tool call.
-func (p probeSink) OnTool(name string, _ json.RawMessage) {
+func (p probeSink) OnTool(_, name string, _ json.RawMessage) {
 	fmt.Fprintf(p.Out, "  probe › %s\n", name)
 }
+
+// OnToolEnd shows nothing: one line per call is enough.
+func (probeSink) OnToolEnd(string, string, bool) {}

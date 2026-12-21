@@ -20,11 +20,13 @@ type Tool interface {
 
 // Approver asks the user before a tool call runs.
 type Approver interface {
-	Approve(ctx context.Context, name string, input json.RawMessage) (bool, error)
+	Approve(ctx context.Context, name string, input json.RawMessage) (model.Approval, error)
 }
 
 // Sink shows progress to the user.
 type Sink interface {
 	OnText(text string)
-	OnTool(name string, input json.RawMessage)
+	OnTool(id, name string, input json.RawMessage)
+	// OnToolEnd gets the result the model sees for call id, refusals included.
+	OnToolEnd(id, out string, isErr bool)
 }

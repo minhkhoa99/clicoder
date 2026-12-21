@@ -147,14 +147,14 @@ func (b *tuiBackend) status() tui.Status {
 }
 
 // Approve asks the user through the UI; a stopped turn is a no.
-func (b *tuiBackend) Approve(ctx context.Context, name string, input json.RawMessage) (bool, error) {
+func (b *tuiBackend) Approve(ctx context.Context, name string, input json.RawMessage) (model.Approval, error) {
 	reply := make(chan bool, 1) // buffered: the UI answers without waiting for this turn
 	b.emit(tui.AgentEvent{Kind: tui.AgentAsk, Tool: name, Input: input, Reply: reply})
 	select {
 	case ok := <-reply:
-		return ok, nil
+		return model.Approval{Allow: ok}, nil
 	case <-ctx.Done():
-		return false, nil
+		return model.Approval{}, nil
 	}
 }
 
@@ -162,9 +162,12 @@ func (b *tuiBackend) Approve(ctx context.Context, name string, input json.RawMes
 func (b *tuiBackend) OnText(text string) { b.emit(tui.AgentEvent{Kind: tui.AgentText, Text: text}) }
 
 // OnTool shows a tool call in the UI.
-func (b *tuiBackend) OnTool(name string, input json.RawMessage) {
+func (b *tuiBackend) OnTool(_, name string, input json.RawMessage) {
 	b.emit(tui.AgentEvent{Kind: tui.AgentTool, Tool: name, Input: input})
 }
+
+// OnToolEnd is shown from phase 4a's tool blocks on.
+func (b *tuiBackend) OnToolEnd(string, string, bool) {}
 
 // Write shows each line of warnings and notes as a UI notice.
 func (b *tuiBackend) Write(p []byte) (int, error) {

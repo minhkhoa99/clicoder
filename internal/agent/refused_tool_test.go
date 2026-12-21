@@ -7,10 +7,12 @@ import (
 	"testing"
 )
 
-type toolSink struct{ calls []string }
+type toolSink struct {
+	nopSink
+	calls []string
+}
 
-func (*toolSink) OnText(string)                           {}
-func (s *toolSink) OnTool(name string, _ json.RawMessage) { s.calls = append(s.calls, name) }
+func (s *toolSink) OnTool(_, name string, _ json.RawMessage) { s.calls = append(s.calls, name) }
 
 // A refused call is still shown, so the UI can tell the steps' texts apart.
 func TestRefusedToolIsShown(t *testing.T) {

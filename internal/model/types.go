@@ -63,6 +63,14 @@ type Usage struct {
 	CacheWrite int `json:"cacheWrite"`
 }
 
+// Approval is the user's answer to a tool call: Always also allows its kind for the rest of the session
+// (every edit, or the command's first two words); a denial may carry a Reason for the model.
+type Approval struct {
+	Allow  bool
+	Always bool
+	Reason string
+}
+
 // ModelChoice is a model the UI can offer. NoKey names the env var its key should be in when that is
 // empty; "" means it can be used.
 type ModelChoice struct {

@@ -156,10 +156,10 @@ type cancelApprover struct {
 	calls  *atomic.Int32
 }
 
-func (c cancelApprover) Approve(context.Context, string, json.RawMessage) (bool, error) {
+func (c cancelApprover) Approve(context.Context, string, json.RawMessage) (model.Approval, error) {
 	c.calls.Add(1)
 	c.cancel()
-	return false, context.Canceled
+	return model.Approval{}, context.Canceled
 }
 
 func TestNoPromptAfterCancel(t *testing.T) {
