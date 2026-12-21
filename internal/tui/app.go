@@ -88,6 +88,8 @@ func submit(s State) (State, Effect) {
 	case s.Busy && (it.Name == "" || startsTurn(it)):
 		s.Notice = busyNotice // one turn at a time; the input waits
 		return s, Effect{}
+	case it.Name == "" && strings.HasPrefix(text, "!"):
+		return bang(s, text)
 	case it.Name != "":
 		if it.Kind == ItemCustom || it.Phase == 0 && args == "" {
 			s.Input = setInput(s.Input, "") // otherwise keep text the command would drop
@@ -162,4 +164,20 @@ func shortCwd(cwd, home string) string {
 		return cwd
 	}
 	return "~" + rest
+}
+
+// bang runs "!cmd" through the Backend; it shows as a Bash block. A turn must not be running.
+func bang(s State, text string) (State, Effect) {
+	cmd := strings.TrimSpace(text[1:])
+	if cmd == "" {
+		s.Notice = "type a command after !"
+		return s, Effect{}
+	}
+	s.Input = s.Input.Sent()
+	if !s.HasAI {
+		s.Log = append(slices.Clip(s.Log), Entry{Kind: EntryErr, Text: "! needs the AI backend"})
+		return s, Effect{Submit: text}
+	}
+	s.Busy, s.Follow, s.NewBelow = true, true, false
+	return s, Effect{Submit: text, Shell: cmd}
 }

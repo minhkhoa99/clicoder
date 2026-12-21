@@ -13,6 +13,7 @@ import (
 // fakeBackend runs turn for every Turn and Compact.
 type fakeBackend struct {
 	turn   func(ctx context.Context, text string, emit func(AgentEvent)) TurnEnd
+	shell  func(ctx context.Context, cmd string, emit func(AgentEvent)) TurnEnd
 	mu     sync.Mutex
 	resets int
 	mode   model.PermMode
@@ -27,6 +28,10 @@ func (b *fakeBackend) Turn(ctx context.Context, text string, m model.PermMode, e
 
 func (b *fakeBackend) Compact(ctx context.Context, emit func(AgentEvent)) TurnEnd {
 	return b.turn(ctx, "/compact", emit)
+}
+
+func (b *fakeBackend) Shell(ctx context.Context, cmd string, emit func(AgentEvent)) TurnEnd {
+	return b.shell(ctx, cmd, emit)
 }
 
 func (b *fakeBackend) Reset() {

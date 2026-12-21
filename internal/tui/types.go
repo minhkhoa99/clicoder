@@ -122,6 +122,7 @@ type Effect struct {
 	NeedFiles bool   // list the project files and pass them to withFiles
 	Editor    bool   // edit the input in the external editor
 	Turn      string // text for the model: start a turn
+	Shell     string // a command the user typed after "!": run it
 	Cancel    bool   // stop the running turn
 	Reply     bool   // answer the pending ask with Approval
 	Approval  model.Approval

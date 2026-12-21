@@ -20,7 +20,8 @@ type console interface {
 type Backend interface {
 	Turn(ctx context.Context, text string, mode model.PermMode, emit func(AgentEvent)) TurnEnd
 	Compact(ctx context.Context, emit func(AgentEvent)) TurnEnd
-	Reset() // /new: the next turn starts a new session
+	Shell(ctx context.Context, cmd string, emit func(AgentEvent)) TurnEnd // "!cmd"; its output goes with the next turn
+	Reset()                                                               // /new: the next turn starts a new session
 }
 
 // Providers adds providers and switches models for the UI; cmd implements it next to the Backend. Fetch runs

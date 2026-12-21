@@ -23,7 +23,7 @@ func (l *loop) runEffects(ctx context.Context, ef Effect, mode model.PermMode) {
 	if ef.Reset && l.backend != nil {
 		l.backend.Reset()
 	}
-	if ef.Turn != "" || ef.Compact {
+	if ef.Turn != "" || ef.Compact || ef.Shell != "" {
 		l.startTurn(ctx, ef, mode)
 	}
 }
@@ -50,8 +50,12 @@ func (l *loop) startTurn(ctx context.Context, ef Effect, mode model.PermMode) {
 			}
 			l.agent <- AgentEvent{Kind: AgentEnd, End: end}
 		}()
-		if ef.Compact {
+		switch {
+		case ef.Compact:
 			end = l.backend.Compact(tctx, emit)
+			return
+		case ef.Shell != "":
+			end = l.backend.Shell(tctx, ef.Shell, emit)
 			return
 		}
 		end = l.backend.Turn(tctx, ef.Turn, mode, emit)
