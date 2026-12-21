@@ -57,3 +57,25 @@ func TestSnapshotProtected(t *testing.T) {
 		t.Fatal("no snapshot of a protected path")
 	}
 }
+
+// A new file records the topmost folder the change makes, so /undo can take it away.
+func TestSnapshotNewDir(t *testing.T) {
+	root := t.TempDir()
+	fb, ok := Snapshot(root, "write", json.RawMessage(`{"path":"a/b/c.txt","content":"x"}`))
+	top, _ := filepath.Abs(filepath.Join(root, "a"))
+	if !ok || fb.Existed || fb.Dir != top {
+		t.Fatalf("%+v", fb)
+	}
+	fb, _ = Snapshot(root, "write", json.RawMessage(`{"path":"c.txt","content":"x"}`))
+	if fb.Dir != "" {
+		t.Fatal(fb.Dir)
+	}
+}
+
+// A shell call that runs is marked: /undo cannot undo it.
+func TestSnapshotShell(t *testing.T) {
+	fb, ok := Snapshot(t.TempDir(), "shell", json.RawMessage(`{"command":"ls"}`))
+	if !ok || !fb.Shell || fb.Path != "" {
+		t.Fatalf("%+v", fb)
+	}
+}

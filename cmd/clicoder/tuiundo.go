@@ -37,7 +37,7 @@ func (b *tuiBackend) Undo(_ context.Context, force bool, emit func(tui.AgentEven
 		emit(tui.AgentEvent{Kind: tui.AgentUndoAsk, List: warn})
 		return tui.TurnEnd{Status: b.status()}
 	}
-	paths, rerr := restoreAll(u)
+	paths, rerr := restoreAll(b.cfg.Root, u)
 	rewind := &session.Rewind{Turn: u.Turn, Paths: paths}
 	rw := session.Event{Kind: session.KindRewind, At: time.Now().UTC(), Rewind: rewind}
 	if err := errors.Join(b.a.Log.Append(rw), b.a.Log.Flush()); err != nil {
@@ -66,12 +66,15 @@ func (b *tuiBackend) undoWarnings(u session.Undo) []string {
 		switch {
 		case f.Before.Skipped:
 			warn = append(warn, "cannot restore (over 1 MiB): "+b.rel(f.Before.Path))
-		case tool.Changed(f.Before.Path, f.Since):
+		case tool.Changed(f.Before, f.Since):
 			warn = append(warn, "changed since: "+b.rel(f.Before.Path))
 		}
 	}
 	if u.Shell {
 		warn = append(warn, "shell commands of this turn are not undone")
+	}
+	if u.Lost {
+		warn = append(warn, "a subagent's log is missing: its file changes are not undone")
 	}
 	return warn
 }
@@ -86,11 +89,11 @@ func (b *tuiBackend) rel(path string) string {
 }
 
 // restoreAll puts back every file u kept, and names the ones it restored.
-func restoreAll(u session.Undo) ([]string, error) {
+func restoreAll(root string, u session.Undo) ([]string, error) {
 	var paths []string
 	var errs []error
 	for _, f := range slices.Backward(u.Files) { // the earliest state is written last: one file may have two spellings
-		if err := tool.Restore(f.Before); err != nil {
+		if err := tool.Restore(root, f.Before); err != nil {
 			errs = append(errs, err)
 			continue
 		}
@@ -108,6 +111,7 @@ func (b *tuiBackend) popTurn(logged string) string {
 	}
 	last := b.sent[len(b.sent)-1]
 	b.sent = b.sent[:len(b.sent)-1]
+	b.ran = append(last.ran, b.ran...) // its "!" output goes with the next message again
 	b.last = 0
 	if len(b.sent) > 0 {
 		b.last = b.sent[len(b.sent)-1].mode

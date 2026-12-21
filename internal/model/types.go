@@ -116,4 +116,6 @@ type FileBefore struct {
 	Content []byte `json:"content,omitempty"`
 	Existed bool   `json:"existed,omitempty"`
 	Skipped bool   `json:"skipped,omitempty"` // over 1 MiB or unreadable: not kept, cannot be restored
+	Dir     string `json:"dir,omitempty"`     // !Existed: the topmost folder the change creates, "" when none
+	Shell   bool   `json:"shell,omitempty"`   // a shell command ran instead: nothing kept, no Path
 }

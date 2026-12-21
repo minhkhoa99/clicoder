@@ -117,10 +117,23 @@ func TestCompactionCancelled(t *testing.T) {
 	a, _, _ := compactAgent(t, &blockingProvider{}, first)
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(20*time.Millisecond, cancel)
-	if _, err := a.Turn(ctx, "q2"); !errors.Is(err, context.Canceled) {
-		t.Fatalf("err = %v", err)
+	if res, err := a.Turn(ctx, "q2"); !errors.Is(err, context.Canceled) || res.Sent {
+		t.Fatalf("err = %v, sent %v", err, res.Sent)
 	}
 	checkValidHistory(t, a.History)
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// A compaction after a tool call summarizes the user message away; the turn still reports it was sent.
+func TestSentAfterMidTurnCompaction(t *testing.T) {
+	big := toolUses("t1")
+	big.Usage.Input = 800_000
+	p := &fakeProvider{resps: []model.Response{big, text("S"), text("ok")}}
+	a, _ := newAgent(t, p, fakeTool{name: "read", out: "x"})
+	a.Cfg.Window = 1_000_000
+	res, err := a.Turn(context.Background(), "q1")
+	if err != nil || !res.Sent || textOf(a.History[0]) == "q1" {
+		t.Fatalf("res %+v err %v", res, err)
+	}
+}

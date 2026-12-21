@@ -35,6 +35,7 @@ type Undo struct {
 	Text  string     // its user message as logged
 	Files []UndoFile // the first state of each file it changed, its subagents' included, in log order
 	Shell bool       // it ran shell commands, which are not undone
+	Lost  bool       // a subagent's log could not be read: its changes are not known
 }
 
 // UndoFile is a file to restore, and since when it has had the content the turn left in it: the turn's end,

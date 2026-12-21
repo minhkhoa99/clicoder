@@ -1,7 +1,6 @@
 package session
 
 import (
-	"clicoder/internal/model"
 	"slices"
 	"time"
 )
@@ -28,9 +27,7 @@ func PlanUndo(evs []Event, child func(id string) ([]Event, error)) (Undo, error)
 		u.Text = m.Blocks[0].Text
 	}
 	seen := map[string]bool{}
-	if err := u.collect(evs[start:end], child, seen); err != nil {
-		return Undo{}, err
-	}
+	u.collect(evs[start:end], child, seen)
 	since := spanEnd(evs[start:end])
 	for i := range u.Files {
 		u.Files[i].Since = restoredAt(evs, u.Files[i].Before.Path, since)
@@ -53,26 +50,22 @@ func lastTurn(evs []Event) (start, turn int) {
 	return start, turn
 }
 
-// collect adds the span's first file states and shell calls, reading the logs of the subagents it started.
-func (u *Undo) collect(span []Event, child func(id string) ([]Event, error), seen map[string]bool) error {
+// collect adds the span's first file states and shell calls, reading the logs of the subagents it started; a
+// log it cannot read is Lost.
+func (u *Undo) collect(span []Event, child func(id string) ([]Event, error), seen map[string]bool) {
 	for _, e := range span {
 		switch {
+		case e.Kind == KindFileBefore && e.File != nil && e.File.Shell:
+			u.Shell = true
 		case e.Kind == KindFileBefore && e.File != nil && !seen[e.File.Path]:
 			seen[e.File.Path] = true
 			u.Files = append(u.Files, UndoFile{Before: *e.File})
-		case e.Kind == KindAssistant && e.Msg != nil:
-			u.Shell = u.Shell || slices.ContainsFunc(e.Msg.Blocks, func(b model.Block) bool { return b.ToolName == "shell" })
 		case e.Kind == KindSubagent && e.Link != nil:
 			sub, err := child(e.Link.ID)
-			if err != nil {
-				return err
-			}
-			if err := u.collect(sub, child, seen); err != nil {
-				return err
-			}
+			u.Lost = u.Lost || err != nil
+			u.collect(sub, child, seen)
 		}
 	}
-	return nil
 }
 
 // spanEnd is when the turn ended: its last turn-end event, else its last event.

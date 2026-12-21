@@ -48,7 +48,7 @@ func runCustom(s State, it Item, args string) (State, Effect) {
 		return s, Effect{}
 	}
 	typed := strings.TrimSpace("/" + it.Name + " " + args)
-	s.Log = append(slices.Clip(s.Log), Entry{Kind: EntryUser, Text: prompt, Mode: s.Mode})
+	s.Log = append(slices.Clip(s.Log), Entry{Kind: EntryUser, Text: prompt, Mode: s.Mode, Typed: typed})
 	sent := setInput(s.Input, typed).Sent()
 	s.Input.Hist, s.Input.HistPos = sent.Hist, len(sent.Hist) // a palette pick keeps the draft
 	s.Busy, s.Follow, s.NewBelow = s.HasAI, true, false

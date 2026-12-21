@@ -26,6 +26,9 @@ func update(s State, ev Event, now time.Time) (State, Effect) {
 		return mouseKey(s, ev), Effect{}
 	case s.Ask != nil:
 		return askKey(s, ev, now)
+	case s.Confirm != nil && ev.Key == KeyRune && ev.Rune == 'c' && ev.Mod == ModCtrl:
+		s.Confirm = nil
+		return s, Effect{}
 	case s.Confirm != nil:
 		return confirmKey(s, ev)
 	case ev.Key == KeyRune && ev.Rune == 'c' && ev.Mod == ModCtrl:

@@ -59,6 +59,10 @@ func OnAgent(s State, ev AgentEvent, now time.Time) State {
 func endTurn(s State, end TurnEnd) State {
 	s = closeAsk(s)
 	s.Busy, s.Status = false, end.Status
+	if i := lastSent(s.Log); end.Lost && i >= 0 {
+		s.Log = slices.Clone(s.Log)
+		s.Log[i].Lost = true
+	}
 	if end.Note != "" {
 		kind := EntryNote
 		if end.Err {

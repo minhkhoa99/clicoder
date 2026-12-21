@@ -104,7 +104,9 @@ turn of the log (rewound ones counted) up to the next turn's start; rewinds add 
 `tooLarge` (diff over 1 MiB, not kept).
 
 **FileBefore**: `path` (absolute), `content` (base64 bytes), `existed` (false: the call created the file),
-`skipped` (over 1 MiB or unreadable: not kept, `/undo` cannot restore it).
+`skipped` (over 1 MiB or unreadable: not kept, `/undo` cannot restore it), `dir` (a created file: the topmost
+folder the call creates, removed again while empty), `shell` (instead of a file: a shell command was let through,
+`/undo` cannot undo it; no `path`).
 
 **Rewind**: `turn` (the turn dropped), `paths` (the files the undo restored).
 

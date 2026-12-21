@@ -76,18 +76,20 @@ more providers, `/connect`, `/models`) is merged too.
 
 ## TUI phase 4c: review minors deferred (2026-12-21)
 
-- [ ] A failed `edit` of a missing path logs `existed: false`; `/undo` then warns "changed since" for a file that
+All fixed before the merge.
+
+- [x] A failed `edit` of a missing path logs `existed: false`; `/undo` then warns "changed since" for a file that
   never existed. Skip the check when it is still absent.
-- [ ] `!` output sent with the undone turn is lost (`b.ran` was cleared); `!` blocks run after the turn are cut from
+- [x] `!` output sent with the undone turn is lost (`b.ran` was cleared); `!` blocks run after the turn are cut from
   the transcript but still go with the next message.
-- [ ] The transcript cut and the text put back can disagree: an unlogged failed attempt is the last user entry;
+- [x] The transcript cut and the text put back can disagree: an unlogged failed attempt is the last user entry;
   `/init` and custom commands put back the expanded prompt.
-- [ ] The undo confirm panel ignores Ctrl+C and overflows with many warnings (its key line drawn off the panel).
-- [ ] Folders a turn created stay after their files are removed.
-- [ ] A missing subagent log blocks every undo with a raw read error; warn "not kept" instead.
-- [ ] `Restore` trusts the logged path; check it is inside the root before phase 5 reopens logs from disk.
-- [ ] The shell warning also fires for denied or never-run shell calls.
-- [ ] Older: `logged()` is false after a mid-turn compaction, so `b.ran` is sent again and `b.turns`/`b.last` lag.
+- [x] The undo confirm panel ignores Ctrl+C and overflows with many warnings (its key line drawn off the panel).
+- [x] Folders a turn created stay after their files are removed.
+- [x] A missing subagent log blocks every undo with a raw read error; warn "not kept" instead.
+- [x] `Restore` trusts the logged path; check it is inside the root before phase 5 reopens logs from disk.
+- [x] The shell warning also fires for denied or never-run shell calls.
+- [x] Older: `logged()` is false after a mid-turn compaction, so `b.ran` is sent again and `b.turns`/`b.last` lag.
 
 ## TUI phase 4b: review minors deferred (2026-12-21)
 

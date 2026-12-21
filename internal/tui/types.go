@@ -145,6 +145,8 @@ type Entry struct {
 	Text      string         // user text, the AI's Markdown, a note
 	Tool, Arg string         // EntryTool: display name and main argument
 	Mode      model.PermMode // EntryUser: the mode it was sent in
+	Typed     string         // EntryUser: the command as typed, when Text is its prompt
+	Lost      bool           // EntryUser: never reached the model
 	// EntryTool: the call's id; done (and failed) once its result came; open shows Diff (an edit's or write's
 	// change, diffText rows) or Out (the result); both cut to 200 rows when they come.
 	ID                 string

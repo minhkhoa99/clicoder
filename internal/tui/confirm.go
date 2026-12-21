@@ -1,6 +1,11 @@
 package tui
 
-import "slices"
+import (
+	"cmp"
+	"slices"
+	"strconv"
+	"strings"
+)
 
 // confirmKey answers /undo's warnings: Enter undoes anyway, Esc cancels; other keys wait.
 func confirmKey(s State, ev Event) (State, Effect) {
@@ -14,21 +19,43 @@ func confirmKey(s State, ev Event) (State, Effect) {
 	return s, Effect{}
 }
 
-// undone puts the undone turn's text back in the input box and drops the turn from the transcript: from its
-// user entry on.
+// undone drops the undone turn from the transcript, from its user entry on, and puts what the user typed back
+// in the input box; text is the fallback when the entry is gone (/clear). "!" blocks after it stay: their
+// output still goes with the next message.
 func undone(s State, text string) State {
-	s.Input = setInput(s.Input, text)
-	for i, e := range slices.Backward(s.Log) {
-		if e.Kind == EntryUser {
-			s.Log = slices.Clip(s.Log[:i])
-			break
+	i := lastSent(s.Log)
+	if i < 0 {
+		s.Input = setInput(s.Input, text)
+		return s
+	}
+	s.Input = setInput(s.Input, cmp.Or(s.Log[i].Typed, s.Log[i].Text))
+	log := slices.Clip(s.Log[:i])
+	for _, e := range s.Log[i+1:] {
+		if e.Kind == EntryTool && strings.HasPrefix(e.ID, "user-") {
+			log = append(log, e)
 		}
 	}
+	s.Log = log
 	return s
 }
 
-// drawConfirm draws the warnings in a panel whose last row is bottom, above the input box.
+// lastSent is the index of the last user entry that reached the model, -1 when there is none.
+func lastSent(log []Entry) int {
+	for i, e := range slices.Backward(log) {
+		if e.Kind == EntryUser && !e.Lost {
+			return i
+		}
+	}
+	return -1
+}
+
+// drawConfirm draws the warnings in a panel whose last row is bottom, above the input box; what does not fit
+// is counted.
 func drawConfirm(f *Frame, lines []string, bottom, w int) {
+	if room := max(bottom-1, 1); len(lines) > room { // title and key line take 2 rows of bottom+1
+		n := len(lines) - room + 1
+		lines = append(slices.Clip(lines[:room-1]), "… "+strconv.Itoa(n)+" more")
+	}
 	rows := len(lines) + 2
 	y := max(bottom-rows+1, 0)
 	for i := y; i <= bottom; i++ {

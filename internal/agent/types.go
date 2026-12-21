@@ -78,6 +78,7 @@ type TurnResult struct {
 	// SubCost is what this turn's subagents cost; their tokens are not in Usage.
 	SubCost  float64
 	SubUsage model.Usage // this turn's subagent tokens
+	Sent     bool        // the user message was logged: the model sees it, even once a compaction summed it up
 }
 
 // Task is the task tool: it runs a subagent with a harness profile and returns only the

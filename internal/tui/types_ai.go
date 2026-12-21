@@ -30,6 +30,7 @@ type TurnEnd struct {
 	Status Status // the session's totals after it
 	Note   string // a line to show: "[cancelled]", "error: …", "conversation compacted", a warning
 	Err    bool   // Note is an error
+	Lost   bool   // the turn's message never reached the model: /undo passes over its entry
 }
 
 // Ask is a tool call waiting for the user's answer in the permission dialog.

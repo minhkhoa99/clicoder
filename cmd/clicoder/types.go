@@ -79,4 +79,5 @@ type subCmd struct {
 type sentTurn struct {
 	text string
 	mode model.PermMode
+	ran  []string // the "!" output it carried
 }

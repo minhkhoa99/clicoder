@@ -85,12 +85,21 @@ func shellUse() model.Block {
 	return model.Block{Kind: model.BlockToolUse, ToolID: "s", ToolName: "shell"}
 }
 
+// shellRan is what the agent logs when a shell call is let through.
+func shellRan() Event {
+	return Event{Kind: KindFileBefore, At: at, File: &model.FileBefore{Shell: true}}
+}
+
 func TestPlanUndoShell(t *testing.T) {
 	evs := []Event{userEv("u1"), assistantEv(shellUse()), endEv(at)}
-	if u, _ := PlanUndo(evs, noChild); !u.Shell {
-		t.Fatal("the turn ran a command")
+	if u, _ := PlanUndo(evs, noChild); u.Shell {
+		t.Fatal("a denied call ran nothing")
 	}
-	child := func(string) ([]Event, error) { return []Event{userEv("c"), assistantEv(shellUse())}, nil }
+	evs = []Event{userEv("u1"), assistantEv(shellUse()), shellRan(), endEv(at)}
+	if u, _ := PlanUndo(evs, noChild); !u.Shell || len(u.Files) != 0 {
+		t.Fatalf("%+v", u)
+	}
+	child := func(string) ([]Event, error) { return []Event{userEv("c"), assistantEv(shellUse()), shellRan()}, nil }
 	evs = []Event{userEv("u1"), linkEv("k"), endEv(at)}
 	if u, _ := PlanUndo(evs, child); !u.Shell {
 		t.Fatal("its subagent ran a command")
@@ -109,8 +118,9 @@ func TestPlanUndoSubagent(t *testing.T) {
 	if got := paths(u); err != nil || len(got) != 2 || got[0] != "/a=from-child" || got[1] != "/b=b-child" {
 		t.Fatal(got, err)
 	}
-	if _, err := PlanUndo(evs, noChild); err == nil {
-		t.Fatal("a child that cannot be read fails the plan")
+	u, err = PlanUndo(evs, noChild)
+	if got := paths(u); err != nil || !u.Lost || len(got) != 1 || got[0] != "/a=later" {
+		t.Fatal("a child that cannot be read is reported, the rest still undone", got, err)
 	}
 }
 

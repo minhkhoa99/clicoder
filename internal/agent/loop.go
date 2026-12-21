@@ -30,6 +30,7 @@ func (a *Agent) Turn(ctx context.Context, text string) (TurnResult, error) {
 	if err := a.record(session.KindUser, userText(text)); err != nil {
 		return res, err
 	}
+	res.Sent = true
 	if err := a.sendEnv(); err != nil {
 		return res, err
 	}

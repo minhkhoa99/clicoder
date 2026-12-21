@@ -24,16 +24,20 @@ func (b *tuiBackend) Turn(
 	defer b.mu.Unlock()
 	b.emit = emit
 	if err := b.open(ctx); err != nil {
-		return b.end(agent.TurnResult{}, err)
+		end := b.end(agent.TurnResult{}, err)
+		end.Lost = true
+		return end
 	}
 	b.a.Cfg.Mode = mode
 	msg := agent.ModeNote(b.last, mode, b.turns == 0) + ranText(b.ran) + tool.Attach(ctx, b.cfg.Root, text)
 	res, err := b.a.Turn(ctx, msg)
-	if logged(b.a.History, msg) { // else the model never saw the note: send it again next turn
+	if res.Sent { // else the model never saw the note: send it again next turn
+		b.sent = append(b.sent, sentTurn{text: text, mode: mode, ran: b.ran})
 		b.last, b.turns, b.ran = mode, b.turns+1, nil
-		b.sent = append(b.sent, sentTurn{text: text, mode: mode})
 	}
-	return b.end(res, err)
+	end := b.end(res, err)
+	end.Lost = !res.Sent
+	return end
 }
 
 // Compact summarizes the session now; before the first turn there is nothing to summarize.
@@ -93,16 +97,6 @@ func (b *tuiBackend) closeLog() error {
 	err := b.w.Close()
 	b.w = nil
 	return err
-}
-
-// logged reports whether the user message msg is in the history: a turn can end before logging it.
-func logged(h []model.Message, msg string) bool {
-	for i := len(h) - 1; i >= 0; i-- {
-		if m := h[i]; m.Role == model.RoleUser && len(m.Blocks) > 0 && m.Blocks[0].Text == msg {
-			return true
-		}
-	}
-	return false
 }
 
 // open builds the agent and its session on the first turn, and logs the code state it starts on.
