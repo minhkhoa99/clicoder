@@ -14,6 +14,7 @@ import (
 type fakeBackend struct {
 	turn   func(ctx context.Context, text string, emit func(AgentEvent)) TurnEnd
 	shell  func(ctx context.Context, cmd string, emit func(AgentEvent)) TurnEnd
+	undo   func(ctx context.Context, force bool, emit func(AgentEvent)) TurnEnd
 	mu     sync.Mutex
 	resets int
 	mode   model.PermMode
@@ -32,6 +33,13 @@ func (b *fakeBackend) Compact(ctx context.Context, emit func(AgentEvent)) TurnEn
 
 func (b *fakeBackend) Shell(ctx context.Context, cmd string, emit func(AgentEvent)) TurnEnd {
 	return b.shell(ctx, cmd, emit)
+}
+
+func (b *fakeBackend) Undo(ctx context.Context, force bool, emit func(AgentEvent)) TurnEnd {
+	if b.undo == nil {
+		return TurnEnd{}
+	}
+	return b.undo(ctx, force, emit)
 }
 
 func (b *fakeBackend) Reset() {

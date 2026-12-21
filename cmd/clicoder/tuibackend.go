@@ -31,6 +31,7 @@ func (b *tuiBackend) Turn(
 	res, err := b.a.Turn(ctx, msg)
 	if logged(b.a.History, msg) { // else the model never saw the note: send it again next turn
 		b.last, b.turns, b.ran = mode, b.turns+1, nil
+		b.sent = append(b.sent, sentTurn{text: text, mode: mode})
 	}
 	return b.end(res, err)
 }
@@ -64,7 +65,7 @@ func (b *tuiBackend) Reset() {
 // endSession closes the session's log: the next turn opens a new one. The caller holds b.mu.
 func (b *tuiBackend) endSession() {
 	b.closeErr = errors.Join(b.closeErr, b.closeLog())
-	b.a, b.turns, b.total, b.cost, b.ran = nil, 0, model.Usage{}, 0, nil
+	b.a, b.turns, b.total, b.cost, b.ran, b.sent = nil, 0, model.Usage{}, 0, nil, nil
 }
 
 // close closes the session log on quit, waiting a little for a turn that is still stopping.

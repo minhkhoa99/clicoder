@@ -22,6 +22,8 @@ type Backend interface {
 	Compact(ctx context.Context, emit func(AgentEvent)) TurnEnd
 	Shell(ctx context.Context, cmd string, emit func(AgentEvent)) TurnEnd // "!cmd"; its output goes with the next turn
 	Reset()                                                               // /new: the next turn starts a new session
+	// Undo rewinds the last turn: without force, warnings go to the user first (AgentUndoAsk).
+	Undo(ctx context.Context, force bool, emit func(AgentEvent)) TurnEnd
 }
 
 // Providers adds providers and switches models for the UI; cmd implements it next to the Backend. Fetch runs

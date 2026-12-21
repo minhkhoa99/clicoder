@@ -89,6 +89,8 @@ const (
 	AgentModels // the /connect model list came (Providers.Fetch)
 	AgentSaved  // /connect saved the provider (Providers.Save)
 	AgentToolEnd
+	AgentUndoAsk // /undo needs the user's yes: List holds why
+	AgentUndone  // /undo is done: Text is the turn's message, back in the input box
 )
 
 // EntryKind is the kind of a transcript Entry.

@@ -17,7 +17,7 @@ type AgentEvent struct {
 	Reply chan<- model.Approval // AgentAsk: where the answer goes; buffered, so answering never blocks
 	// AgentAsk of a shell command: what "always" would allow ("go test*"); "" offers no "always".
 	Pattern string
-	List    []string            // AgentModels: the provider's models (Text holds the error instead)
+	List    []string            // AgentModels: the provider's models (Text holds the error instead); AgentUndoAsk: why
 	URL     string              // AgentModels: the base URL listed, to drop a late answer to an earlier /connect
 	Models  []model.ModelChoice // AgentSaved: what /models offers now (Text holds the error instead)
 	// AgentTool of an edit or write: the file before and after the call, when Preview (it could be read).

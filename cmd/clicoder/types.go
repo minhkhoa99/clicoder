@@ -35,9 +35,10 @@ type tuiBackend struct {
 	turns    int
 	total    model.Usage // the session's tokens, subagents included
 	cost     float64
-	closeErr error    // from closing an earlier session's log
-	ran      []string // "!" commands and their output, sent with the next turn's message
-	shells   int      // "!" commands run: their block ids
+	closeErr error      // from closing an earlier session's log
+	ran      []string   // "!" commands and their output, sent with the next turn's message
+	sent     []sentTurn // each logged turn still in the history, oldest first, for /undo
+	shells   int        // "!" commands run: their block ids
 	// extra is the router's map of config.json providers: a provider /connect saves is routed at once.
 	extra map[string]llm.Endpoint
 	http  *http.Client // the router's, for listing a provider's models
@@ -72,4 +73,10 @@ type probeSink struct{ Out io.Writer }
 type subCmd struct {
 	Name string
 	ID   string
+}
+
+// sentTurn is a turn as the user typed it, and the mode it ran in.
+type sentTurn struct {
+	text string
+	mode model.PermMode
 }
