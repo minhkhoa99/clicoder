@@ -115,6 +115,9 @@ func fill(s State, p Popup) State {
 			end++
 		}
 		ins := "@" + name
+		if strings.HasPrefix(before, "!") { // no attachment in a shell command; PowerShell splats "@name"
+			ins = name
+		}
 		if end == len(e.Buf) {
 			ins += " "
 		}

@@ -14,7 +14,6 @@ type winConsole struct {
 	mu              sync.Mutex
 	resumed         chan struct{}
 	mouse           bool
-	left, top       int // the window's origin in the buffer, from the last Size: mouse records count from 0,0
 }
 
 // inputRecord is a Windows INPUT_RECORD: an event type and a 16-byte union.

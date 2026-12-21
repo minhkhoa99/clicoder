@@ -5,13 +5,18 @@ import (
 )
 
 // rowCache keeps finished entries' rows: each paint and each scroll key would otherwise re-render the whole
-// transcript's Markdown. ponytail: cleared when full, an LRU if sessions outgrow it.
+// transcript's Markdown. ponytail: cleared when full, an LRU if sessions outgrow it. Keys hold a tool's output
+// and diff, so the text they hold is counted too: bytes.
 var rowCache = struct {
 	sync.Mutex
-	m map[rowKey][]mdLine
+	m     map[rowKey][]mdLine
+	bytes int
 }{m: map[rowKey][]mdLine{}}
 
-const rowCacheMax = 1024
+const (
+	rowCacheMax   = 1024
+	rowCacheBytes = 16 << 20 // of entry text in the keys; the rows hold about as much again
+)
 
 // transcriptRows renders the transcript for a screen w wide, oldest row first; rows start at column 1.
 // The last AI entry is still streaming while a turn runs.
@@ -37,11 +42,13 @@ func entryRows(e Entry, tw int, partial bool) []mdLine {
 	if rows, ok := rowCache.m[k]; ok {
 		return rows
 	}
-	if len(rowCache.m) >= rowCacheMax {
+	size := len(e.Text) + len(e.Arg) + len(e.Out) + len(e.Diff) + len(e.Typed)
+	if len(rowCache.m) >= rowCacheMax || rowCache.bytes+size > rowCacheBytes {
 		clear(rowCache.m)
+		rowCache.bytes = 0
 	}
 	rows := renderEntry(e, tw, false)
-	rowCache.m[k] = rows
+	rowCache.m[k], rowCache.bytes = rows, rowCache.bytes+size
 	return rows
 }
 

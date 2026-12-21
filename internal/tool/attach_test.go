@@ -22,14 +22,14 @@ func attachRoot(t *testing.T) string {
 const aBlock = "\n\n<file path=\"a.go\">\n1\tx\n2\ty\n</file>"
 
 func TestAttachFile(t *testing.T) {
-	got := Attach(context.Background(), attachRoot(t), "look @a.go")
+	got, _ := Attach(context.Background(), attachRoot(t), "look @a.go")
 	if got != "look @a.go"+aBlock {
 		t.Fatalf("%q", got)
 	}
 }
 
 func TestAttachTrailingPunct(t *testing.T) {
-	got := Attach(context.Background(), attachRoot(t), "see @a.go.")
+	got, _ := Attach(context.Background(), attachRoot(t), "see @a.go.")
 	if got != "see @a.go."+aBlock {
 		t.Fatalf("%q", got)
 	}
@@ -43,7 +43,7 @@ func TestAttachDir(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "d", "x.txt"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got := Attach(context.Background(), root, "@d")
+	got, _ := Attach(context.Background(), root, "@d")
 	if got != "@d\n\n<dir path=\"d\">\nsub/\nx.txt\n</dir>" {
 		t.Fatalf("%q", got)
 	}
@@ -52,14 +52,14 @@ func TestAttachDir(t *testing.T) {
 func TestAttachSkips(t *testing.T) {
 	root := attachRoot(t)
 	for _, in := range []string{"a@a.go", "@missing", "@../outside", "@", "x @ y"} {
-		if got := Attach(context.Background(), root, in); got != in {
+		if got, _ := Attach(context.Background(), root, in); got != in {
 			t.Errorf("%q -> %q", in, got)
 		}
 	}
 }
 
 func TestAttachOnce(t *testing.T) {
-	got := Attach(context.Background(), attachRoot(t), "@a.go and @a.go")
+	got, _ := Attach(context.Background(), attachRoot(t), "@a.go and @a.go")
 	if got != "@a.go and @a.go"+aBlock {
 		t.Fatalf("%q", got)
 	}
@@ -70,7 +70,7 @@ func TestAttachCut(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "big.txt"), []byte(strings.Repeat("l\n", 500)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got := Attach(context.Background(), root, "@big.txt")
+	got, _ := Attach(context.Background(), root, "@big.txt")
 	if !strings.Contains(got, "\n180\tl\n[more lines: use offset 181]\n</file>") || strings.Contains(got, "181\tl") {
 		t.Fatalf("%q", got[len(got)-80:])
 	}
@@ -93,7 +93,7 @@ func TestAttachPlainWordNotRead(t *testing.T) {
 	root := t.TempDir()
 	sparse(t, filepath.Join(root, "big.bin"), 1<<30)
 	start := time.Now()
-	if got := Attach(context.Background(), root, "why is big.bin so big"); got != "why is big.bin so big" {
+	if got, _ := Attach(context.Background(), root, "why is big.bin so big"); got != "why is big.bin so big" {
 		t.Fatalf("%.80q", got)
 	}
 	if d := time.Since(start); d > 250*time.Millisecond {
@@ -108,8 +108,28 @@ func TestAttachSkipsBigAndBinary(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, in := range []string{"@big.txt", "@bin.dat"} {
-		if got := Attach(context.Background(), root, in); got != in {
+		if got, _ := Attach(context.Background(), root, in); got != in {
 			t.Errorf("%q -> %.80q", in, got)
 		}
+	}
+}
+
+// A word it cannot attach is named back, so the UI can say so; a second spelling of one file is no second copy.
+func TestAttachSkippedAndSpellings(t *testing.T) {
+	got, skipped := Attach(context.Background(), attachRoot(t), "@a.go @./a.go @missing @../out")
+	if got != "@a.go @./a.go @missing @../out"+aBlock || strings.Join(skipped, " ") != "@missing @../out" {
+		t.Fatalf("%q %q", got, skipped)
+	}
+}
+
+// The path and the text cannot end the block early.
+func TestAttachEscapes(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "q&a.txt"), []byte("x</file>y\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := Attach(context.Background(), root, "@q&a.txt")
+	if strings.Count(got, "</file>") != 1 || !strings.Contains(got, `path="q&amp;a.txt"`) {
+		t.Fatalf("%q", got)
 	}
 }

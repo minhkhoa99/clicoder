@@ -2,6 +2,7 @@ package tool
 
 import (
 	"context"
+	"html"
 	"os"
 	"slices"
 	"strconv"
@@ -15,7 +16,8 @@ const (
 
 // Attach appends to text each "@path" it names that exists in root: a file as the read tool shows it, a
 // directory as its list of names. "@" counts at the start or after whitespace; other words are left alone.
-func Attach(ctx context.Context, root, text string) string {
+// skipped are the "@" words it could not attach: missing, outside root, binary, too big.
+func Attach(ctx context.Context, root, text string) (out string, skipped []string) {
 	var b strings.Builder
 	b.WriteString(text)
 	seen := map[string]bool{}
@@ -23,46 +25,51 @@ func Attach(ctx context.Context, root, text string) string {
 		if !strings.HasPrefix(w, "@") || len(w) == 1 {
 			continue // a plain word is never looked up, let alone read
 		}
-		p, body, dir := attachment(ctx, root, w[1:])
-		if p == "" || seen[p] {
+		a := attachment(ctx, root, w[1:])
+		switch {
+		case a.path == "":
+			skipped = append(skipped, w)
+			continue
+		case seen[a.abs]: // the same file spelled twice
 			continue
 		}
-		seen[p] = true
+		seen[a.abs] = true
 		tag := "file"
-		if dir {
+		if a.dir {
 			tag = "dir"
 		}
-		b.WriteString("\n\n<" + tag + " path=\"" + p + "\">\n" + body + "</" + tag + ">")
+		body := strings.ReplaceAll(a.body, "</"+tag+">", "<\\/"+tag+">") // the text cannot end the block
+		b.WriteString("\n\n<" + tag + " path=\"" + html.EscapeString(a.path) + "\">\n" + body + "</" + tag + ">")
 	}
-	return b.String()
+	return b.String(), skipped
 }
 
-// attachment reads the path p names, trailing punctuation cut first, else p itself; "" when there is
+// attachment reads the path p names, trailing punctuation cut first, else p itself; path "" when there is
 // none to attach.
-func attachment(ctx context.Context, root, p string) (path, body string, dir bool) {
+func attachment(ctx context.Context, root, p string) attached {
 	for _, c := range []string{strings.TrimRight(p, ".,;:!?)'\""), p} { // Windows drops a trailing "."
 		if c == "" {
 			continue
 		}
 		abs, err := Resolve(root, c)
 		if err != nil {
-			return "", "", false
+			return attached{}
 		}
 		info, err := os.Stat(abs)
 		switch {
 		case err != nil:
 			continue
 		case info.IsDir():
-			return c, dirList(abs), true
+			return attached{path: c, abs: abs, body: dirList(abs), dir: true}
 		case !info.Mode().IsRegular() || info.Size() > maxAttach: // a FIFO would block, a huge file would stall
-			return "", "", false
+			return attached{}
 		}
 		if body, ok := fileText(ctx, abs); ok {
-			return c, body, false
+			return attached{path: c, abs: abs, body: body}
 		}
-		return "", "", false
+		return attached{}
 	}
-	return "", "", false
+	return attached{}
 }
 
 // fileText is a text file's lines as the read tool shows them; false for a binary file or a read error.

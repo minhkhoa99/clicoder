@@ -95,3 +95,10 @@ type capBuffer struct {
 	tail    []byte
 	dropped int
 }
+
+// attached is what one "@" word attaches: path as written (trimmed), abs to spot a second spelling, the
+// block's text, and whether it is a directory. path "" when there is nothing to attach.
+type attached struct {
+	path, abs, body string
+	dir             bool
+}

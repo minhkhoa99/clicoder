@@ -223,6 +223,9 @@ func (l *loop) read(out chan<- readResult) {
 	}()
 	for {
 		evs, err := l.c.Read()
+		if err == nil && len(evs) == 0 { // a mouse move on Windows: nothing to apply or paint
+			continue
+		}
 		out <- readResult{evs: evs, err: err}
 		if err != nil {
 			return

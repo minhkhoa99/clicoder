@@ -29,7 +29,11 @@ func (b *tuiBackend) Turn(
 		return end
 	}
 	b.a.Cfg.Mode = mode
-	msg := agent.ModeNote(b.last, mode, b.turns == 0) + ranText(b.ran) + tool.Attach(ctx, b.cfg.Root, text)
+	att, skipped := tool.Attach(ctx, b.cfg.Root, text)
+	if len(skipped) > 0 {
+		emit(tui.AgentEvent{Kind: tui.AgentWarn, Text: "not attached: " + strings.Join(skipped, " ")})
+	}
+	msg := agent.ModeNote(b.last, mode, b.turns == 0) + ranText(b.ran) + att
 	res, err := b.a.Turn(ctx, msg)
 	if res.Sent { // else the model never saw the note: send it again next turn
 		b.sent = append(b.sent, sentTurn{text: text, mode: mode, ran: b.ran})
@@ -146,6 +150,8 @@ func (b *tuiBackend) status() tui.Status {
 func (b *tuiBackend) Approve(ctx context.Context, name string, input json.RawMessage) (model.Approval, error) {
 	reply := make(chan model.Approval, 1) // buffered: the UI answers without waiting for this turn
 	ev := tui.AgentEvent{Kind: tui.AgentAsk, Tool: name, Input: input, Reply: reply}
+	parts := strings.Split(name, " › ") // the input is final here: pre-tool hooks have run
+	_, ev.Before, ev.After, ev.Preview = tool.Preview(b.cfg.Root, parts[len(parts)-1], input)
 	if name == "shell" {
 		var in struct{ Command string }
 		_ = json.Unmarshal(input, &in) // bad input: no pattern, so no "always"

@@ -17,7 +17,7 @@ func TestAttachFIFO(t *testing.T) {
 		t.Skip(err)
 	}
 	done := make(chan string, 1)
-	go func() { done <- Attach(context.Background(), root, "@p") }()
+	go func() { out, _ := Attach(context.Background(), root, "@p"); done <- out }()
 	select {
 	case got := <-done:
 		if got != "@p" {

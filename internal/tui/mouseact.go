@@ -6,9 +6,10 @@ import "slices"
 const wheelRows = 3
 
 // mouseKey scrolls the transcript on a wheel step, and opens or closes the tool block a click lands on.
-// The welcome screen has neither.
+// The welcome screen has neither, and a dialog, popup or panel over the transcript keeps it still.
 func mouseKey(s State, ev Event) State {
-	if len(s.Log) == 0 && !s.Busy {
+	covered := s.Help || s.Pop.Kind != PopNone || s.Ask != nil || s.Confirm != nil || s.Connect != nil
+	if covered || len(s.Log) == 0 && !s.Busy {
 		return s
 	}
 	switch ev.Key {

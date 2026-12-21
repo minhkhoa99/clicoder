@@ -16,6 +16,10 @@ func openAsk(s State, ev AgentEvent, now time.Time) State {
 	switch parts[len(parts)-1] {
 	case "edit", "write":
 		a.Edit, a.Diff = true, pendingDiff(s.Log)
+		if ev.Preview { // after the hooks, which may have changed the input the block was drawn from
+			a.Diff = cutRows(diffText(ev.Before, ev.After))
+			s = setPendingDiff(s, a.Diff)
+		}
 	case "shell":
 		var in struct{ Command string }
 		_ = json.Unmarshal(ev.Input, &in) // bad input: the title shows what there is
@@ -23,6 +27,18 @@ func openAsk(s State, ev AgentEvent, now time.Time) State {
 	}
 	s.Ask, s.AskAt, s.Help, s.PopOff = &a, now, false, s.PopOff || s.Pop.Kind != PopNone
 	s.Pop = Popup{}
+	return s
+}
+
+// setPendingDiff gives the last call still running the diff d.
+func setPendingDiff(s State, d string) State {
+	for i := len(s.Log) - 1; i >= 0; i-- {
+		if s.Log[i].Kind == EntryTool && !s.Log[i].Done {
+			s.Log = slices.Clone(s.Log)
+			s.Log[i].Diff = d
+			break
+		}
+	}
 	return s
 }
 

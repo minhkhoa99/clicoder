@@ -93,24 +93,30 @@ All fixed before the merge.
 
 ## TUI phase 4b: review minors deferred (2026-12-21)
 
-- [ ] Data race: `winConsole.Size` writes `left`/`top`, called from the loop (after Resume) and the reader. Set the
+All fixed on `plan-11-tui-4c` (2026-12-21), except the last: `!` is the user's own command, so it
+stays outside pre-tool hooks and the mode; only the deny list applies (decided, spec §10 names only deny).
+
+- [x] Data race: `winConsole.Size` writes `left`/`top`, called from the loop (after Resume) and the reader. Set the
   origin only in `Read`.
-- [ ] Each mouse move on Windows wakes the loop with an empty read: View and Diff run, nothing is written. Skip empty
+- [x] Each mouse move on Windows wakes the loop with an empty read: View and Diff run, nothing is written. Skip empty
   reads in `events`.
-- [ ] `ev.Key >= KeyWheelUp` routes any key appended later to `mouseKey`; list the three keys.
-- [ ] The wheel and clicks act on the transcript behind `/help`, `/models`, popups and the ask dialog.
-- [ ] `@` gives no notice for a path it skips (typo, outside, link, a path with spaces that `Fields` splits).
-- [ ] `@a.go @./a.go` attaches the file twice (dedupe by resolved path).
-- [ ] The `path="…"` attribute and the attached text are not escaped (a file may hold `</file>`).
-- [ ] The `@` popup inside `!` inserts `@path`; in PowerShell `@name` is splatting. Insert the bare path there.
-- [ ] Unix terminals without SGR (1006) mouse send X10 reports, which decode as typed runes.
-- [ ] `!` skips pre-tool hooks (only the deny list applies) and runs in `plan` mode; the spec names only deny.
+- [x] `ev.Key >= KeyWheelUp` routes any key appended later to `mouseKey`; list the three keys.
+- [x] The wheel and clicks act on the transcript behind `/help`, `/models`, popups and the ask dialog.
+- [x] `@` gives no notice for a path it skips (typo, outside, link, a path with spaces that `Fields` splits).
+- [x] `@a.go @./a.go` attaches the file twice (dedupe by resolved path).
+- [x] The `path="…"` attribute and the attached text are not escaped (a file may hold `</file>`).
+- [x] The `@` popup inside `!` inserts `@path`; in PowerShell `@name` is splatting. Insert the bare path there.
+- [x] Unix terminals without SGR (1006) mouse send X10 reports, which decode as typed runes.
+- [x] `!` skips pre-tool hooks (only the deny list applies) and runs in `plan` mode; the spec names only deny.
 
 ## TUI phase 4a: review minors deferred (2026-12-21)
 
-- [ ] The dialog's diff comes from `OnTool`, before pre-tool hooks run: a hook that rewrites an edit's input
+Both fixed on `plan-11-tui-4c` (2026-12-21): the ask carries its own preview; the row cache is also
+bounded by the bytes its keys hold (16 MiB).
+
+- [x] The dialog's diff comes from `OnTool`, before pre-tool hooks run: a hook that rewrites an edit's input
   makes the dialog show the old change. Fix: preview after the hooks (pass the final input with the ask).
-- [ ] Row-cache keys hold `Out` + `Diff` (up to ~160 KB each); every open/done change makes a new key, so up to
+- [x] Row-cache keys hold `Out` + `Diff` (up to ~160 KB each); every open/done change makes a new key, so up to
   1024 stale keys can pin memory. Fix: cache by entry index + a version, or an LRU.
 
 ## TUI phase 3b: review minors deferred (2026-12-20)

@@ -22,7 +22,7 @@ func update(s State, ev Event, now time.Time) (State, Effect) {
 	case ev.Key == KeyResize:
 		s.W, s.H = ev.W, ev.H
 		return s, Effect{}
-	case ev.Key >= KeyWheelUp: // the mouse keys
+	case ev.Key == KeyWheelUp || ev.Key == KeyWheelDown || ev.Key == KeyClick:
 		return mouseKey(s, ev), Effect{}
 	case s.Ask != nil:
 		return askKey(s, ev, now)

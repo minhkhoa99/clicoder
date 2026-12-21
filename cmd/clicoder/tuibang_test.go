@@ -105,3 +105,12 @@ func TestBackendShellCut(t *testing.T) {
 		t.Fatalf("ui %d bytes, model %d bytes", len(e.got[1].Text), len(strings.Join(b.ran, "")))
 	}
 }
+
+func TestBackendAttachWarns(t *testing.T) {
+	b, _ := newBackend(t, &fakeProvider{resps: []model.Response{answer("ok")}})
+	var e events
+	b.Turn(context.Background(), "read @nope.txt", model.PermAsk, e.emit)
+	if len(e.got) == 0 || e.got[0].Kind != tui.AgentWarn || e.got[0].Text != "not attached: @nope.txt" {
+		t.Fatalf("%+v", e.got)
+	}
+}

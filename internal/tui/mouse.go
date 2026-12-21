@@ -15,7 +15,7 @@ func enterSeq(mouse bool) string {
 }
 
 // sgrMouse decodes the "b;x;y" of an SGR mouse report "ESC [ < b ; x ; y M": a left press or a wheel step.
-// Releases ('m'), motion and other buttons are dropped. Shift, Alt and Ctrl (bits 4, 8, 16) are ignored.
+// Releases ('m'), motion and other buttons are dropped.
 func sgrMouse(params string, final byte) Event {
 	p := strings.Split(params, ";")
 	if len(p) != 3 || final != 'M' {
@@ -27,6 +27,22 @@ func sgrMouse(params string, final byte) Event {
 	if err1 != nil || err2 != nil || err3 != nil {
 		return Event{}
 	}
+	return mouseAt(b, x, y)
+}
+
+// x10Mouse decodes an X10 mouse report "ESC [ M b x y", each byte its value + 32, from a terminal without
+// SGR reports; 0 bytes used while it is incomplete. A release (b 3) is dropped like an SGR one.
+func x10Mouse(b []byte) (Event, int, bool) {
+	if len(b) < 6 {
+		return Event{}, 0, false
+	}
+	ev := mouseAt(int(b[3])-32, int(b[4])-32, int(b[5])-32)
+	return ev, 6, ev.Key != KeyNone
+}
+
+// mouseAt is button b at the 1-based cell x, y: a left press or a wheel step, else KeyNone. Shift, Alt and
+// Ctrl (bits 4, 8, 16) are ignored.
+func mouseAt(b, x, y int) Event {
 	k := map[int]Key{0: KeyClick, 64: KeyWheelUp, 65: KeyWheelDown}[b&^(4|8|16)]
 	if k == KeyNone {
 		return Event{}

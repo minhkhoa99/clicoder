@@ -111,6 +111,9 @@ func csi(b []byte) (Event, int, bool) {
 	if i == len(b) {
 		return Event{}, 0, false
 	}
+	if i == 2 && b[2] == 'M' {
+		return x10Mouse(b)
+	}
 	params, final := string(b[2:i]), b[i]
 	if final == '~' && params == "200" {
 		return paste(b)

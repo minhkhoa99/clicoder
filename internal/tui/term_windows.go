@@ -123,12 +123,13 @@ func (c *winConsole) Read() ([]Event, error) {
 	}
 	evs := c.dec.decode(keys, pasteMore(keys, c.keyPending, func() { time.Sleep(pasteGrace) }))
 	// Some terminals send no size records, so the size is checked after every read too.
-	if w, h, err := c.Size(); err == nil && (resized || w != c.w || h != c.h) {
+	win, err := c.window()
+	if w, h := int(win[2]-win[0])+1, int(win[3]-win[1])+1; err == nil && (resized || w != c.w || h != c.h) {
 		c.w, c.h = w, h
 		evs = append(evs, Event{Key: KeyResize, W: w, H: h})
 	}
 	for _, d := range mice {
-		if ev, ok := toMouse(d, c.left, c.top); ok {
+		if ev, ok := toMouse(d, int(win[0]), int(win[1])); ok {
 			evs = append(evs, ev)
 		}
 	}
@@ -206,12 +207,18 @@ func (c *winConsole) keyPending() bool {
 
 // Size is the visible window, not the scroll buffer.
 func (c *winConsole) Size() (w, h int, err error) {
+	win, err := c.window()
+	return int(win[2]-win[0]) + 1, int(win[3]-win[1]) + 1, err
+}
+
+// window is the visible part of the buffer: left, top, right, bottom. It writes nothing: Size is also called
+// from the loop while Read runs.
+func (c *winConsole) window() ([4]int16, error) {
 	var info consoleInfo
 	if r, _, e := procBufferInfo.Call(c.out, uintptr(unsafe.Pointer(&info))); r == 0 {
-		return 0, 0, e
+		return [4]int16{}, e
 	}
-	c.left, c.top = int(info.Window[0]), int(info.Window[1])
-	return int(info.Window[2]-info.Window[0]) + 1, int(info.Window[3]-info.Window[1]) + 1, nil
+	return info.Window, nil
 }
 
 func (c *winConsole) Write(p []byte) (int, error) { return os.Stdout.Write(p) }
