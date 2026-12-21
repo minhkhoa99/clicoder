@@ -76,5 +76,6 @@ func tuiOptions(cfg config.Config, extra map[string]llm.Endpoint) (tui.Options, 
 	return tui.Options{
 		Model: m, Provider: llm.ProviderName(m), Cwd: cwd, Version: version, Home: cfg.Home, Getenv: os.Getenv,
 		Yes: cfg.Yes, Models: llm.Choices(extra, os.Getenv), Recent: cfg.File.Recent,
+		Mouse: cfg.File.Mouse == nil || *cfg.File.Mouse,
 	}, nil
 }

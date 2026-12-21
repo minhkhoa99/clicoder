@@ -143,3 +143,14 @@ func TestSaveNullFile(t *testing.T) {
 		t.Fatal(f)
 	}
 }
+
+func TestReadFileMouse(t *testing.T) {
+	home := t.TempDir()
+	if f, _ := ReadFile(home); f.Mouse != nil {
+		t.Fatal("no key: nil")
+	}
+	writeConfig(t, home, `{"mouse":false}`)
+	if f, err := ReadFile(home); err != nil || f.Mouse == nil || *f.Mouse {
+		t.Fatal(f, err)
+	}
+}

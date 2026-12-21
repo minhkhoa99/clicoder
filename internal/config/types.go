@@ -27,6 +27,7 @@ type File struct {
 	Model     string              `json:"model,omitempty"`
 	Providers map[string]Provider `json:"providers,omitempty"`
 	Recent    []string            `json:"recent,omitempty"` // models picked, newest first
+	Mouse     *bool               `json:"mouse,omitempty"`  // nil: on
 }
 
 // Provider is an OpenAI-compatible API added in config.json. An empty KeyEnv means it needs no key.

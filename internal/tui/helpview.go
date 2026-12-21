@@ -8,6 +8,8 @@ var helpKeys = [][2]string{
 	{"ctrl+p", "commands"},
 	{"ctrl+o", "open the last tool call; again: all"},
 	{"@", "pick a file"},
+	{"!", "shell command, sent with the next message"},
+	{"mouse", "wheel: scroll, click: open, shift+drag: copy"},
 	{"esc", "close a popup or dialog"},
 	{"ctrl+c", "clear input; twice on empty input: exit"},
 	{"↑ / ↓", "sent messages; move between lines"},

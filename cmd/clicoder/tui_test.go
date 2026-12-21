@@ -63,3 +63,13 @@ func TestWantTUI(t *testing.T) {
 		}
 	}
 }
+
+func TestTUIOptionsMouse(t *testing.T) {
+	if o, _ := tuiOptions(config.Config{Root: t.TempDir()}, nil); !o.Mouse {
+		t.Fatal("mouse is on by default")
+	}
+	off := false
+	if o, _ := tuiOptions(config.Config{Root: t.TempDir(), File: config.File{Mouse: &off}}, nil); o.Mouse {
+		t.Fatal(`"mouse": false turns it off`)
+	}
+}
