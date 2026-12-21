@@ -32,15 +32,20 @@ Release binaries for windows/linux/darwin × amd64/arm64 are attached to each `v
 | `--repl` | line REPL instead of the full-screen UI (`resume`, `fork`, `--resume`, `--trust-hooks` use it too, for now) |
 | `--tui` | insist on the full-screen UI |
 
-The full-screen UI streams the AI's answer as Markdown with highlighted code; each tool call is one line.
-Keys: Enter sends, Esc (or Ctrl+C) stops a running answer, PgUp/PgDn scroll, Ctrl+Home/Ctrl+End jump to the top or
+The full-screen UI streams the AI's answer as Markdown with highlighted code. Each tool call is a block,
+`▸ Name arg`, marked `✓` or `✗` when done; Ctrl+O opens the last block (again: all, then closes them), showing up
+to 200 lines of output. Edit and Write blocks are open from the start with a colored diff of the change. Keys: Enter sends, Esc (or Ctrl+C) stops a running answer, PgUp/PgDn scroll, Ctrl+Home/Ctrl+End jump to the top or
 back to the end, `/` and Ctrl+P open the commands (`/new`, `/compact`, `/init` writes `AGENTS.md`, `/editor`, …),
 `@` picks a file. Custom commands live in `.clicoder/commands/*.md`. An `AGENTS.md` at the project root is part of
 the prompt. The session file is created with the first message.
 
-Permission modes (Shift+Tab in the UI): `ask` asks before edits and shell commands (answer `y`/`n`), `auto-edit`
-edits without asking, `plan` is read-only, `bypass` (only with `--yes`) asks for nothing. The deny list blocks in
-every mode. The line REPL works as `auto-edit`.
+Permission modes (Shift+Tab in the UI): `ask` asks before edits and shell commands, `auto-edit` edits without
+asking, `plan` is read-only, `bypass` (only with `--yes`) asks for nothing. The deny list blocks in
+every mode. The line REPL works as `auto-edit` and asks `y/N`.
+
+The UI asks in a dialog above the input: the diff or the full command, then `1` allow once, `2` always allow for
+this session (every edit, or commands starting with the same two words, `npm test*`; still checked like `allow`),
+`3` deny; Tab on Deny adds a reason the model reads. ↑↓ then Enter picks too; Esc denies; Ctrl+C denies and stops.
 
 Model and effort are fixed per session (changing them would throw away the prompt cache). In the UI, `/models`
 picks a model (recent ones first; one whose key is not set is gray); with a conversation open, that starts a new

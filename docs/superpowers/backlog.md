@@ -10,13 +10,16 @@ more providers, `/connect`, `/models`) is merged too.
 
 1. Try it by hand with a real key (`ANTHROPIC_API_KEY`), in Windows Terminal and conhost: a real turn and its
    streaming; an answer with a fenced code block (colors) and a table; Shift+Tab to `plan`, then ask for an edit
-   (it must be refused); in `ask`, a shell command (`Allow Bash …? y/n`, both answers); Esc in the middle of an
+   (it must be refused); in `ask`, a shell command and an edit (the dialog: its diff, all three answers, a deny
+   reason, "always" then a second matching call that runs without asking; Ctrl+O on the blocks); Esc in the middle of an
    answer; `/compact`, `/new`, `/init` (writes `AGENTS.md`); a long answer scrolled with PgUp/PgDn/Ctrl+Home/Ctrl+End
    and `↓ new` while scrolled up. A scripted conhost run on 2026-12-20 without a key checked the error path, the
    lazy session file, `/compact` and `/new`, and a clean exit.
 2. With a real provider: `/connect` to OpenRouter (or a local Ollama) lists its models; a turn on
    `ollama/<model>` (no key) and on `openrouter/<model>`; `/models` mid-conversation starts a new session.
-3. Phases 4–5 after that: tools + permissions + diff (the full ask dialog replaces the y/n row); sessions.
+3. Phase 4a (plan 9: tool blocks, diffs, the permission dialog, `write`/`glob`) is built on branch
+   `plan-9-tui-4a`. Next: phase 4b (`@` attachments sent with the message, `!` shell, `/undo`, mouse), then phase 5
+   (sessions).
 
 ## Verify what exists
 
@@ -33,6 +36,11 @@ more providers, `/connect`, `/models`) is merged too.
   idle 9.0 MB working set / 13.3 MB private, 12.6 MB after typing; first frame (View + full Paint at
   200×50) 0.53 ms. Typing, send, ↑ history and Ctrl+C twice checked in a new console window (scripted keys);
   conhost (`cmd.exe`) and real IME input still to be tried by hand.
+
+- [x] **TUI phase 4a measured** (2026-12-21, Windows 11, release build 10.7 MB): idle 9.9 MB working set /
+  13.7 MB private at 100×30; first frame 0.20 ms (`BenchmarkFirstFrame`). A scripted conhost run (temp home, no
+  key) checked the welcome screen, `/help` listing Ctrl+O, and a clean exit. Tool blocks, diffs and the permission
+  dialog are covered by tests only until a run with a real key (Next up 1).
 
 - [x] **TUI phase 3b measured** (2026-12-20, Windows 11, release build 11.1 MB): idle 9.7 MB working set /
   13.7 MB private at 100×30; first frame 0.19 ms (`BenchmarkFirstFrame`). A scripted conhost run with a temp home

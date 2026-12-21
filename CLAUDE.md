@@ -9,10 +9,11 @@ CI + release workflows. Session log format: `docs/session-log.md`.
 TUI (`clicoder` in a terminal; `--repl` for the line REPL; design `docs/superpowers/specs/2026-12-20-tui-design.md`
 and `2026-12-20-tui-modes-layout-design.md`): phases 1–3 of 5 built (input box, status line, `/` popup +
 Ctrl+P palette, Shift+Tab permission modes ask/auto-edit/plan/bypass, `@` files, `/editor`, custom commands; the AI
-with streaming Markdown, highlighted code, scrolling, y/n asks, `/new` `/compact` `/init`, `AGENTS.md`; providers from
-`config.json`, `/connect`, `/models`).
-Phases 3a and 3b (plans 7–8) are merged; a run with a real key is still to do. **Next:** phase 4 (tools +
-permissions + diff). See "Next up" in the backlog.
+with streaming Markdown, highlighted code, scrolling, `/new` `/compact` `/init`, `AGENTS.md`; providers from
+`config.json`, `/connect`, `/models`) and phase 4a (plan 9: tool blocks with ✓/✗ and Ctrl+O, diffs, the permission
+dialog with session "always" grants and deny reasons, `write` and `glob` tools).
+A run with a real key is still to do. **Next:** phase 4b (`@` attachments, `!` shell, `/undo`, mouse). See "Next up"
+in the backlog.
 Open work: `docs/superpowers/backlog.md`. Designs in `docs/superpowers/specs/`:
 `2026-12-19-architecture-style-design.md` (layout, style) and `2026-12-19-harness-design.md`
 (harness, session log, hooks, cache, evolve, Anthropic details).
@@ -38,7 +39,7 @@ cmd/clicoder/     entry: flags + wiring only, no logic
 internal/model/   shared DTOs + enums; imports no internal package
 internal/agent/   agent loop: send -> run tools -> send results
 internal/llm/     HTTP + SSE streaming; one file per provider
-internal/tool/    agent tools (read, grep, edit, bash); one file per tool
+internal/tool/    agent tools (read, grep, glob, edit, write, shell); one file per tool
 internal/budget/  token limits, tool-output truncation, usage counting
 internal/ui/      terminal output (plain ANSI)
 internal/tui/     full-screen terminal UI: raw mode, input, layout, paint
