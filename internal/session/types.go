@@ -29,6 +29,21 @@ type Event struct {
 	Rewind *Rewind           `json:"rewind,omitempty"`
 }
 
+// Undo is what undoing the last turn that is still in the history takes.
+type Undo struct {
+	Turn  int        // the turn to rewind
+	Text  string     // its user message as logged
+	Files []UndoFile // the first state of each file it changed, its subagents' included, in log order
+	Shell bool       // it ran shell commands, which are not undone
+}
+
+// UndoFile is a file to restore, and since when it has had the content the turn left in it: the turn's end,
+// or a later undo that restored it. Changed after that, someone else changed it.
+type UndoFile struct {
+	Before model.FileBefore
+	Since  time.Time
+}
+
 // Rewind drops turn Turn (the Turn-th user event of the log, counting rewound ones) and names the files the
 // undo restored.
 type Rewind struct {
