@@ -16,7 +16,9 @@ import (
 const (
 	// bracketed paste, then the kitty keyboard protocol (Shift+Enter arrives as ESC[13;2u)
 	enterExtra = "\x1b[?2004h\x1b[>1u"
-	leaveExtra = "\x1b[<u\x1b[?2004l"
+	leaveExtra = "\x1b[<u\x1b[?2004l\x1b[?1006l\x1b[?1000l"
+	// mouse button and wheel reports, in SGR form
+	mouseOn = "\x1b[?1000h\x1b[?1006h"
 
 	escWait = 50 * time.Millisecond
 )
@@ -31,7 +33,7 @@ func IsTerminal() bool {
 // openConsole puts the tty in raw mode and starts reading keys and resize signals. Keys are read
 // from a new open of /dev/tty: Go makes it non-blocking, so a read deadline can stop the reader for
 // Suspend, while stdin and stdout, which share their open file description, stay blocking.
-func openConsole() (console, error) {
+func openConsole(mouse bool) (console, error) {
 	fd := os.Stdin.Fd()
 	var old, out syscall.Termios
 	if ioctl(fd, ioctlGet, unsafe.Pointer(&old)) != nil || ioctl(os.Stdout.Fd(), ioctlGet, unsafe.Pointer(&out)) != nil {
@@ -39,6 +41,7 @@ func openConsole() (console, error) {
 	}
 	c := &unixConsole{
 		fd: fd, old: old, keys: make(chan Event, 64), winch: make(chan os.Signal, 1), done: make(chan struct{}),
+		mouse: mouse,
 	}
 	in, err := os.OpenFile(ttyPath(fd), os.O_RDONLY|syscall.O_NOCTTY, 0)
 	if err != nil {
@@ -94,7 +97,7 @@ func (c *unixConsole) Suspend() error {
 func (c *unixConsole) Resume() error {
 	err := c.raw()
 	if err == nil {
-		_, err = c.Write([]byte(enterAlt + enterExtra))
+		_, err = c.Write([]byte(enterSeq(c.mouse)))
 	}
 	err = errors.Join(err, c.in.SetReadDeadline(time.Time{}))
 	if !c.reading { // a Suspend that failed early left the reader running

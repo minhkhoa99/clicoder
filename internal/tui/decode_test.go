@@ -54,7 +54,7 @@ func TestDecodeSplit(t *testing.T) {
 }
 
 func TestDecodeDropsUnknown(t *testing.T) {
-	evs, rest := decodeVT([]byte("\x1b[<0;3;4Ma\x1b[15~\xff"))
+	evs, rest := decodeVT([]byte("\x1b[<0;3;4ma\x1b[15~\xff")) // a mouse release, F5, a bad byte
 	if len(evs) != 1 || evs[0].Rune != 'a' || len(rest) != 0 {
 		t.Fatalf("%+v %q", evs, rest)
 	}

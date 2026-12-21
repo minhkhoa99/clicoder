@@ -5,7 +5,8 @@ package tui
 const (
 	enterExtra = ""
 	leaveExtra = ""
+	mouseOn    = ""
 )
 
 // openConsole: raw mode is not implemented on this system.
-func openConsole() (console, error) { return nil, ErrNotTerminal }
+func openConsole(bool) (console, error) { return nil, ErrNotTerminal }

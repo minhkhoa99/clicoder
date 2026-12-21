@@ -18,7 +18,7 @@ func TestOpenConsoleKeepsStdoutBlocking(t *testing.T) {
 	if ioctl(0, ioctlGet, unsafe.Pointer(&tio)) != nil {
 		t.Skip("stdin is not a terminal")
 	}
-	c, err := openConsole()
+	c, err := openConsole(false)
 	must(t, err)
 	defer func() { must(t, c.Restore()) }()
 	for _, fd := range []uintptr{0, 1} {
@@ -37,7 +37,7 @@ func TestSuspendedReaderLeavesInput(t *testing.T) {
 	if ioctl(0, ioctlGet, unsafe.Pointer(&tio)) != nil {
 		t.Skip("stdin is not a terminal")
 	}
-	con, err := openConsole()
+	con, err := openConsole(false)
 	must(t, err)
 	defer func() { must(t, con.Restore()) }()
 	c := con.(*unixConsole)

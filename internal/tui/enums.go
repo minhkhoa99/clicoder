@@ -31,6 +31,9 @@ const (
 	KeyPgDn
 	KeyPaste
 	KeyResize
+	KeyWheelUp
+	KeyWheelDown
+	KeyClick // the left button went down
 )
 
 // Mod is a set of modifier keys.

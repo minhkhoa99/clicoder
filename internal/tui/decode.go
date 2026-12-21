@@ -135,6 +135,9 @@ func csiEvent(params string, final byte) Event {
 	case 'u':
 		return kittyKey(p[0], mod)
 	}
+	if strings.HasPrefix(params, "<") && (final == 'M' || final == 'm') {
+		return sgrMouse(params[1:], final)
+	}
 	if k, ok := csiKeys[final]; ok && !strings.ContainsAny(params, "<?>") {
 		return Event{Key: k, Mod: mod}
 	}

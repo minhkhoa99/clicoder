@@ -20,6 +20,7 @@ type unixConsole struct {
 	stop    context.CancelFunc
 	stopped chan struct{}
 	reading bool // a reader goroutine is running
+	mouse   bool // ask the terminal for mouse reports
 }
 
 // winsize is the struct TIOCGWINSZ fills.

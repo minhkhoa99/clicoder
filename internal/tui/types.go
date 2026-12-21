@@ -46,6 +46,7 @@ type Event struct {
 	Mod  Mod
 	Text string
 	W, H int
+	X, Y int // the mouse keys: the cell, 0-based from the window's top left
 }
 
 // keyRecord is a Windows KEY_EVENT_RECORD, kept portable so its decoding is tested everywhere.
@@ -184,6 +185,7 @@ type Options struct {
 	// Models is what /models offers; Recent the models picked before, newest first.
 	Models     []model.ModelChoice
 	Recent     []string
+	Mouse      bool                                                   // wheel and click reports
 	edit       func(ctx context.Context, text string) (string, error) // test seam for /editor
 	interrupts <-chan os.Signal                                       // Ctrl+Break, kill -INT
 	settle     time.Duration                                          // 0: resizeSettle

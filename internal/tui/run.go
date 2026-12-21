@@ -20,7 +20,7 @@ const (
 
 // Run shows the full-screen UI until the user quits. ErrNotTerminal when stdin or stdout is not one.
 func Run(ctx context.Context, o Options) error {
-	c, err := openConsole()
+	c, err := openConsole(o.Mouse)
 	if err != nil {
 		return err
 	}
@@ -44,7 +44,7 @@ func run(ctx context.Context, c console, o Options, clock func() time.Time) (err
 			panic(r)
 		}
 	}()
-	if _, err := c.Write([]byte(enterAlt + enterExtra)); err != nil {
+	if _, err := c.Write([]byte(enterSeq(o.Mouse))); err != nil {
 		return err
 	}
 	if o.Getenv == nil {

@@ -11,9 +11,11 @@ import (
 const (
 	enterExtra = ""
 	leaveExtra = ""
+	mouseOn    = "" // the console mode asks for mouse records instead
 
 	recordsPerRead = 128
 	keyEvent       = 1
+	mouseEvent     = 2
 	sizeEvent      = 4
 	utf8CodePage   = 65001
 	// pasteGrace is how long an Enter that ends a read waits for the rest of a paste.
@@ -45,10 +47,10 @@ func IsTerminal() bool {
 
 // openConsole switches the console to raw key records and VT output. Input stays in record
 // mode (no VT input) so Shift+Enter keeps its Shift state.
-func openConsole() (console, error) {
+func openConsole(mouse bool) (console, error) {
 	in, err1 := syscall.GetStdHandle(syscall.STD_INPUT_HANDLE)
 	out, err2 := syscall.GetStdHandle(syscall.STD_OUTPUT_HANDLE)
-	c := &winConsole{in: uintptr(in), out: uintptr(out), resumed: make(chan struct{}, 1)}
+	c := &winConsole{in: uintptr(in), out: uintptr(out), resumed: make(chan struct{}, 1), mouse: mouse}
 	if err1 != nil || err2 != nil || syscall.GetConsoleMode(in, &c.inMode) != nil ||
 		syscall.GetConsoleMode(out, &c.outMode) != nil {
 		return nil, ErrNotTerminal
@@ -69,8 +71,13 @@ func openConsole() (console, error) {
 
 // raw sets the input and output modes and the UTF-8 code page the UI needs.
 func (c *winConsole) raw() error {
-	// off: processed input 0x1, line 0x2, echo 0x4, VT input 0x200; on: window 0x8, extended 0x80
-	if err := setMode(c.in, c.inMode&^(0x1|0x2|0x4|0x200)|0x8|0x80); err != nil {
+	// off: processed input 0x1, line 0x2, echo 0x4, VT input 0x200; on: window 0x8, extended 0x80 (quick
+	// edit off), mouse 0x10 when asked
+	mode := c.inMode&^(0x1|0x2|0x4|0x10|0x200) | 0x8 | 0x80
+	if c.mouse {
+		mode |= 0x10
+	}
+	if err := setMode(c.in, mode); err != nil {
 		return err
 	}
 	// on: processed output 0x1, VT processing 0x4, no auto return 0x8
@@ -97,11 +104,14 @@ func (c *winConsole) Read() ([]Event, error) {
 		return nil, err
 	}
 	var keys []keyRecord
+	var mice [][16]byte
 	resized := false
 	for _, rec := range recs[:n] {
 		switch rec.Type {
 		case keyEvent:
 			keys = append(keys, toKeyRecord(rec.Data))
+		case mouseEvent:
+			mice = append(mice, rec.Data)
 		case sizeEvent:
 			resized = true
 		}
@@ -111,6 +121,11 @@ func (c *winConsole) Read() ([]Event, error) {
 	if w, h, err := c.Size(); err == nil && (resized || w != c.w || h != c.h) {
 		c.w, c.h = w, h
 		evs = append(evs, Event{Key: KeyResize, W: w, H: h})
+	}
+	for _, d := range mice {
+		if ev, ok := toMouse(d, c.left, c.top); ok {
+			evs = append(evs, ev)
+		}
 	}
 	return evs, nil
 }
@@ -157,7 +172,7 @@ func (c *winConsole) Suspend() error {
 func (c *winConsole) Resume() error {
 	err := c.raw()
 	if err == nil {
-		_, err = c.Write([]byte(enterAlt + enterExtra))
+		_, err = c.Write([]byte(enterSeq(c.mouse)))
 	}
 	if r, _, rerr := procResetEvent.Call(c.cancel); r == 0 {
 		err = errors.Join(err, rerr)
@@ -190,6 +205,7 @@ func (c *winConsole) Size() (w, h int, err error) {
 	if r, _, e := procBufferInfo.Call(c.out, uintptr(unsafe.Pointer(&info))); r == 0 {
 		return 0, 0, e
 	}
+	c.left, c.top = int(info.Window[0]), int(info.Window[1])
 	return int(info.Window[2]-info.Window[0]) + 1, int(info.Window[3]-info.Window[1]) + 1, nil
 }
 

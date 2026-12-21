@@ -25,14 +25,17 @@ func _() {
 	_ = x[KeyPgDn-14]
 	_ = x[KeyPaste-15]
 	_ = x[KeyResize-16]
+	_ = x[KeyWheelUp-17]
+	_ = x[KeyWheelDown-18]
+	_ = x[KeyClick-19]
 }
 
-const _Key_name = "KeyNoneKeyRuneKeyEnterKeyTabKeyBackspaceKeyDeleteKeyEscKeyUpKeyDownKeyLeftKeyRightKeyHomeKeyEndKeyPgUpKeyPgDnKeyPasteKeyResize"
+const _Key_name = "KeyNoneKeyRuneKeyEnterKeyTabKeyBackspaceKeyDeleteKeyEscKeyUpKeyDownKeyLeftKeyRightKeyHomeKeyEndKeyPgUpKeyPgDnKeyPasteKeyResizeKeyWheelUpKeyWheelDownKeyClick"
 
-var _Key_index = [...]uint8{0, 7, 14, 22, 28, 40, 49, 55, 60, 67, 74, 82, 89, 95, 102, 109, 117, 126}
+var _Key_index = [...]uint8{0, 7, 14, 22, 28, 40, 49, 55, 60, 67, 74, 82, 89, 95, 102, 109, 117, 126, 136, 148, 156}
 
 func (i Key) String() string {
-	if i < 0 || i > 16 {
+	if i < 0 || i > 19 {
 		return "Key(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
 	idx := uint64(i) - 0
