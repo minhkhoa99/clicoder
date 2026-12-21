@@ -23,3 +23,10 @@ type rowKey struct {
 	E Entry
 	W int
 }
+
+// diffOp is one line of a diff: op ' ' kept, '-' removed, '+' added, with its line numbers before and after.
+type diffOp struct {
+	op       byte
+	old, new int
+	text     string
+}
