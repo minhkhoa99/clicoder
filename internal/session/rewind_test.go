@@ -25,8 +25,8 @@ func texts(ms []model.Message) []string {
 
 func TestDeriveSkipsRewound(t *testing.T) {
 	evs := []Event{
-		userEv("u1"), textEv("a1"),
-		userEv("u2"), systemEv("env"), assistantEv(toolUse("t1")), resultsEv("t1"), textEv("a2"),
+		userEv("u1"), textEv("a1"), endEv(at),
+		userEv("u2"), systemEv("env"), assistantEv(toolUse("t1")), resultsEv("t1"), textEv("a2"), endEv(at),
 		rewindEv(2),
 	}
 	if got := texts(Derive(evs)); !reflect.DeepEqual(got, []string{"u1", "a1"}) {
@@ -39,8 +39,8 @@ func TestDeriveSkipsRewound(t *testing.T) {
 
 func TestDeriveRewindsAddUp(t *testing.T) {
 	evs := []Event{
-		userEv("u1"), textEv("a1"), userEv("u2"), textEv("a2"), userEv("u3"), textEv("a3"),
-		rewindEv(3), rewindEv(2),
+		userEv("u1"), textEv("a1"), endEv(at), userEv("u2"), textEv("a2"), endEv(at),
+		userEv("u3"), textEv("a3"), endEv(at), rewindEv(3), rewindEv(2),
 	}
 	if got := texts(Derive(evs)); !reflect.DeepEqual(got, []string{"u1", "a1"}) {
 		t.Fatal(got)

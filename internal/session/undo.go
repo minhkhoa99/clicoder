@@ -18,8 +18,9 @@ func PlanUndo(evs []Event, child func(id string) ([]Event, error)) (Undo, error)
 			return Undo{}, ErrPastCompaction
 		}
 	}
+	starts := turnStarts(evs)
 	end := len(evs)
-	if i := slices.IndexFunc(evs[start+1:], func(e Event) bool { return e.Kind == KindUser }); i >= 0 {
+	if i := slices.Index(starts[start+1:], true); i >= 0 {
 		end = start + 1 + i
 	}
 	u := Undo{Turn: turn}
@@ -39,10 +40,10 @@ func PlanUndo(evs []Event, child func(id string) ([]Event, error)) (Undo, error)
 
 // lastTurn is the index of the last user event not rewound, and its turn number; -1 when there is none.
 func lastTurn(evs []Event) (start, turn int) {
-	drop := inRewound(evs)
+	drop, starts := inRewound(evs), turnStarts(evs)
 	start, n := -1, 0
-	for i, e := range evs {
-		if e.Kind == KindUser {
+	for i := range evs {
+		if starts[i] {
 			n++
 			if !drop[i] {
 				start, turn = i, n

@@ -113,3 +113,31 @@ func TestPlanUndoSubagent(t *testing.T) {
 		t.Fatal("a child that cannot be read fails the plan")
 	}
 }
+
+// A turn-end hook's message is a user event inside the turn, not a new turn.
+func TestPlanUndoHookNudge(t *testing.T) {
+	nudge := userEv("[turn-end hook] tests fail")
+	evs := []Event{
+		userEv("fix it"), fileEv("/a", "a0"), textEv("done"), nudge, fileEv("/b", "b0"), textEv("ok"),
+		endEv(at),
+	}
+	u, err := PlanUndo(evs, noChild)
+	if got := paths(u); err != nil || u.Turn != 1 || u.Text != "fix it" || len(got) != 2 {
+		t.Fatalf("%+v %v", u, err)
+	}
+	evs = append(evs, rewindEv(1))
+	if got := Derive(evs); len(got) != 0 {
+		t.Fatal(texts(got))
+	}
+}
+
+func TestLastInputSkipsRewound(t *testing.T) {
+	big := textEv("big")
+	big.Usage = &model.Usage{Input: 150000}
+	small := textEv("small")
+	small.Usage = &model.Usage{Input: 1000}
+	evs := []Event{userEv("u1"), small, endEv(at), userEv("u2"), big, endEv(at), rewindEv(2)}
+	if n := LastInput(evs); n != 1000 {
+		t.Fatal(n)
+	}
+}

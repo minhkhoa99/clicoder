@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -172,5 +173,38 @@ func TestUndoModeNote(t *testing.T) {
 	}
 	if len(got) != 2 || got[0] != "q1" || !strings.HasPrefix(got[1], "[Plan mode") {
 		t.Fatalf("%q", got)
+	}
+}
+
+// Two spellings of one path (Windows ignores case): the earliest state must win.
+func TestRestoreAllEarliestWins(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("case-insensitive paths")
+	}
+	p := filepath.Join(t.TempDir(), "f.txt")
+	u := session.Undo{Files: []session.UndoFile{
+		{Before: model.FileBefore{Path: p, Content: []byte("v0"), Existed: true}},
+		{Before: model.FileBefore{Path: strings.ToUpper(p), Content: []byte("v1"), Existed: true}},
+	}}
+	if _, err := restoreAll(u); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(p); string(b) != "v0" {
+		t.Fatal(string(b))
+	}
+}
+
+func TestUndoResetsUsed(t *testing.T) {
+	big := answer("big")
+	big.Usage = model.Usage{Input: 150000, Output: 2}
+	p := &fakeProvider{resps: []model.Response{answer("ok"), big}}
+	b, _ := newBackend(t, p)
+	var e events
+	b.Turn(context.Background(), "q1", model.PermAsk, e.emit)
+	used := b.a.Used
+	b.Turn(context.Background(), "q2", model.PermAsk, e.emit)
+	b.Undo(context.Background(), false, e.emit)
+	if b.a.Used != used {
+		t.Fatal(b.a.Used, used)
 	}
 }

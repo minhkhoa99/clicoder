@@ -32,7 +32,7 @@ func Snapshot(root, name string, input json.RawMessage) (model.FileBefore, bool)
 		return model.FileBefore{}, false
 	}
 	p, err := Resolve(root, path)
-	if err != nil {
+	if err != nil || protected(root, p) { // the call is refused; /undo must not write there either
 		return model.FileBefore{}, false
 	}
 	return keep(p), true

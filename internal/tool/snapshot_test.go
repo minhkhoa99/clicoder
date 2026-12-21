@@ -46,3 +46,14 @@ func TestSnapshot(t *testing.T) {
 		}
 	}
 }
+
+// .git is protected: a write there is refused, and /undo must not write there either.
+func TestSnapshotProtected(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, _, _, _ := snap(t, root, "write", `{"path":".git/config","content":"x"}`); ok {
+		t.Fatal("no snapshot of a protected path")
+	}
+}

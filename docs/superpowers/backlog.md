@@ -19,11 +19,11 @@ more providers, `/connect`, `/models`) is merged too.
    `ollama/<model>` (no key) and on `openrouter/<model>`; `/models` mid-conversation starts a new session.
 3. Phase 4a (plan 9: tool blocks, diffs, the permission dialog, `write`/`glob`) and phase 4b (plan 10: `@`
    attachments, `!` shell, mouse) and phase 4c (plan 11: `/undo`) are built. Next: phase 5 (`/sessions`, spec §10).
-5. With a real key: `/undo` after a turn that edited files (they come back, the message is back in the input), twice,
-   after a turn that ran a shell command (the warning), and after editing a file by hand (the "changed since" list).
 4. By hand: the mouse wheel and a click on a tool block in Windows Terminal, conhost and a Unix terminal (scripted
    runs cannot send mouse input); Shift+drag still selects; `"mouse": false` gives plain drag back. In conhost the
    UI now turns QuickEdit off while the mouse is on: check clicks arrive and Shift+drag still selects.
+5. With a real key: `/undo` after a turn that edited files (they come back, the message is back in the input), twice,
+   after a turn that ran a shell command (the warning), and after editing a file by hand (the "changed since" list).
 
 ## Verify what exists
 
@@ -73,6 +73,21 @@ more providers, `/connect`, `/models`) is merged too.
   13.8 MB private in conhost at 100×30. First frame at 200×50 0.24 ms (`BenchmarkFirstFrame`), 0.26 ms with 30
   custom commands. Not measured: RAM after a long transcript (no key here); the transcript is re-rendered each
   paint, at most every 16 ms while streaming.
+
+## TUI phase 4c: review minors deferred (2026-12-21)
+
+- [ ] A failed `edit` of a missing path logs `existed: false`; `/undo` then warns "changed since" for a file that
+  never existed. Skip the check when it is still absent.
+- [ ] `!` output sent with the undone turn is lost (`b.ran` was cleared); `!` blocks run after the turn are cut from
+  the transcript but still go with the next message.
+- [ ] The transcript cut and the text put back can disagree: an unlogged failed attempt is the last user entry;
+  `/init` and custom commands put back the expanded prompt.
+- [ ] The undo confirm panel ignores Ctrl+C and overflows with many warnings (its key line drawn off the panel).
+- [ ] Folders a turn created stay after their files are removed.
+- [ ] A missing subagent log blocks every undo with a raw read error; warn "not kept" instead.
+- [ ] `Restore` trusts the logged path; check it is inside the root before phase 5 reopens logs from disk.
+- [ ] The shell warning also fires for denied or never-run shell calls.
+- [ ] Older: `logged()` is false after a mid-turn compaction, so `b.ran` is sent again and `b.turns`/`b.last` lag.
 
 ## TUI phase 4b: review minors deferred (2026-12-21)
 

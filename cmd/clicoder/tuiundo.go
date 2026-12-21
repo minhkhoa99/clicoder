@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"time"
 )
 
@@ -42,7 +43,8 @@ func (b *tuiBackend) Undo(_ context.Context, force bool, emit func(tui.AgentEven
 	if err := errors.Join(b.a.Log.Append(rw), b.a.Log.Flush()); err != nil {
 		return b.end(agent.TurnResult{}, errors.Join(rerr, err))
 	}
-	b.a.History = session.Derive(append(evs, rw))
+	evs = append(evs, rw)
+	b.a.History, b.a.Used = session.Derive(evs), session.LastInput(evs)
 	emit(tui.AgentEvent{Kind: tui.AgentUndone, Text: b.popTurn(u.Text)})
 	end := tui.TurnEnd{Status: b.status(), Note: fmt.Sprintf("undid the last turn: %d file(s) restored", len(paths))}
 	if rerr != nil {
@@ -87,7 +89,7 @@ func (b *tuiBackend) rel(path string) string {
 func restoreAll(u session.Undo) ([]string, error) {
 	var paths []string
 	var errs []error
-	for _, f := range u.Files {
+	for _, f := range slices.Backward(u.Files) { // the earliest state is written last: one file may have two spellings
 		if err := tool.Restore(f.Before); err != nil {
 			errs = append(errs, err)
 			continue

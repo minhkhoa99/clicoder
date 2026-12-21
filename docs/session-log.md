@@ -46,8 +46,9 @@ and never change meaning: new ones are only appended.
 | 12 | rewind | – | `/undo` dropped a turn |
 
 `Derive(events)` rebuilds the history sent to the model: messages of kinds 1, 2, 3, 7 in order,
-restarting at each kind 8, leaving out every rewound turn. Turn N is the N-th kind 1 event of the log (rewound
-ones counted) up to the next kind 1 event; rewinds add up. If the log ends with an assistant tool call that has no results
+restarting at each kind 8, leaving out every rewound turn. A turn starts at the first kind 1 event after the log's
+start (kind 0) or a turn end (kind 5); a turn-end hook's message inside it does not start one. Turn N is the N-th
+turn of the log (rewound ones counted) up to the next turn's start; rewinds add up. If the log ends with an assistant tool call that has no results
 (crash), it adds `interrupted` error results; resuming logs them before the next request.
 
 ## Payloads

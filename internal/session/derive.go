@@ -62,11 +62,12 @@ func LastStart(evs []Event) *Start {
 // LastInput is the prompt size of the last model call since the last compaction.
 func LastInput(evs []Event) int {
 	n := 0
-	for _, e := range evs {
+	drop := inRewound(evs)
+	for i, e := range evs {
 		switch {
 		case e.Kind == KindCompaction:
 			n = 0
-		case (e.Kind == KindAssistant || e.Kind == KindDiscarded) && e.Usage != nil:
+		case (e.Kind == KindAssistant || e.Kind == KindDiscarded) && e.Usage != nil && !drop[i]:
 			n = e.Usage.Input + e.Usage.CacheRead + e.Usage.CacheWrite
 		}
 	}
