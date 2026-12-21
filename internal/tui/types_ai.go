@@ -8,7 +8,9 @@ import (
 // AgentEvent is one thing a turn reports to the UI.
 type AgentEvent struct {
 	Kind   AgentKind
-	Text   string              // AgentText: a streamed chunk; AgentWarn: the warning
+	Text   string              // AgentText: a streamed chunk; AgentWarn: the warning; AgentToolEnd: the result
+	ID     string              // AgentTool, AgentToolEnd: the call's id
+	Err    bool                // AgentToolEnd: the call failed or was refused
 	Tool   string              // AgentTool, AgentAsk: the tool's name
 	Input  json.RawMessage     // AgentTool, AgentAsk: its input
 	End    TurnEnd             // AgentEnd
@@ -16,6 +18,9 @@ type AgentEvent struct {
 	List   []string            // AgentModels: the provider's models (Text holds the error instead)
 	URL    string              // AgentModels: the base URL listed, to drop a late answer to an earlier /connect
 	Models []model.ModelChoice // AgentSaved: what /models offers now (Text holds the error instead)
+	// AgentTool of an edit or write: the file before and after the call, when Preview (it could be read).
+	Before, After string
+	Preview       bool
 }
 
 // TurnEnd is how a turn or a compaction ended.

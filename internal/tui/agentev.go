@@ -33,9 +33,10 @@ func OnAgent(s State, ev AgentEvent, now time.Time) State {
 		}
 		s.NewBelow = s.NewBelow || !s.Follow
 	case AgentTool:
-		tool, arg := toolLine(ev.Tool, ev.Input)
-		s.Log = append(slices.Clip(s.Log), Entry{Kind: EntryTool, Tool: tool, Arg: arg})
+		s.Log = append(slices.Clip(s.Log), toolEntry(ev))
 		s.NewBelow = s.NewBelow || !s.Follow
+	case AgentToolEnd:
+		s = toolEnd(s, ev)
 	case AgentAsk:
 		tool, arg := toolLine(ev.Tool, ev.Input)
 		// Nothing may cover the prompt: the next key answers it.

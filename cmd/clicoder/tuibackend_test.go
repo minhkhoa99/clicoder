@@ -7,6 +7,7 @@ import (
 	"clicoder/internal/tui"
 	"context"
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -193,4 +194,35 @@ func TestBackendYesStillAsksInAskMode(t *testing.T) {
 		}
 	}
 	t.Fatal("ask mode ran a shell command without asking")
+}
+
+func TestBackendToolEvents(t *testing.T) {
+	call := model.Response{
+		Stop: model.StopToolUse, Usage: model.Usage{Input: 10, Output: 2},
+		Message: model.Message{Role: model.RoleAssistant, Blocks: []model.Block{{
+			Kind: model.BlockToolUse, ToolID: "t1", ToolName: "edit",
+			Input: json.RawMessage(`{"path":"f.txt","old":"b","new":"c"}`),
+		}}},
+	}
+	b, root := newBackend(t, &fakeProvider{resps: []model.Response{call, answer("done")}})
+	if err := os.WriteFile(filepath.Join(root, "f.txt"), []byte("a\nb\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var e events
+	b.Turn(context.Background(), "go", model.PermAutoEdit, e.emit)
+	var tool, end *tui.AgentEvent
+	for i, ev := range e.got {
+		switch ev.Kind {
+		case tui.AgentTool:
+			tool = &e.got[i]
+		case tui.AgentToolEnd:
+			end = &e.got[i]
+		}
+	}
+	if tool == nil || tool.ID != "t1" || !tool.Preview || tool.Before != "a\nb\n" || tool.After != "a\nc\n" {
+		t.Fatalf("tool %+v", tool)
+	}
+	if end == nil || end.ID != "t1" || end.Err || end.Text != "edited f.txt" {
+		t.Fatalf("end %+v", end)
+	}
 }

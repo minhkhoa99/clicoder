@@ -125,8 +125,12 @@ func diffRows(diff string, w int) []mdLine {
 	out := make([]mdLine, 0, len(rows))
 	for _, r := range rows {
 		head, text, _ := strings.Cut(r, "\t")
-		if head == "~" {
+		switch {
+		case head == "~":
 			out = append(out, mdLine{{Text: "⋮", St: stGray}})
+			continue
+		case head == "" || !strings.ContainsRune(" -+", rune(head[0])): // "… N more lines"
+			out = append(out, mdLine{{Text: clip(r, w), St: stGray}})
 			continue
 		}
 		numSt, textSt := stGray, Style{FG: colWhite}

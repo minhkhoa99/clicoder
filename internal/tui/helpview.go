@@ -6,6 +6,7 @@ var helpKeys = [][2]string{
 	{"shift+enter", "new line; also ctrl+j, or \\ before enter"},
 	{"shift+tab", "mode: ask → auto-edit → plan (bypass with --yes)"},
 	{"ctrl+p", "commands"},
+	{"ctrl+o", "open the last tool call; again: all"},
 	{"@", "pick a file"},
 	{"esc", "close a popup or dialog"},
 	{"ctrl+c", "clear input; twice on empty input: exit"},

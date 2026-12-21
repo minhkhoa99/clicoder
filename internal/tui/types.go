@@ -140,6 +140,11 @@ type Entry struct {
 	Text      string         // user text, the AI's Markdown, a note
 	Tool, Arg string         // EntryTool: display name and main argument
 	Mode      model.PermMode // EntryUser: the mode it was sent in
+	// EntryTool: the call's id; done (and failed) once its result came; open shows Diff (an edit's or write's
+	// change, diffText rows) or Out (the result); both cut to 200 rows when they come.
+	ID                 string
+	Done, Failed, Open bool
+	Out, Diff          string
 }
 
 // recDecoder decodes Windows key records across reads: a surrogate pair can span two reads.

@@ -35,6 +35,8 @@ func update(s State, ev Event, now time.Time) (State, Effect) {
 	case ev.Key == KeyRune && ev.Rune == 'p' && ev.Mod == ModCtrl:
 		s.Pop = Popup{Kind: PopPalette, Items: s.Commands}
 		return s, Effect{}
+	case ev.Key == KeyRune && ev.Rune == 'o' && ev.Mod == ModCtrl:
+		return ctrlO(s), Effect{}
 	case ev.Key == KeyTab && ev.Mod == ModShift:
 		s.Mode = nextMode(s.Mode, s.BypassOK)
 		return s, Effect{}

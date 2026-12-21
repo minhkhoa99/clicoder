@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"strings"
 	"sync"
 )
 
@@ -61,7 +60,7 @@ func renderEntry(e Entry, tw int, partial bool) []mdLine {
 	case EntryAI:
 		body = renderMarkdown(e.Text, tw, partial)
 	case EntryTool:
-		body = []mdLine{{{Text: ellipsis(strings.TrimSpace("▸ "+e.Tool+" "+e.Arg), tw), St: stGray}}}
+		body = toolRows(e, tw)
 	case EntryNote, EntryErr:
 		st := stGray
 		if e.Kind == EntryErr {

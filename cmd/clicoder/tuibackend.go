@@ -4,6 +4,7 @@ import (
 	"clicoder/internal/agent"
 	"clicoder/internal/budget"
 	"clicoder/internal/model"
+	"clicoder/internal/tool"
 	"clicoder/internal/tui"
 	"context"
 	"encoding/json"
@@ -161,13 +162,19 @@ func (b *tuiBackend) Approve(ctx context.Context, name string, input json.RawMes
 // OnText streams the answer to the UI.
 func (b *tuiBackend) OnText(text string) { b.emit(tui.AgentEvent{Kind: tui.AgentText, Text: text}) }
 
-// OnTool shows a tool call in the UI.
-func (b *tuiBackend) OnTool(_, name string, input json.RawMessage) {
-	b.emit(tui.AgentEvent{Kind: tui.AgentTool, Tool: name, Input: input})
+// OnTool shows a tool call in the UI, with what an edit or write would change.
+func (b *tuiBackend) OnTool(id, name string, input json.RawMessage) {
+	parts := strings.Split(name, " › ") // a subagent's call: "task › edit"
+	_, before, after, ok := tool.Preview(b.cfg.Root, parts[len(parts)-1], input)
+	b.emit(tui.AgentEvent{
+		Kind: tui.AgentTool, ID: id, Tool: name, Input: input, Before: before, After: after, Preview: ok,
+	})
 }
 
-// OnToolEnd is shown from phase 4a's tool blocks on.
-func (b *tuiBackend) OnToolEnd(string, string, bool) {}
+// OnToolEnd marks the call done in the UI, with its result.
+func (b *tuiBackend) OnToolEnd(id, out string, isErr bool) {
+	b.emit(tui.AgentEvent{Kind: tui.AgentToolEnd, ID: id, Text: out, Err: isErr})
+}
 
 // Write shows each line of warnings and notes as a UI notice.
 func (b *tuiBackend) Write(p []byte) (int, error) {

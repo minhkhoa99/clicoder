@@ -85,7 +85,7 @@ func TestRunTurnStreams(t *testing.T) {
 	waitOut(t, c, "1.2k")
 	c.send(Event{Key: KeyResize, W: 80, H: 24}) // a full repaint, so whole rows are in the output
 	waitOut(t, c, "Hello hi")
-	waitOut(t, c, "▸ Read a.go")
+	waitOut(t, c, " a.go") // name and argument are styled apart
 	quitRun(t, c, done)
 	if b.mode != model.PermAsk {
 		t.Fatal("the turn runs in the mode it was sent in", b.mode)
