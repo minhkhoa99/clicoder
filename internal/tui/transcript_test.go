@@ -121,12 +121,12 @@ func TestAskRow(t *testing.T) {
 	s := longAI(3)
 	s.Busy, s.Ask = true, &Ask{Tool: "Bash", Arg: "go test"}
 	f := View(s, t0)
-	y := rowOf(f, "Allow Bash go test? y/n")
-	if y != aboveBox || cell(f, 1, y).St.FG != colOrange {
-		t.Fatalf("row %d", y)
+	y := rowOf(f, "3 Deny")
+	if y != aboveBox || rowOf(f, "▸ 1 Allow once") != aboveBox-1 || cell(f, 5, aboveBox-1).St.FG != colOrange {
+		t.Fatalf("row %d\n%s", y, f.String())
 	}
 	s.Ask = &Ask{Tool: "Bash", Arg: strings.Repeat("x", 200)}
-	if r := strings.Split(View(s, t0).String(), "\n")[aboveBox]; !strings.Contains(r, "…") {
+	if r := strings.Split(View(s, t0).String(), "\n")[aboveBox-3]; !strings.Contains(r, "…") {
 		t.Fatal(r)
 	}
 }

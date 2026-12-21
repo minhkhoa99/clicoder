@@ -7,17 +7,19 @@ import (
 
 // AgentEvent is one thing a turn reports to the UI.
 type AgentEvent struct {
-	Kind   AgentKind
-	Text   string              // AgentText: a streamed chunk; AgentWarn: the warning; AgentToolEnd: the result
-	ID     string              // AgentTool, AgentToolEnd: the call's id
-	Err    bool                // AgentToolEnd: the call failed or was refused
-	Tool   string              // AgentTool, AgentAsk: the tool's name
-	Input  json.RawMessage     // AgentTool, AgentAsk: its input
-	End    TurnEnd             // AgentEnd
-	Reply  chan<- bool         // AgentAsk: where the answer goes; buffered, so answering never blocks
-	List   []string            // AgentModels: the provider's models (Text holds the error instead)
-	URL    string              // AgentModels: the base URL listed, to drop a late answer to an earlier /connect
-	Models []model.ModelChoice // AgentSaved: what /models offers now (Text holds the error instead)
+	Kind  AgentKind
+	Text  string                // AgentText: a streamed chunk; AgentWarn: the warning; AgentToolEnd: the result
+	ID    string                // AgentTool, AgentToolEnd: the call's id
+	Err   bool                  // AgentToolEnd: the call failed or was refused
+	Tool  string                // AgentTool, AgentAsk: the tool's name
+	Input json.RawMessage       // AgentTool, AgentAsk: its input
+	End   TurnEnd               // AgentEnd
+	Reply chan<- model.Approval // AgentAsk: where the answer goes; buffered, so answering never blocks
+	// AgentAsk of a shell command: what "always" would allow ("go test*"); "" offers no "always".
+	Pattern string
+	List    []string            // AgentModels: the provider's models (Text holds the error instead)
+	URL     string              // AgentModels: the base URL listed, to drop a late answer to an earlier /connect
+	Models  []model.ModelChoice // AgentSaved: what /models offers now (Text holds the error instead)
 	// AgentTool of an edit or write: the file before and after the call, when Preview (it could be read).
 	Before, After string
 	Preview       bool
@@ -30,8 +32,19 @@ type TurnEnd struct {
 	Err    bool   // Note is an error
 }
 
-// Ask is a tool call waiting for the user's yes or no.
-type Ask struct{ Tool, Arg string }
+// Ask is a tool call waiting for the user's answer in the permission dialog.
+type Ask struct {
+	Tool, Arg string // display name and main argument
+	Command   string // a shell call's full command
+	Pattern   string // a shell call's "always" pattern; "" offers none
+	Edit      bool   // an edit or write: "always" allows every edit
+	Diff      string // an edit's or write's change, from its block
+	Sel       int    // the option ↑↓ is on
+	Moved     bool   // ↑↓ was pressed: only then does Enter pick
+	Reasoning bool   // typing a reason for a denial in the input box
+	Draft     string // the input box's text, put back after the reason
+	DraftCur  int
+}
 
 // Connect is the /connect dialog's answers so far. Step is the question shown: 1 name, 2 base URL, 3 key env
 // var, 4 model.

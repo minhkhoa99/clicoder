@@ -123,8 +123,8 @@ type Effect struct {
 	Editor    bool   // edit the input in the external editor
 	Turn      string // text for the model: start a turn
 	Cancel    bool   // stop the running turn
-	Reply     bool   // answer the pending ask with Allow
-	Allow     bool
+	Reply     bool   // answer the pending ask with Approval
+	Approval  model.Approval
 	Compact   bool      // summarize the conversation now
 	Reset     bool      // the next turn starts a new session
 	Use       string    // switch to this model (a new session when the current one has a conversation)
@@ -201,9 +201,9 @@ type loop struct {
 	settle    time.Duration    // repaint this long after the last resize
 	painted   time.Time        // when the last paint was written (wall clock, for text coalescing)
 	backend   Backend
-	agent     chan AgentEvent    // the running turn's events
-	cancel    context.CancelFunc // stops the running turn; nil when none runs
-	reply     chan<- bool        // the pending ask's answer
+	agent     chan AgentEvent       // the running turn's events
+	cancel    context.CancelFunc    // stops the running turn; nil when none runs
+	reply     chan<- model.Approval // the pending ask's answer
 	providers Providers
 	stopFetch context.CancelFunc // ends the running model list request; nil before the first
 }

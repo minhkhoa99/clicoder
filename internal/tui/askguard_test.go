@@ -19,7 +19,7 @@ func TestAskClosesOverlays(t *testing.T) {
 		s := open(stBusy())
 		s.Log = entries("hi")
 		s = OnAgent(s, askEv(), t0)
-		if s.Pop.Kind != PopNone || s.Help || rowOf(View(s, t0), "Allow Bash rm -rf build? y/n") < 0 {
+		if s.Pop.Kind != PopNone || s.Help || rowOf(View(s, t0), "Bash rm -rf build") < 0 {
 			t.Errorf("%s: pop %v help %v", name, s.Pop.Kind, s.Help)
 		}
 	}
@@ -32,14 +32,14 @@ func TestClearWhileBusyKeepsChat(t *testing.T) {
 	s, _ = enter(s, "/clear")
 	s = OnAgent(s, askEv(), t0)
 	f := View(s, t0)
-	if rowOf(f, "Allow Bash") < 0 || rowOf(f, "esc interrupt") < 0 {
+	if rowOf(f, "1 Allow once") < 0 || rowOf(f, "esc interrupt") < 0 {
 		t.Fatal(f.String())
 	}
 }
 
 // Keys typed for the next message must not answer an ask that just appeared, and Enter never allows.
 func TestAskGrace(t *testing.T) {
-	y := Event{Key: KeyRune, Rune: 'y'}
+	y := Event{Key: KeyRune, Rune: '1'}
 	s := OnAgent(stBusy(), askEv(), t0)
 	if s2, ef := Update(s, y, t0.Add(askGrace/2)); ef.Reply || s2.Ask == nil {
 		t.Fatal("y inside the grace period answered", ef)
@@ -47,10 +47,10 @@ func TestAskGrace(t *testing.T) {
 	if _, ef := Update(s, Event{Key: KeyEnter}, t0.Add(2*askGrace)); ef.Reply {
 		t.Fatal("Enter answered", ef)
 	}
-	if _, ef := Update(s, y, t0.Add(askGrace)); !ef.Reply || !ef.Allow {
+	if _, ef := Update(s, y, t0.Add(askGrace)); !ef.Reply || !ef.Approval.Allow {
 		t.Fatal("y after the grace period", ef)
 	}
-	if _, ef := Update(s, ctrlCEv, t0); !ef.Reply || !ef.Cancel || ef.Allow {
+	if _, ef := Update(s, ctrlCEv, t0); !ef.Reply || !ef.Cancel || ef.Approval.Allow {
 		t.Fatal("ctrl+c stops at once", ef)
 	}
 }

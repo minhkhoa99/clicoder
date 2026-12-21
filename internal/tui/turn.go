@@ -15,7 +15,7 @@ const (
 // runEffects carries out an Update's effects on the Backend.
 func (l *loop) runEffects(ctx context.Context, ef Effect, mode model.PermMode) {
 	if ef.Reply {
-		l.answer(ef.Allow)
+		l.answer(ef.Approval)
 	}
 	if ef.Cancel && l.cancel != nil {
 		l.cancel()
@@ -81,7 +81,7 @@ func (l *loop) textTick(pending <-chan time.Time) <-chan time.Time {
 }
 
 // answer sends the user's yes or no to the pending ask. The channel is buffered: this never blocks.
-func (l *loop) answer(allow bool) {
+func (l *loop) answer(allow model.Approval) {
 	if l.reply == nil {
 		return
 	}
@@ -97,7 +97,7 @@ func (l *loop) finish() {
 	if l.cancel == nil {
 		return
 	}
-	l.answer(false)
+	l.answer(model.Approval{})
 	l.cancel()
 	deadline := time.After(quitWait)
 	for {

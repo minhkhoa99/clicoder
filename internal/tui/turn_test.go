@@ -95,11 +95,12 @@ func TestRunTurnStreams(t *testing.T) {
 // askTurn asks once and reports the answer, and whether its ctx ended, on got.
 func askTurn(got chan<- [2]bool) func(context.Context, string, func(AgentEvent)) TurnEnd {
 	return func(ctx context.Context, _ string, emit func(AgentEvent)) TurnEnd {
-		reply := make(chan bool, 1)
+		reply := make(chan model.Approval, 1)
 		emit(AgentEvent{Kind: AgentAsk, Tool: "shell", Input: json.RawMessage(`{"command":"ls"}`), Reply: reply})
 		var allow, cancelled bool
 		select {
-		case allow = <-reply:
+		case a := <-reply:
+			allow = a.Allow
 		case <-ctx.Done():
 		}
 		select {
@@ -120,9 +121,9 @@ func TestRunAskReply(t *testing.T) {
 	c := newFake()
 	done := runAsync(c, &fakeBackend{turn: askTurn(got)})
 	say(c, "hi")
-	waitOut(t, c, "Allow Bash ls? y/n")
+	waitOut(t, c, "1 Allow once")
 	time.Sleep(askGrace) // keys sooner were typed for the next message
-	c.send(Event{Key: KeyRune, Rune: 'y'})
+	c.send(Event{Key: KeyRune, Rune: '1'})
 	if r := <-got; !r[0] || r[1] {
 		t.Fatal("allowed, not cancelled:", r)
 	}
@@ -135,7 +136,7 @@ func TestRunCancelDuringAsk(t *testing.T) {
 	c := newFake()
 	done := runAsync(c, &fakeBackend{turn: askTurn(got)})
 	say(c, "hi")
-	waitOut(t, c, "Allow Bash ls? y/n")
+	waitOut(t, c, "1 Allow once")
 	c.send(ctrlCEv)
 	if r := <-got; r[0] || !r[1] {
 		t.Fatal("denied and cancelled:", r)

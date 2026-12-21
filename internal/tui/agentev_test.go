@@ -111,9 +111,10 @@ func TestAskKeys(t *testing.T) {
 		reply, allow bool
 		cancel, open bool
 	}{
-		{Event{Key: KeyRune, Rune: 'y'}, true, true, false, false},
+		{Event{Key: KeyRune, Rune: '1'}, true, true, false, false},
 		{Event{Key: KeyEnter}, false, false, false, true},
-		{Event{Key: KeyRune, Rune: 'n'}, true, false, false, false},
+		{Event{Key: KeyRune, Rune: '3'}, true, false, false, false},
+		{Event{Key: KeyRune, Rune: 'y'}, false, false, false, true},
 		{Event{Key: KeyEsc}, true, false, false, false},
 		{ctrlCEv, true, false, true, false},
 		{Event{Key: KeyRune, Rune: 'x'}, false, false, false, true},
@@ -121,11 +122,11 @@ func TestAskKeys(t *testing.T) {
 	for _, c := range cases {
 		s, _ := typeIn(stBusy(), "draft")
 		s = OnAgent(s, AgentEvent{Kind: AgentAsk, Tool: "shell", Input: json.RawMessage(`{"command":"go test"}`)}, t0)
-		if s.Ask == nil || *s.Ask != (Ask{Tool: "Bash", Arg: "go test"}) {
+		if s.Ask == nil || *s.Ask != (Ask{Tool: "Bash", Arg: "go test", Command: "go test"}) {
 			t.Fatal(s.Ask)
 		}
 		s, ef := Update(s, c.ev, t0.Add(askGrace))
-		if ef.Reply != c.reply || ef.Allow != c.allow || ef.Cancel != c.cancel || (s.Ask != nil) != c.open {
+		if ef.Reply != c.reply || ef.Approval.Allow != c.allow || ef.Cancel != c.cancel || (s.Ask != nil) != c.open {
 			t.Errorf("%+v: %+v ask %v", c.ev, ef, s.Ask)
 		}
 		if s.Input.Text() != "draft" {

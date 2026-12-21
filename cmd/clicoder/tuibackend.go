@@ -149,11 +149,17 @@ func (b *tuiBackend) status() tui.Status {
 
 // Approve asks the user through the UI; a stopped turn is a no.
 func (b *tuiBackend) Approve(ctx context.Context, name string, input json.RawMessage) (model.Approval, error) {
-	reply := make(chan bool, 1) // buffered: the UI answers without waiting for this turn
-	b.emit(tui.AgentEvent{Kind: tui.AgentAsk, Tool: name, Input: input, Reply: reply})
+	reply := make(chan model.Approval, 1) // buffered: the UI answers without waiting for this turn
+	ev := tui.AgentEvent{Kind: tui.AgentAsk, Tool: name, Input: input, Reply: reply}
+	if name == "shell" {
+		var in struct{ Command string }
+		_ = json.Unmarshal(input, &in) // bad input: no pattern, so no "always"
+		ev.Pattern = agent.ShellPattern(in.Command)
+	}
+	b.emit(ev)
 	select {
-	case ok := <-reply:
-		return model.Approval{Allow: ok}, nil
+	case ans := <-reply:
+		return ans, nil
 	case <-ctx.Done():
 		return model.Approval{}, nil
 	}

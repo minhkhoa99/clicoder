@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"strings"
 	"time"
 )
 
@@ -21,7 +20,7 @@ func chat(f *Frame, s State, now time.Time) {
 	f.Text(1, statusY, clip(statusText(s.Status), statusW), on(colGray))
 	switch {
 	case s.Ask != nil:
-		f.Text(1, boxY-1, ellipsis("Allow "+strings.TrimSpace(s.Ask.Tool+" "+s.Ask.Arg)+"? y/n", bw), on(colOrange))
+		drawAsk(f, *s.Ask, boxY-1, bw)
 	case noticeShown(s, now):
 		f.Text(1, boxY-1, ellipsis(s.Notice, bw), on(colGray))
 	case s.Connect != nil:

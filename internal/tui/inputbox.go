@@ -40,6 +40,9 @@ func placeholderFor(s State, w int) string {
 	if s.Connect != nil {
 		return clip(connectWhat(*s.Connect), w) // the dialog's question, not a chat prompt
 	}
+	if s.Ask != nil && s.Ask.Reasoning {
+		return clip("why deny? the model reads this. enter sends, esc goes back", w)
+	}
 	if strWidth(placeholder) <= w {
 		return placeholder
 	}

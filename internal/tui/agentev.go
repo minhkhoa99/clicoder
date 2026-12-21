@@ -38,10 +38,7 @@ func OnAgent(s State, ev AgentEvent, now time.Time) State {
 	case AgentToolEnd:
 		s = toolEnd(s, ev)
 	case AgentAsk:
-		tool, arg := toolLine(ev.Tool, ev.Input)
-		// Nothing may cover the prompt: the next key answers it.
-		s.Ask, s.AskAt, s.Help, s.PopOff = &Ask{Tool: tool, Arg: arg}, now, false, s.PopOff || s.Pop.Kind != PopNone
-		s.Pop = Popup{}
+		s = openAsk(s, ev, now)
 	case AgentWarn:
 		s.Notice, s.NoticeAt = ev.Text, time.Time{}
 	case AgentEnd:
@@ -56,7 +53,8 @@ func OnAgent(s State, ev AgentEvent, now time.Time) State {
 
 // endTurn shows how a turn ended and frees the input.
 func endTurn(s State, end TurnEnd) State {
-	s.Busy, s.Ask, s.Status = false, nil, end.Status
+	s = closeAsk(s)
+	s.Busy, s.Status = false, end.Status
 	if end.Note != "" {
 		kind := EntryNote
 		if end.Err {
@@ -66,30 +64,6 @@ func endTurn(s State, end TurnEnd) State {
 		s.NewBelow = s.NewBelow || !s.Follow
 	}
 	return s
-}
-
-// askKey answers a pending ask: y allows, n or Esc denies, Ctrl+C denies and stops the turn. The scroll keys
-// still scroll. Keys in the first askGrace were typed for the next message, so they, like Enter and other keys,
-// do nothing; the input under the prompt is kept.
-func askKey(s State, ev Event, now time.Time) (State, Effect) {
-	if s2, ok := scrollKey(s, ev); ok { // reading the transcript helps answer
-		return s2, Effect{}
-	}
-	plain := ev.Key == KeyRune && ev.Mod == 0
-	switch {
-	case ev.Key == KeyRune && ev.Rune == 'c' && ev.Mod == ModCtrl:
-		s.Ask = nil
-		return s, Effect{Reply: true, Cancel: true}
-	case now.Before(s.AskAt.Add(askGrace)):
-		return s, Effect{}
-	case plain && (ev.Rune == 'y' || ev.Rune == 'Y'):
-		s.Ask = nil
-		return s, Effect{Reply: true, Allow: true}
-	case ev.Key == KeyEsc || plain && (ev.Rune == 'n' || ev.Rune == 'N'):
-		s.Ask = nil
-		return s, Effect{Reply: true}
-	}
-	return s, Effect{}
 }
 
 // startsTurn reports whether running it would start a turn or touch the session: refused while busy.
