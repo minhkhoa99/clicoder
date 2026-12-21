@@ -18,3 +18,7 @@ var ErrNotTop = errors.New("not the top of the git repository")
 
 // ErrProtected means the path is inside a directory the agent may not write (.git).
 var ErrProtected = errors.New("path is protected")
+
+// ErrNotKept means a file's content before a change was not kept (over 1 MiB or unreadable): /undo cannot
+// restore it.
+var ErrNotKept = errors.New("content was not kept")
