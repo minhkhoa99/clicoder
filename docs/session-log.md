@@ -26,6 +26,8 @@ and never change meaning: new ones are only appended.
 | `compact` | Compaction | 6 (the summary request of a compaction) |
 | `link` | Link | 9 |
 | `git` | GitState | 10 |
+| `file` | FileBefore | 11 |
+| `rewind` | Rewind | 12 |
 
 | `kind` | Name | Replayed to the model | Meaning |
 |---|---|---|---|
@@ -40,9 +42,12 @@ and never change meaning: new ones are only appended.
 | 8 | compaction | yes, as a new start | `msg` is the summary; history restarts from it |
 | 9 | subagent | – | the `task` tool started a child session |
 | 10 | git | – | code state the first task ran on, for `clicoder evolve` |
+| 11 | file before | – | a file's content just before `edit` or `write` changed it, for `/undo` |
+| 12 | rewind | – | `/undo` dropped a turn |
 
 `Derive(events)` rebuilds the history sent to the model: messages of kinds 1, 2, 3, 7 in order,
-restarting at each kind 8. If the log ends with an assistant tool call that has no results
+restarting at each kind 8, leaving out every rewound turn. Turn N is the N-th kind 1 event of the log (rewound
+ones counted) up to the next kind 1 event; rewinds add up. If the log ends with an assistant tool call that has no results
 (crash), it adds `interrupted` error results; resuming logs them before the next request.
 
 ## Payloads
@@ -96,6 +101,11 @@ restarting at each kind 8. If the log ends with an assistant tool call that has 
 
 **GitState**: `head` (commit), `patch` (base64 of `git diff HEAD`, tracked files only),
 `tooLarge` (diff over 1 MiB, not kept).
+
+**FileBefore**: `path` (absolute), `content` (base64 bytes), `existed` (false: the call created the file),
+`skipped` (over 1 MiB or unreadable: not kept, `/undo` cannot restore it).
+
+**Rewind**: `turn` (the turn dropped), `paths` (the files the undo restored).
 
 ## Example
 

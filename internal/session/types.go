@@ -24,6 +24,16 @@ type Event struct {
 	Link    *Link       `json:"link,omitempty"`
 
 	Git *model.GitState `json:"git,omitempty"`
+
+	File   *model.FileBefore `json:"file,omitempty"`
+	Rewind *Rewind           `json:"rewind,omitempty"`
+}
+
+// Rewind drops turn Turn (the Turn-th user event of the log, counting rewound ones) and names the files the
+// undo restored.
+type Rewind struct {
+	Turn  int      `json:"turn"`
+	Paths []string `json:"paths,omitempty"`
 }
 
 // Link names a child session the task tool started.

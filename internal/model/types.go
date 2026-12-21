@@ -109,3 +109,11 @@ type CommandResult struct {
 	Stderr   string
 	TimedOut bool
 }
+
+// FileBefore is a file's content before an edit or write changed it, so /undo can put it back.
+type FileBefore struct {
+	Path    string `json:"path"` // absolute
+	Content []byte `json:"content,omitempty"`
+	Existed bool   `json:"existed,omitempty"`
+	Skipped bool   `json:"skipped,omitempty"` // over 1 MiB or unreadable: not kept, cannot be restored
+}

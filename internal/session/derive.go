@@ -3,15 +3,16 @@ package session
 import "clicoder/internal/model"
 
 // Derive rebuilds the model-visible history from a log. Pure.
-// A compaction starts a fresh history from its summary. An assistant tool_use left
+// A compaction starts a fresh history from its summary. A rewound turn is left out. An assistant tool_use left
 // without results (crash) gets synthetic "interrupted" errors.
 func Derive(evs []Event) []model.Message {
 	var out []model.Message
-	for _, e := range evs {
+	drop := inRewound(evs)
+	for i, e := range evs {
 		switch {
 		case e.Kind == KindCompaction && e.Msg != nil:
 			out = []model.Message{*e.Msg}
-		case replayed(e):
+		case replayed(e) && !drop[i]:
 			out = append(out, *e.Msg)
 		}
 	}
@@ -35,11 +36,12 @@ func Derive(evs []Event) []model.Message {
 // synthetic results it may add.
 func LoggedCount(evs []Event) int {
 	n := 0
-	for _, e := range evs {
+	drop := inRewound(evs)
+	for i, e := range evs {
 		switch {
 		case e.Kind == KindCompaction && e.Msg != nil:
 			n = 1
-		case replayed(e):
+		case replayed(e) && !drop[i]:
 			n++
 		}
 	}

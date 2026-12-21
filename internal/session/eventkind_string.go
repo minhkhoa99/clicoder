@@ -19,14 +19,16 @@ func _() {
 	_ = x[KindCompaction-8]
 	_ = x[KindSubagent-9]
 	_ = x[KindGit-10]
+	_ = x[KindFileBefore-11]
+	_ = x[KindRewind-12]
 }
 
-const _EventKind_name = "KindStartKindUserKindAssistantKindToolResultsKindRequestMetaKindTurnEndKindDiscardedKindSystemKindCompactionKindSubagentKindGit"
+const _EventKind_name = "KindStartKindUserKindAssistantKindToolResultsKindRequestMetaKindTurnEndKindDiscardedKindSystemKindCompactionKindSubagentKindGitKindFileBeforeKindRewind"
 
-var _EventKind_index = [...]uint8{0, 9, 17, 30, 45, 60, 71, 84, 94, 108, 120, 127}
+var _EventKind_index = [...]uint8{0, 9, 17, 30, 45, 60, 71, 84, 94, 108, 120, 127, 141, 151}
 
 func (i EventKind) String() string {
-	if i < 0 || i > 10 {
+	if i < 0 || i > 12 {
 		return "EventKind(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
 	idx := uint64(i) - 0
